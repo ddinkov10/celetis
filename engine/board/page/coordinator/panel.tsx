@@ -7,6 +7,7 @@ import { MetaLine, StateText } from '../board/meta.tsx';
 import { Empty, Timed, WARNING } from '../board/parts.tsx';
 import { useScreen } from '../board/state.ts';
 import { Button } from '../ui/button.tsx';
+import { FRAME_INSET } from '../ui/card.tsx';
 import { Textarea } from '../ui/textarea.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { coordinator, timeOf, useCoordinator } from './coordinator.ts';
@@ -188,7 +189,7 @@ export function CoordinatorPanel() {
         <p
           className={
             ended
-              ? 'm-0 border-b border-border bg-secondary px-5 py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere]'
+              ? cn(FRAME_INSET, 'm-0 bg-secondary py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere]')
               : WARNING
           }
           id="coordinator-banner"

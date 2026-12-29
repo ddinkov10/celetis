@@ -81,7 +81,7 @@ function Intake() {
         aria-busy={pending}
         title={reason ?? 'Open a fresh intake session'}
         onClick={() => shellStore.handlers().intake()}
-        className="h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3"
+        className="h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3"
       >
         <Icon name="spark" />
         <span className="label">{pending ? 'Opening' : 'New intake'}</span>
@@ -214,7 +214,7 @@ function Sidebar() {
         onClick={openPalette}
         aria-label="Search or run a step: the cards, history, and commands"
         aria-keyshortcuts="Control+K Meta+K /"
-        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
+        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
       >
         <Icon name="search" />
         <span className="min-w-0 flex-1 truncate rail:flex-none rail:text-card-foreground phone:hidden">Search</span>

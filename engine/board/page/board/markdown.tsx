@@ -12,13 +12,14 @@ const ALIGN: Record<string, string> = { left: 'text-left', center: 'text-center'
 const LINK = 'underline';
 const CELL = 'border border-border px-2.5 py-1.5 align-top [overflow-wrap:normal]';
 const BODY = cn(
-  'flex min-w-0 flex-col gap-3 text-sm leading-normal text-foreground [overflow-wrap:anywhere]',
+  'flex min-w-0 flex-col gap-3 text-sm text-foreground [overflow-wrap:anywhere]',
   '[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty',
   '[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold',
   '[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm',
-  '[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-[7px]',
+  '[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-2',
   '[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground',
   '[&_:not(pre)>code]:inline-code',
+  '[&_strong]:font-semibold',
   '[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border',
 );
 const PRE =

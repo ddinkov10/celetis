@@ -16,8 +16,8 @@ import { queueStore, useQueue } from './state.ts';
 import { WaitingList } from './waiting.tsx';
 
 const SECTION = 'min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]';
-const COLUMN = 'mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3';
-const HEAD = 'flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4';
+const COLUMN = 'mx-auto w-full max-w-[920px] px-4 pb-5 phone:px-3 phone:pb-8';
+const HEAD = 'flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-5 pb-5 phone:pt-4 phone:pb-4';
 const TITLE = cn('m-0 text-lg font-semibold text-foreground', TITLE_TRACKING);
 
 let scrollOffset = 0;

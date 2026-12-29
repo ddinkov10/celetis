@@ -252,7 +252,7 @@ export const Card = memo(function Card({
         </div>
         {card.failure && (
           <>
-            <p className="m-0 text-sm leading-[1.45] text-pretty text-card-foreground" title={card.failure.detail}>
+            <p className="m-0 text-sm text-pretty text-card-foreground" title={card.failure.detail}>
               {card.failure.summary}
             </p>
             <p
@@ -283,7 +283,7 @@ export const Card = memo(function Card({
         {card.epicWait && (
           <>
             <EpicTrack wait={card.epicWait} />
-            <p className="m-0 text-xs leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]">
+            <p className="m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]">
               <span className="font-semibold text-foreground">Waits for its acceptance.</span>{' '}
               {capital(/[.!?]$/.test(card.epicWait.why) ? card.epicWait.why : `${card.epicWait.why}.`)}
             </p>
@@ -293,9 +293,7 @@ export const Card = memo(function Card({
         <PrChips pr={card.pr} />
         {path && <PathLine path={path} />}
         {sentence && (
-          <p className="m-0 text-sm leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]">
-            {sentence}
-          </p>
+          <p className="m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]">{sentence}</p>
         )}
         {card.warning && <p className={WARNING}>{card.warning}</p>}
         {aside && <p className={WARNING}>{aside}</p>}

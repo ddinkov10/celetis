@@ -7,7 +7,7 @@ import { Icon } from '../app/icon.tsx';
 import { TAP } from '../ui/button.tsx';
 import { FRAME_INSET } from '../ui/card.tsx';
 import { INK, MetaLine } from './meta.tsx';
-import { Empty } from './parts.tsx';
+import { Empty, TARGET } from './parts.tsx';
 
 export const FRAME = 'overflow-hidden rounded-xl border border-border bg-card shadow-raise';
 
@@ -140,7 +140,7 @@ export function TitleButton({
       type="button"
       className={cn(
         TAP,
-        'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
+        TARGET,
         'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline focus-visible:outline-none',
         className,
       )}

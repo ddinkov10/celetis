@@ -1210,11 +1210,11 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   conversation, the button stands under the log. Only a press of the start button, or the search command
   `Start the coordinator session` while no session runs, sends the open. A load, an area change, a tab change, and a resize send no
   open. Go stays enabled while an act is in flight, because the maintainer needs the tab while a
-  message waits for a draft there (a decision of the maintainer of 2026-11-13, #288). After the
-  page has seen `works`, `dialog`, or `turn-ended` for a session, a later `starting` read of the
-  same `sessionId` is the exit of the host: for 5 seconds the chat keeps its state, and then it shows
-  `starts` with the last conversation dimmed as not current. Only a good read with the state `none`
-  ends the chat.
+  message waits for a draft there (a decision of the maintainer of 2026-11-13, #288). The page can see
+  `works`, `dialog`, or `turn-ended` for a session, and then `starting` for the same `sessionId`. That
+  is the exit of the host. For 5 seconds the chat keeps its state, and then it shows `starts`. The Ink
+  text of the last conversation is then Ink Muted, as not current. Only a good read with the state
+  `none` ends the chat.
 - A page keeps seven choices in the storage of the browser. They are the area, the tab of Board, the
   switch `Notifications`, and the switch of the single-key shortcuts. They are also the open epic groups, the
   domain filter, and the theme (System stores nothing). It also keeps the last ended turn of the coordinator session that the chat

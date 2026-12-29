@@ -17,8 +17,7 @@ const TEXT =
 const TRIGGER =
   'flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 [&_.i-works]:animate-turn-slow [&_.i-works]:text-working';
 const SUMMARY = 'min-w-0 truncate text-[0.71875rem] leading-[1.4] font-normal tabular-nums';
-const STACK = '[&_:is(li,blockquote)>*+*]:mt-[7px]';
-const HEADINGS = ['h3', 'h4', 'h5', 'h6'] as const;
+const STACK = '[&_:is(li,blockquote)>*+*]:mt-2';
 
 const duration = (calls: readonly ChatCall[]) => {
   const starts = calls.map((call) => Date.parse(call.startedAt ?? ''));
@@ -40,7 +39,7 @@ function Inline({ parts }: { parts: readonly ChatInline[] }) {
       );
     const Tag = part.k;
     return (
-      <Tag key={at} className={Tag === 'code' ? 'inline-code' : undefined}>
+      <Tag key={at} className={Tag === 'code' ? 'inline-code' : Tag === 'strong' ? 'font-semibold' : undefined}>
         <Inline parts={part.c} />
       </Tag>
     );
@@ -55,14 +54,12 @@ function Block({ part }: { part: ChatBlock }) {
           <Inline parts={part.c} />
         </p>
       );
-    case 'h': {
-      const Heading = HEADINGS[part.level - 1] ?? 'h6';
+    case 'h':
       return (
-        <Heading className="m-0 font-sans text-[0.84375rem] leading-[1.3] font-semibold">
+        <h3 className="m-0 font-sans text-[0.84375rem] leading-[1.3] font-semibold">
           <Inline parts={part.c} />
-        </Heading>
+        </h3>
       );
-    }
     case 'code':
       return <pre className={TEXT}>{part.text}</pre>;
     case 'list': {
@@ -203,7 +200,7 @@ const Entry = memo(function Entry({ entry, onToggle }: { entry: ChatEntry; onTog
       );
     case 'agent':
       return (
-        <li className={cn('flex flex-col gap-[7px]', STACK)}>
+        <li className={cn('flex flex-col gap-2', STACK)}>
           <Blocks parts={entry.blocks} />
         </li>
       );
@@ -264,9 +261,7 @@ function Ask({ item }: { item: Extract<LogItem, { kind: 'ask' }> }) {
           )}
         </p>
         {item.lines.length > 0 && (
-          <pre className={cn(TEXT, 'ml-6 bg-transparent p-0 text-[0.75rem] leading-[1.6] phone:ml-0')}>
-            {item.lines.join('\n')}
-          </pre>
+          <pre className={cn(TEXT, 'ml-6 bg-transparent p-0 phone:ml-0')}>{item.lines.join('\n')}</pre>
         )}
         {item.keys.length > 0 && (
           <div className="ml-6 flex flex-wrap gap-1.5 phone:ml-0 phone:grid phone:grid-cols-4">

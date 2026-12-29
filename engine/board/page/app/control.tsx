@@ -4,6 +4,7 @@ import { daemonCommand } from '../../commands.ts';
 import type { Board, DaemonView } from '../../types.ts';
 import { age, clock } from '../../view.ts';
 import { AgentOrder } from '../agents/agents.tsx';
+import { useAgents } from '../agents/state.ts';
 import { Command } from '../board/command.tsx';
 import { terminalWord } from '../home.ts';
 import { useBoardView } from '../query.ts';
@@ -75,7 +76,7 @@ function StatusRow({
       id={id}
       data-tone={tone}
       title={title || undefined}
-      className={cn(SETTINGS_ROW, 'flex min-h-12 items-center gap-3 py-2 text-[0.8125rem]')}
+      className={cn(SETTINGS_ROW, 'flex min-h-12 items-center gap-3 py-2.5 text-[0.8125rem]')}
     >
       <span className="min-w-0 flex-1 text-foreground">{name}</span>
       <span
@@ -252,6 +253,7 @@ function Preferences() {
 
 export function Control() {
   const { data, isDown } = useBoardView();
+  const isOrderRead = useAgents((state) => state.shown !== null);
   return (
     <section className={SCREEN} id="area-control" aria-labelledby="area-control-title">
       <ScreenHeader id="area-control-title" title="Control" />
@@ -260,7 +262,7 @@ export function Control() {
           id="ctl-agents"
           tabIndex={-1}
           title="Agents"
-          note="New default work uses the first available agent. Drag a handle, or press it for the move actions."
+          note={`New default work uses the first available agent.${isOrderRead ? ' Drag a handle, or press it for the move actions.' : ''}`}
         >
           <AgentOrder />
         </SettingsCard>

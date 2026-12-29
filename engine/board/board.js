@@ -28249,7 +28249,7 @@ var jsx_runtime3 = __toESM(require_jsx_runtime());
 var FRAME_INSET = "px-4 phone:px-3";
 var FRAME_HEAD = cn(FRAME_INSET, "flex min-h-[44px] items-center py-1.5");
 var TITLE_TRACKING = "tracking-[-0.012em]";
-var FRAME_TITLE = cn("m-0 text-base leading-[1.38] font-semibold text-foreground", TITLE_TRACKING);
+var FRAME_TITLE = cn("m-0 text-base font-semibold text-foreground", TITLE_TRACKING);
 var cardVariants = cva("group/card rounded-xl border border-border bg-card text-card-foreground", {
   variants: { inset: { default: "min-w-0 px-4 py-3.5 shadow-raise", none: "" } },
   defaultVariants: { inset: "default" }
@@ -28308,11 +28308,11 @@ var DialogBody = ({ className, ...props }) => /* @__PURE__ */ jsx_runtime4.jsx("
   ...props
 });
 var DialogFoot = ({ children }) => /* @__PURE__ */ jsx_runtime4.jsx("div", {
-  className: "flex flex-none justify-end gap-2 border-t border-border px-4 py-3 phone:grid phone:auto-cols-fr phone:grid-flow-col [&_button]:min-h-8 [&_button]:px-3.5 phone:[&_button]:min-h-11",
+  className: "flex flex-none justify-end gap-2 border-t border-border px-4 py-3 phone:grid phone:auto-cols-fr phone:grid-flow-col [&_button]:min-h-8 phone:[&_button]:min-h-11",
   children
 });
 var DialogText = (props) => /* @__PURE__ */ jsx_runtime4.jsx(DialogDescription, {
-  className: "m-0 text-sm leading-normal text-pretty text-card-foreground",
+  className: "m-0 text-sm text-pretty text-card-foreground",
   ...props
 });
 function Dialog({
@@ -28371,7 +28371,7 @@ function Dialog({
                   id: titleId,
                   ref: titleRef,
                   tabIndex: -1,
-                  className: cn("m-0 min-w-0 flex-1 py-2.5 text-base leading-[1.4] font-semibold text-balance text-foreground outline-none", TITLE_TRACKING),
+                  className: cn("m-0 min-w-0 flex-1 py-2.5 text-base font-semibold text-balance text-foreground outline-none", TITLE_TRACKING),
                   children: title
                 }),
                 /* @__PURE__ */ jsx_runtime4.jsx(DialogCloseButton, {})
@@ -33212,10 +33212,10 @@ function StateText({
   isTurning = false
 }) {
   return /* @__PURE__ */ jsx_runtime6.jsxs("span", {
-    className: cn("inline-flex min-w-0 items-start gap-1.5 text-xs leading-5 font-medium", INK[sign.tone]),
+    className: cn("inline-flex min-w-0 items-start gap-1.5 text-xs leading-4 font-medium", INK[sign.tone]),
     children: [
       /* @__PURE__ */ jsx_runtime6.jsx("span", {
-        className: cn("inline-flex h-5 items-center [&_.icon]:size-[13px]", isTurning ? "motion-safe:[&>.icon]:animate-turn" : sign.icon === "works" && "motion-safe:[&>.icon]:animate-turn-slow"),
+        className: cn("inline-flex h-4 items-center [&_.icon]:size-[13px]", isTurning ? "motion-safe:[&>.icon]:animate-turn" : sign.icon === "works" && "motion-safe:[&>.icon]:animate-turn-slow"),
         "aria-hidden": "true",
         children: /* @__PURE__ */ jsx_runtime6.jsx(Icon, {
           name: sign.icon
@@ -33257,14 +33257,14 @@ function MetaLine({ parts, className }) {
 var import_react9 = __toESM(require_react());
 
 // engine/board/page/ui/badge.tsx
-var badgeVariants = cva("group/badge inline-flex w-fit shrink-0 gap-1 overflow-hidden whitespace-nowrap rounded-sm border border-transparent text-xs font-semibold tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none", {
+var badgeVariants = cva("group/badge inline-flex w-fit shrink-0 gap-1 overflow-hidden whitespace-nowrap rounded-sm border border-transparent text-xs leading-none font-medium tabular-nums transition-colors focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring [&>svg]:pointer-events-none", {
   variants: {
     variant: {
       default: "h-5 items-center justify-center bg-primary px-2 text-primary-foreground",
       secondary: "h-5 items-center justify-center bg-secondary px-2 text-secondary-foreground",
       outline: "h-5 items-center justify-center border-border px-2 text-foreground",
-      number: "h-auto min-h-5 min-w-6 items-center justify-center overflow-visible border-0 bg-accent px-1.5 font-sans leading-none font-medium text-card-foreground",
-      needs: "h-[18px] min-w-[18px] items-center justify-center border-0 rounded-[9px] bg-needs px-[5px] leading-[18px] text-primary-foreground"
+      number: "h-auto min-h-5 min-w-6 items-center justify-center overflow-visible border-0 bg-accent px-1.5 font-sans text-card-foreground",
+      needs: "h-[18px] min-w-[18px] items-center justify-center border-0 rounded-[9px] bg-needs px-[5px] leading-[18px] font-semibold text-primary-foreground"
     }
   },
   defaultVariants: { variant: "default" }
@@ -33285,6 +33285,7 @@ function Badge({
 
 // engine/board/page/board/parts.tsx
 var jsx_runtime7 = __toESM(require_jsx_runtime());
+var TARGET = 'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]';
 var WARNING = "m-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-xs leading-[1.45] text-foreground [overflow-wrap:anywhere]";
 var MARK = "grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs";
 var LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
@@ -33292,12 +33293,12 @@ var BOXED = "bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]";
 var NUM = "whitespace-nowrap text-xs text-card-foreground tabular-nums";
 var NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
 var CHIP = "inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3";
-var CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP}`;
+var CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP} ${TARGET}`;
 var NEUTRAL = "border-border bg-secondary text-card-foreground";
 var GOOD = "border-[color-mix(in_srgb,var(--ready)_28%,transparent)] bg-[color-mix(in_srgb,var(--ready)_8%,transparent)] text-ready";
 var WAITING = `${NEUTRAL} [&_.icon]:text-muted-foreground`;
 var CHIP_TONES = {
-  pr: `${NEUTRAL} font-normal`,
+  pr: NEUTRAL,
   "checks-pass": GOOD,
   "checks-fail": "border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]",
   "checks-pending": WAITING,
@@ -33447,7 +33448,8 @@ function Num({
 }
 function CommitLink({ sha, url }) {
   return /* @__PURE__ */ jsx_runtime7.jsx(Link, {
-    className: "relative text-muted-foreground [a&]:underline",
+    className: "text-muted-foreground [a&]:underline",
+    anchorClassName: TARGET,
     url,
     label: `Commit ${sha}`,
     title: sha,
@@ -34079,7 +34081,7 @@ var shown2 = {
   isChecking: false,
   title: "",
   description: "",
-  release: "",
+  release: null,
   progress: "",
   isProgressBusy: false,
   diagnostic: "",
@@ -34189,10 +34191,7 @@ var paint = () => {
     timeout: `The ${kind} may be done. The page got no answer in 60 seconds.`,
     current: target ? `Installed ${target.slice(0, 12)}.` : "No update is available."
   }[phase]);
-  const exact = phase === "available" ? update?.offer?.release : null;
-  const release = exact ? `Version ${exact.version}
-Revision ${exact.revision}
-Integrity ${exact.integrity}` : "";
+  const release = phase === "available" ? update?.offer?.release ?? null : null;
   let status = "";
   if (phase === "restarting")
     status = "Reconnecting to the new daemon";
@@ -40231,7 +40230,7 @@ function TabsContent(props) {
 
 // engine/board/page/board/command.tsx
 var jsx_runtime19 = __toESM(require_jsx_runtime());
-var TEXT = "m-0 text-sm leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
+var TEXT = "m-0 text-sm text-card-foreground [overflow-wrap:anywhere]";
 function Command({ command: { does, line, after } }) {
   return /* @__PURE__ */ jsx_runtime19.jsxs("div", {
     className: "flex flex-col gap-1.5",
@@ -40244,7 +40243,7 @@ function Command({ command: { does, line, after } }) {
         className: "flex items-start gap-1.5 rounded-lg border border-border bg-secondary py-1 pr-1 pl-2.5",
         children: [
           /* @__PURE__ */ jsx_runtime19.jsx("span", {
-            className: "min-w-0 flex-1 py-1 text-sm leading-[1.45] text-foreground [overflow-wrap:anywhere]",
+            className: "min-w-0 flex-1 py-1 text-sm text-foreground [overflow-wrap:anywhere]",
             children: line
           }),
           /* @__PURE__ */ jsx_runtime19.jsx(IconButton, {
@@ -52350,7 +52349,7 @@ var jsx_runtime20 = __toESM(require_jsx_runtime());
 var ALIGN = { left: "text-left", center: "text-center", right: "text-right" };
 var LINK = "underline";
 var CELL = "border border-border px-2.5 py-1.5 align-top [overflow-wrap:normal]";
-var BODY = cn("flex min-w-0 flex-col gap-3 text-sm leading-normal text-foreground [overflow-wrap:anywhere]", "[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty", "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold", "[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm", "[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-[7px]", "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground", "[&_:not(pre)>code]:inline-code", "[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border");
+var BODY = cn("flex min-w-0 flex-col gap-3 text-sm text-foreground [overflow-wrap:anywhere]", "[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty", "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold", "[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm", "[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-2", "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground", "[&_:not(pre)>code]:inline-code", "[&_strong]:font-semibold", "[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border");
 var PRE = "overflow-x-auto rounded-lg bg-secondary p-2.5 font-mono text-xs leading-[1.55] font-normal whitespace-pre [overflow-wrap:normal]";
 var issueUrl = (url, key, tag, images) => {
   if (tag === "img" && key === "src")
@@ -52689,7 +52688,7 @@ function TitleButton({
 }) {
   return /* @__PURE__ */ jsx_runtime22.jsx("button", {
     type: "button",
-    className: cn(TAP, 'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]', "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline focus-visible:outline-none", className),
+    className: cn(TAP, TARGET, "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline focus-visible:outline-none", className),
     "data-history-key": historyKey,
     "data-control": control,
     onClick: onOpen,
@@ -52794,7 +52793,7 @@ function Section({ title, aside = null, children }) {
     children: [
       /* @__PURE__ */ jsx_runtime23.jsxs(SectionLabel, {
         level: "h3",
-        className: "flex items-center gap-[7px]",
+        className: "flex items-center gap-2",
         children: [
           title,
           aside && /* @__PURE__ */ jsx_runtime23.jsx("span", {
@@ -52807,7 +52806,7 @@ function Section({ title, aside = null, children }) {
     ]
   });
 }
-var TEXT2 = "m-0 text-sm leading-[1.45] text-card-foreground [overflow-wrap:anywhere]";
+var TEXT2 = "m-0 text-sm text-card-foreground [overflow-wrap:anywhere]";
 function Failure({ failure }) {
   return /* @__PURE__ */ jsx_runtime23.jsxs(jsx_runtime23.Fragment, {
     children: [
@@ -52901,12 +52900,12 @@ function Facts({ rows }) {
   if (!shown.length)
     return null;
   return /* @__PURE__ */ jsx_runtime23.jsx("dl", {
-    className: "m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 [&>dt]:py-1.5 [&>dt]:leading-normal",
+    className: "m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 [&>dt]:py-1.5",
     children: shown.map(([term, value, copyable]) => /* @__PURE__ */ jsx_runtime23.jsxs(import_react23.Fragment, {
       children: [
         /* @__PURE__ */ jsx_runtime23.jsx(Value, {
           name: term,
-          className: "m-0 min-w-0 py-1.5 leading-normal [overflow-wrap:anywhere] whitespace-normal",
+          className: "m-0 min-w-0 py-1.5 [overflow-wrap:anywhere] whitespace-normal",
           children: value
         }),
         copyable ? /* @__PURE__ */ jsx_runtime23.jsx(IconButton, {
@@ -53068,7 +53067,7 @@ function Place({ number }) {
   const { next, at, count } = place;
   return /* @__PURE__ */ jsx_runtime23.jsxs(Button2, {
     variant: "quiet",
-    className: "font-normal tabular-nums phone:min-h-11 [&_.icon]:size-3.5",
+    className: "tabular-nums phone:min-h-11 [&_.icon]:size-3.5",
     "aria-disabled": !next,
     title: next ? "Open the next one on Home" : "The last one on Home",
     onClick: () => next && openRow(next.number),
@@ -53282,7 +53281,7 @@ function Details({ source }) {
         className: "relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14",
         children: [
           /* @__PURE__ */ jsx_runtime23.jsx("div", {
-            className: "flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center",
+            className: "flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center",
             children: head
           }),
           /* @__PURE__ */ jsx_runtime23.jsx(Place, {
@@ -53302,7 +53301,7 @@ function Details({ source }) {
         ]
       }),
       /* @__PURE__ */ jsx_runtime23.jsxs("div", {
-        className: "flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]",
+        className: "flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]",
         children: [
           /* @__PURE__ */ jsx_runtime23.jsx("div", {
             children: title
@@ -53314,7 +53313,7 @@ function Details({ source }) {
           number === null ? status : /* @__PURE__ */ jsx_runtime23.jsxs(Tabs, {
             value: tab,
             onValueChange: (value) => setDetailsTab(value === "conversation" ? "conversation" : "status"),
-            className: "flex-col gap-5",
+            className: "flex-col gap-4",
             children: [
               /* @__PURE__ */ jsx_runtime23.jsxs(TabsList2, {
                 "aria-label": "Card details",
@@ -53338,7 +53337,7 @@ function Details({ source }) {
               }),
               /* @__PURE__ */ jsx_runtime23.jsx(TabsContent, {
                 value: "status",
-                className: "flex flex-col gap-5",
+                className: "flex flex-col gap-4",
                 children: status
               }),
               /* @__PURE__ */ jsx_runtime23.jsx(TabsContent, {
@@ -53976,11 +53975,11 @@ function startRead() {
 // engine/board/page/toast/toaster.tsx
 var import_react25 = __toESM(require_react());
 var jsx_runtime24 = __toESM(require_jsx_runtime());
-var ROOT = "fixed bottom-12 left-1/2 z-20 flex w-max max-w-[min(560px,calc(100vw-32px))] items-center gap-2.5 rounded-xl bg-card py-2.5 pr-2 pl-3 text-[0.8125rem] leading-[1.45] text-foreground [box-shadow:var(--float)] [overflow-wrap:anywhere] [transform:translate(calc(-50%_+_var(--toast-swipe-movement-x,0px)),var(--toast-swipe-movement-y,0px))] animate-rise data-ending-style:hidden phone:bottom-[calc(var(--dock)+12px)]";
+var ROOT = "fixed bottom-12 left-1/2 z-20 flex w-max max-w-[min(560px,calc(100vw-32px))] items-center gap-2.5 rounded-xl bg-card py-2.5 pr-2 pl-3 text-[0.8125rem] leading-normal text-foreground [box-shadow:var(--float)] [overflow-wrap:anywhere] [transform:translate(calc(-50%_+_var(--toast-swipe-movement-x,0px)),var(--toast-swipe-movement-y,0px))] animate-rise data-ending-style:hidden phone:bottom-[calc(var(--dock)+12px)]";
 var MARK2 = "grid size-5 flex-none place-items-center rounded-sm [&_.icon]:size-[13px]";
-var OK = "bg-[color-mix(in_srgb,var(--ready)_14%,transparent)] text-ready";
-var ERROR2 = "bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-destructive";
-var DETAIL = "m-0 mt-px block text-[0.78125rem] text-card-foreground first-letter:uppercase";
+var OK = "bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready";
+var ERROR2 = "bg-[color-mix(in_srgb,var(--danger)_13%,transparent)] text-destructive";
+var DETAIL = "m-0 mt-px block text-[0.8125rem] text-card-foreground first-letter:uppercase";
 var withCode = (text) => {
   const node = [];
   text.split("`").forEach((part, index) => {
@@ -54140,14 +54139,28 @@ function Content({ shown, title }) {
     children: [
       /* @__PURE__ */ jsx_runtime25.jsxs(DialogBody, {
         children: [
-          /* @__PURE__ */ jsx_runtime25.jsxs(DialogText, {
+          /* @__PURE__ */ jsx_runtime25.jsx(DialogText, {
             id: "update-description",
+            children: shown.description
+          }),
+          shown.release && /* @__PURE__ */ jsx_runtime25.jsxs("dl", {
+            id: "update-release",
+            className: "m-0 mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 [&_dd]:m-0",
             children: [
-              shown.description,
-              shown.release && /* @__PURE__ */ jsx_runtime25.jsx("span", {
-                id: "update-release",
-                className: "mt-2.5 block text-[0.6875rem] leading-[1.6] whitespace-pre-line wrap-anywhere text-muted-foreground",
-                children: shown.release
+              /* @__PURE__ */ jsx_runtime25.jsx(Value, {
+                name: "Version",
+                className: "wrap-anywhere",
+                children: shown.release.version
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx(Value, {
+                name: "Revision",
+                className: "wrap-anywhere",
+                children: shown.release.revision
+              }),
+              /* @__PURE__ */ jsx_runtime25.jsx(Value, {
+                name: "Integrity",
+                className: "break-all",
+                children: shown.release.integrity
               })
             ]
           }),
@@ -54301,7 +54314,7 @@ function ScreenHeader({
         className: "flex min-w-0 flex-none items-center gap-2.5 phone:gap-1.5",
         children: [
           /* @__PURE__ */ jsx_runtime26.jsx("h2", {
-            className: cn("text-base leading-[1.38] font-semibold whitespace-nowrap text-foreground", TITLE_TRACKING),
+            className: cn("text-base font-semibold whitespace-nowrap text-foreground", TITLE_TRACKING),
             id,
             children: title
           }),
@@ -54315,13 +54328,13 @@ function ScreenHeader({
             "aria-hidden": "true"
           }),
           /* @__PURE__ */ jsx_runtime26.jsx("div", {
-            className: "flex min-w-0 flex-none items-center phone:flex-1",
+            className: "flex min-w-0 flex-none items-center phone:flex-1 rail:flex-initial",
             children: views
           })
         ]
       }),
       acts && /* @__PURE__ */ jsx_runtime26.jsx("div", {
-        className: "ml-auto flex min-w-0 flex-none items-center gap-1.5 phone:gap-0 rail:flex-initial wide:flex-initial",
+        className: "ml-auto flex min-w-0 flex-none items-center gap-1.5 phone:gap-0 rail:flex-none wide:flex-initial",
         children: acts
       })
     ]
@@ -55168,7 +55181,7 @@ function FilterMenu() {
                 children: "Domain"
               }),
               isOn && /* @__PURE__ */ jsx_runtime28.jsx("span", {
-                className: "max-w-[40ch] truncate py-1 phone:sr-only",
+                className: "max-w-[40ch] truncate py-1 phone:sr-only rail:max-w-[16ch]",
                 children: names
               })
             ]
@@ -55189,7 +55202,7 @@ function FilterMenu() {
                   children: [
                     /* @__PURE__ */ jsx_runtime28.jsx("input", {
                       type: "checkbox",
-                      className: "m-0 size-4 flex-none accent-ring",
+                      className: "m-0 size-4 flex-none accent-primary",
                       checked: picked.includes(name),
                       onChange: () => toggle(name)
                     }),
@@ -55221,7 +55234,7 @@ function FilterMenu() {
           type: "button",
           title: "Clear the filter and show them",
           "aria-label": plural2(hidden, "hidden issue needs you", "hidden issues need you"),
-          className: "inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2",
+          className: "inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2",
           onClick: clear,
           children: [
             /* @__PURE__ */ jsx_runtime28.jsx("span", {
@@ -55586,8 +55599,8 @@ function WaitingList({ queue }) {
 // engine/board/page/queue/queue.tsx
 var jsx_runtime33 = __toESM(require_jsx_runtime());
 var SECTION = "min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]";
-var COLUMN = "mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3";
-var HEAD2 = "flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4";
+var COLUMN = "mx-auto w-full max-w-[920px] px-4 pb-5 phone:px-3 phone:pb-8";
+var HEAD2 = "flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-5 pb-5 phone:pt-4 phone:pb-4";
 var TITLE = cn("m-0 text-lg font-semibold text-foreground", TITLE_TRACKING);
 var scrollOffset = 0;
 var controlKey = (node) => node.dataset.control ?? null;
@@ -55786,10 +55799,10 @@ function Landed({
   return /* @__PURE__ */ jsx_runtime34.jsx("div", {
     className: "min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]",
     children: /* @__PURE__ */ jsx_runtime34.jsxs("div", {
-      className: "mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3",
+      className: "mx-auto w-full max-w-[920px] px-4 pb-5 phone:px-3 phone:pb-8",
       children: [
         /* @__PURE__ */ jsx_runtime34.jsxs("div", {
-          className: "flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4",
+          className: "flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-5 pb-5 phone:pt-4 phone:pb-4",
           children: [
             /* @__PURE__ */ jsx_runtime34.jsx("h2", {
               className: cn("m-0 text-lg font-semibold text-foreground [overflow-wrap:anywhere]", TITLE_TRACKING),
@@ -55844,6 +55857,7 @@ function Landed({
         }),
         history2?.url && /* @__PURE__ */ jsx_runtime34.jsx(Link, {
           className: "mt-3 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]",
+          anchorClassName: TARGET,
           url: history2.url,
           children: `View ${history2.trunk}`
         })
@@ -56284,7 +56298,7 @@ var Card2 = import_react34.memo(function Card2({
         card.failure && /* @__PURE__ */ jsx_runtime36.jsxs(jsx_runtime36.Fragment, {
           children: [
             /* @__PURE__ */ jsx_runtime36.jsx("p", {
-              className: "m-0 text-sm leading-[1.45] text-pretty text-card-foreground",
+              className: "m-0 text-sm text-pretty text-card-foreground",
               title: card.failure.detail,
               children: card.failure.summary
             }),
@@ -56325,7 +56339,7 @@ var Card2 = import_react34.memo(function Card2({
               wait: card.epicWait
             }),
             /* @__PURE__ */ jsx_runtime36.jsxs("p", {
-              className: "m-0 text-xs leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]",
+              className: "m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]",
               children: [
                 /* @__PURE__ */ jsx_runtime36.jsx("span", {
                   className: "font-semibold text-foreground",
@@ -56349,7 +56363,7 @@ var Card2 = import_react34.memo(function Card2({
           path
         }),
         sentence && /* @__PURE__ */ jsx_runtime36.jsx("p", {
-          className: "m-0 text-sm leading-[1.45] text-pretty text-card-foreground [overflow-wrap:anywhere]",
+          className: "m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]",
           children: sentence
         }),
         card.warning && /* @__PURE__ */ jsx_runtime36.jsx("p", {
@@ -56614,7 +56628,7 @@ var NARROW = {
   head: "@max-[106px]:flex-nowrap @max-[106px]:justify-start @max-[106px]:pt-2 @max-[106px]:pr-0 @max-[106px]:pb-2 @max-[106px]:pl-0 @max-[106px]:[writing-mode:vertical-rl]",
   body: "@max-[106px]:px-0 @max-[106px]:[&>.empty]:self-center @max-[106px]:[&>.empty]:p-0 @max-[106px]:[&>.empty]:[writing-mode:vertical-rl] @max-[106px]:[&>.empty]:whitespace-nowrap"
 };
-var COL_NAME = cn("min-w-0 truncate font-sans text-base leading-[1.125rem] font-semibold text-foreground", TITLE_TRACKING);
+var COL_NAME = cn("min-w-0 truncate font-sans text-base font-semibold text-foreground", TITLE_TRACKING);
 var GHOSTS = ["h-[116px]", "h-[92px]", "h-[76px] opacity-60"];
 var glyph = (key, hasWaits = false) => /* @__PURE__ */ jsx_runtime37.jsx("span", {
   className: cn("grid size-[18px] flex-none place-items-center", GLYPH[key], hasWaits && "[&_.core]:origin-[8px_8px] [&_.core]:animate-breathe"),
@@ -56622,13 +56636,12 @@ var glyph = (key, hasWaits = false) => /* @__PURE__ */ jsx_runtime37.jsx("span",
     name: `col-${key}`
   })
 });
-function Skeleton({ isPipeline }) {
-  const at = isPipeline ? "pipeline" : "now";
+function Skeleton() {
   return COLUMNS.map(({ key, name }) => /* @__PURE__ */ jsx_runtime37.jsxs("section", {
-    className: `col col-${key} ${COL[at]}`,
+    className: `col col-${key} ${COL.now}`,
     children: [
       /* @__PURE__ */ jsx_runtime37.jsxs("header", {
-        className: HEAD3[at],
+        className: HEAD3.now,
         children: [
           glyph(key),
           /* @__PURE__ */ jsx_runtime37.jsx("h2", {
@@ -56638,7 +56651,7 @@ function Skeleton({ isPipeline }) {
         ]
       }),
       /* @__PURE__ */ jsx_runtime37.jsx("div", {
-        className: BODY2[at],
+        className: BODY2.now,
         children: GHOSTS.map((size) => /* @__PURE__ */ jsx_runtime37.jsx("div", {
           className: `card @container relative flex flex-none animate-flow-fast cursor-default flex-col gap-2 rounded-xl border border-transparent px-3.5 py-3 transition-[border-color,background-color] duration-150 ease-[ease] [background:linear-gradient(100deg,var(--card)_40%,var(--card-hover)_50%,var(--card)_60%)_0_0/300%_100%] [box-shadow:none] ${size}`
         }, size))
@@ -56657,7 +56670,7 @@ function HumanPill({
   const isDialog = card.waitFor === "dialog";
   const isAlert = isTurn || isDialog;
   return /* @__PURE__ */ jsx_runtime37.jsxs("div", {
-    className: cn("human-pill inline-flex min-h-7 max-w-full min-w-0 items-center rounded-lg border shadow-raise phone:min-h-[46px]", isSelected ? "border-[color-mix(in_srgb,var(--focus)_70%,transparent)]" : isDialog ? "border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)]" : "border-border", isDialog ? "bg-[color-mix(in_srgb,var(--needs-tint)_8%,var(--card))]" : "bg-card [&:hover]:bg-card-hover"),
+    className: cn("human-pill inline-flex min-h-7 max-w-full min-w-0 items-center rounded-lg border shadow-raise phone:min-h-[46px]", isSelected ? "border-muted-foreground" : isDialog ? "border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)]" : "border-border", isDialog ? "bg-[color-mix(in_srgb,var(--needs-tint)_8%,var(--card))]" : "bg-card [&:hover]:bg-card-hover"),
     "data-state": card.state ?? "",
     "data-wait": card.waitFor ?? "",
     "data-your-turn": isTurn ? "" : undefined,
@@ -56909,9 +56922,7 @@ function Board() {
           className: boardCls,
           id: "columns",
           "aria-busy": "true",
-          children: /* @__PURE__ */ jsx_runtime37.jsx(Skeleton, {
-            isPipeline
-          })
+          children: isPipeline ? /* @__PURE__ */ jsx_runtime37.jsx(BoardReading, {}) : /* @__PURE__ */ jsx_runtime37.jsx(Skeleton, {})
         })
       ]
     });
@@ -57745,8 +57756,7 @@ var MARKS2 = { runs: "works", done: "check", failed: "xcircle", waits: "target" 
 var TEXT3 = "m-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]";
 var TRIGGER2 = "flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 [&_.i-works]:animate-turn-slow [&_.i-works]:text-working";
 var SUMMARY = "min-w-0 truncate text-[0.71875rem] leading-[1.4] font-normal tabular-nums";
-var STACK = "[&_:is(li,blockquote)>*+*]:mt-[7px]";
-var HEADINGS = ["h3", "h4", "h5", "h6"];
+var STACK = "[&_:is(li,blockquote)>*+*]:mt-2";
 var duration = (calls) => {
   const starts = calls.map((call) => Date.parse(call.startedAt ?? ""));
   const ends = calls.map((call) => Date.parse(call.endedAt ?? ""));
@@ -57769,7 +57779,7 @@ function Inline({ parts }) {
       }, at);
     const Tag = part.k;
     return /* @__PURE__ */ jsx_runtime41.jsx(Tag, {
-      className: Tag === "code" ? "inline-code" : undefined,
+      className: Tag === "code" ? "inline-code" : Tag === "strong" ? "font-semibold" : undefined,
       children: /* @__PURE__ */ jsx_runtime41.jsx(Inline, {
         parts: part.c
       })
@@ -57785,15 +57795,13 @@ function Block({ part }) {
           parts: part.c
         })
       });
-    case "h": {
-      const Heading = HEADINGS[part.level - 1] ?? "h6";
-      return /* @__PURE__ */ jsx_runtime41.jsx(Heading, {
+    case "h":
+      return /* @__PURE__ */ jsx_runtime41.jsx("h3", {
         className: "m-0 font-sans text-[0.84375rem] leading-[1.3] font-semibold",
         children: /* @__PURE__ */ jsx_runtime41.jsx(Inline, {
           parts: part.c
         })
       });
-    }
     case "code":
       return /* @__PURE__ */ jsx_runtime41.jsx("pre", {
         className: TEXT3,
@@ -57959,7 +57967,7 @@ var Entry = import_react37.memo(function Entry({ entry, onToggle }) {
       });
     case "agent":
       return /* @__PURE__ */ jsx_runtime41.jsx("li", {
-        className: cn("flex flex-col gap-[7px]", STACK),
+        className: cn("flex flex-col gap-2", STACK),
         children: /* @__PURE__ */ jsx_runtime41.jsx(Blocks, {
           parts: entry.blocks
         })
@@ -58026,7 +58034,7 @@ function Ask2({ item }) {
           ]
         }),
         item.lines.length > 0 && /* @__PURE__ */ jsx_runtime41.jsx("pre", {
-          className: cn(TEXT3, "ml-6 bg-transparent p-0 text-[0.75rem] leading-[1.6] phone:ml-0"),
+          className: cn(TEXT3, "ml-6 bg-transparent p-0 phone:ml-0"),
           children: item.lines.join(`
 `)
         }),
@@ -58243,7 +58251,7 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
     children: [
       /* @__PURE__ */ jsx_runtime42.jsx("div", {
         ref: scrollRef,
-        className: "m-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(20px,calc((100%-72ch)/2))] pt-[18px] pb-7 font-sans text-[0.8125rem] leading-[1.55] font-normal text-foreground [overflow-wrap:anywhere] group-data-[stale]/co:opacity-70 focus-visible:rounded-none focus-visible:outline-offset-[-2px] phone:scroll-pb-[calc(var(--dock)+8px)] phone:px-3.5 phone:pt-4 phone:pb-6",
+        className: "m-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto px-[max(20px,calc((100%-72ch)/2))] pt-[18px] pb-7 font-sans text-[0.8125rem] leading-[1.55] font-normal text-foreground [overflow-wrap:anywhere] group-data-[stale]/co:text-card-foreground focus-visible:rounded-none focus-visible:outline-offset-[-2px] phone:scroll-pb-[calc(var(--dock)+8px)] phone:px-3.5 phone:pt-4 phone:pb-6",
         id: "coordinator-log",
         role: "log",
         tabIndex: 0,
@@ -58468,7 +58476,7 @@ function CoordinatorPanel() {
         className: cn("flex-none", !ended && "p-4 phone:px-3"),
         hidden: banner === null,
         children: /* @__PURE__ */ jsx_runtime43.jsx("p", {
-          className: ended ? "m-0 border-b border-border bg-secondary px-5 py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere]" : WARNING,
+          className: ended ? cn(FRAME_INSET, "m-0 bg-secondary py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere]") : WARNING,
           id: "coordinator-banner",
           role: "status",
           "data-tone": ended ? "plain" : "error",
@@ -58802,7 +58810,7 @@ function SidebarMenuButton({ className, render, ...props }) {
   return useRender({
     defaultTagName: "button",
     props: mergeProps({
-      className: cn("relative flex h-[34px] w-full items-center gap-2.5 rounded-lg border border-transparent bg-transparent pr-2 pl-2.5 text-left text-sm leading-none font-medium text-card-foreground transition-[background-color,color] duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring aria-[current=page]:border-border aria-[current=page]:bg-accent aria-[current=page]:text-foreground [&_.icon]:shrink-0", "rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1]", className)
+      className: cn("relative flex h-[34px] w-full items-center gap-2.5 rounded-lg border border-transparent bg-transparent pr-2 pl-2.5 text-left text-sm leading-none font-medium text-card-foreground transition-[background-color,color] duration-150 hover:bg-secondary hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-[-2px] focus-visible:outline-ring aria-[current=page]:border-border aria-[current=page]:bg-accent aria-[current=page]:text-foreground [&_.icon]:shrink-0", "rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1]", className)
     }, props),
     render,
     state: { slot: "sidebar-menu-button" }
@@ -58959,9 +58967,9 @@ function useHandleDrag({
 
 // engine/board/page/agents/agents.tsx
 var jsx_runtime46 = __toESM(require_jsx_runtime());
-var ROOT2 = "group/order relative font-sans text-[0.8125rem] leading-[1.4] font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing";
+var ROOT2 = "group/order relative font-sans text-[0.8125rem] leading-normal font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing";
 var HANDLE = "grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-sm border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 [&:hover]:bg-accent [&:hover]:text-foreground";
-var LIST_ROW = cn(SETTINGS_ROW, "flex min-h-12 items-center gap-2.5 py-1.5 select-none [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3");
+var LIST_ROW = cn(SETTINGS_ROW, "flex min-h-12 items-center gap-2.5 py-2.5 select-none hover:bg-secondary [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3");
 var NOTICE = "mx-4 phone:mx-3 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground";
 var GRIP = [2.5, 7.5].flatMap((cx) => [2.5, 7, 11.5].map((cy) => ({ cx, cy })));
 var keyOf3 = (node) => {
@@ -59019,7 +59027,7 @@ function RowBody({ host, rank, name, detail }) {
 function WaitLine({ wait, isBusy }) {
   const label = isBusy ? "Trying again" : "Try again";
   return /* @__PURE__ */ jsx_runtime46.jsxs("div", {
-    className: "mx-2.5 my-1.5",
+    className: cn(FRAME_INSET, "my-1.5"),
     children: [
       /* @__PURE__ */ jsx_runtime46.jsx("p", {
         className: "mx-0 mt-0 mb-1.5 text-[0.75rem] text-card-foreground",
@@ -59202,7 +59210,7 @@ function AgentOrderBody() {
               }),
               /* @__PURE__ */ jsx_runtime46.jsx("div", {
                 ref: marker,
-                className: "pointer-events-none absolute right-4 left-4 h-0.5 rounded-[1px] bg-ring before:absolute before:-top-[3px] before:-left-2 before:box-border before:h-2 before:w-2 before:rounded-[50%] before:border-2 before:border-solid before:border-ring before:content-['']",
+                className: "pointer-events-none absolute right-4 left-4 h-0.5 rounded-[1px] bg-foreground before:absolute before:-top-[3px] before:-left-2 before:box-border before:h-2 before:w-2 before:rounded-[50%] before:border before:border-solid before:border-foreground before:content-['']",
                 hidden: true
               }),
               /* @__PURE__ */ jsx_runtime46.jsx("p", {
@@ -59217,9 +59225,12 @@ function AgentOrderBody() {
                 }, wait.waitId))
               })
             ]
-          }) : /* @__PURE__ */ jsx_runtime46.jsx("p", {
-            className: NOTICE,
-            children: "Not read yet"
+          }) : /* @__PURE__ */ jsx_runtime46.jsx("div", {
+            className: cn(FRAME_INSET, "py-2.5"),
+            children: /* @__PURE__ */ jsx_runtime46.jsx(Empty, {
+              title: "Not read yet",
+              isFlush: true
+            })
           }),
           /* @__PURE__ */ jsx_runtime46.jsx("p", {
             className: "sr-only",
@@ -59330,7 +59341,7 @@ function StatusRow({
     id,
     "data-tone": tone,
     title: title || undefined,
-    className: cn(SETTINGS_ROW, "flex min-h-12 items-center gap-3 py-2 text-[0.8125rem]"),
+    className: cn(SETTINGS_ROW, "flex min-h-12 items-center gap-3 py-2.5 text-[0.8125rem]"),
     children: [
       /* @__PURE__ */ jsx_runtime47.jsx("span", {
         className: "min-w-0 flex-1 text-foreground",
@@ -59517,6 +59528,7 @@ function Preferences() {
 }
 function Control() {
   const { data, isDown } = useBoardView();
+  const isOrderRead = useAgents((state) => state.shown !== null);
   return /* @__PURE__ */ jsx_runtime47.jsxs("section", {
     className: SCREEN,
     id: "area-control",
@@ -59533,7 +59545,7 @@ function Control() {
             id: "ctl-agents",
             tabIndex: -1,
             title: "Agents",
-            note: "New default work uses the first available agent. Drag a handle, or press it for the move actions.",
+            note: `New default work uses the first available agent.${isOrderRead ? " Drag a handle, or press it for the move actions." : ""}`,
             children: /* @__PURE__ */ jsx_runtime47.jsx(AgentOrder, {})
           }),
           /* @__PURE__ */ jsx_runtime47.jsx(Automation, {
@@ -59810,7 +59822,7 @@ var curveOf = (series, now, looked) => {
 var jsx_runtime49 = __toESM(require_jsx_runtime());
 var SMALL = "text-xs text-muted-foreground tabular-nums";
 var NAME = cn(FRAME_TITLE, "mr-auto");
-var TITLE2 = "line-clamp-2 text-sm leading-[1.35] wrap-anywhere";
+var TITLE2 = "line-clamp-2 text-sm wrap-anywhere";
 function Panel2({
   title,
   aside,
@@ -59858,7 +59870,7 @@ function AgentsPanel({ board, now }) {
         /* @__PURE__ */ jsx_runtime49.jsxs(CollapsibleTrigger2, {
           render: /* @__PURE__ */ jsx_runtime49.jsx(Button2, {
             variant: "quiet",
-            className: cn("-mr-2 h-7 gap-1 px-2 font-normal tabular-nums phone:h-11 phone:min-w-11", over && "text-needs hover:text-needs")
+            className: cn("-mr-2 h-7 gap-1 px-2 tabular-nums phone:h-11 phone:min-w-11", over && "text-needs hover:text-needs")
           }),
           children: [
             /* @__PURE__ */ jsx_runtime49.jsx(FoldChevron, {
@@ -60269,7 +60281,7 @@ function Intake() {
         "aria-busy": pending,
         title: reason ?? "Open a fresh intake session",
         onClick: () => shellStore.handlers().intake(),
-        className: "h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3",
+        className: "h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3",
         children: [
           /* @__PURE__ */ jsx_runtime51.jsx(Icon, {
             name: "spark"
@@ -60419,7 +60431,7 @@ function Sidebar2() {
         onClick: openPalette,
         "aria-label": "Search or run a step: the cards, history, and commands",
         "aria-keyshortcuts": "Control+K Meta+K /",
-        className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal font-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
+        className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
         children: [
           /* @__PURE__ */ jsx_runtime51.jsx(Icon, {
             name: "search"

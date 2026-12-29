@@ -16,7 +16,7 @@ export type UpdateShown = Readonly<{
   isChecking: boolean;
   title: string;
   description: string;
-  release: string;
+  release: BoardOffer['release'];
   progress: string;
   isProgressBusy: boolean;
   diagnostic: string;
@@ -103,7 +103,7 @@ let shown: UpdateShown = {
   isChecking: false,
   title: '',
   description: '',
-  release: '',
+  release: null,
   progress: '',
   isProgressBusy: false,
   diagnostic: '',
@@ -247,8 +247,7 @@ const paint = () => {
       current: target ? `Installed ${target.slice(0, 12)}.` : 'No update is available.',
     }[phase],
   );
-  const exact = phase === 'available' ? update?.offer?.release : null;
-  const release = exact ? `Version ${exact.version}\nRevision ${exact.revision}\nIntegrity ${exact.integrity}` : '';
+  const release = phase === 'available' ? (update?.offer?.release ?? null) : null;
   let status = '';
   if (phase === 'restarting') status = 'Reconnecting to the new daemon';
   else if (phase === 'restart-needed') status = 'The daemon runs an older Celetis engine.';

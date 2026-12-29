@@ -17,7 +17,7 @@ import { agentSessions } from './slots.ts';
 
 const SMALL = 'text-xs text-muted-foreground tabular-nums';
 const NAME = cn(FRAME_TITLE, 'mr-auto');
-const TITLE = 'line-clamp-2 text-sm leading-[1.35] wrap-anywhere';
+const TITLE = 'line-clamp-2 text-sm wrap-anywhere';
 
 function Panel({
   title,
@@ -62,7 +62,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <Button
                   variant="quiet"
                   className={cn(
-                    '-mr-2 h-7 gap-1 px-2 font-normal tabular-nums phone:h-11 phone:min-w-11',
+                    '-mr-2 h-7 gap-1 px-2 tabular-nums phone:h-11 phone:min-w-11',
                     over && 'text-needs hover:text-needs',
                   )}
                 />

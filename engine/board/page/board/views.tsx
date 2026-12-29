@@ -27,6 +27,7 @@ import {
   waitGroups,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { BoardReading } from '../app/screen.tsx';
 import { isUnread } from '../inbox/inbox.ts';
 import { useInbox } from '../inbox/store.ts';
 import { shellStore, useShellStore } from '../store.ts';
@@ -241,10 +242,7 @@ const NARROW = {
   head: '@max-[106px]:flex-nowrap @max-[106px]:justify-start @max-[106px]:pt-2 @max-[106px]:pr-0 @max-[106px]:pb-2 @max-[106px]:pl-0 @max-[106px]:[writing-mode:vertical-rl]',
   body: '@max-[106px]:px-0 @max-[106px]:[&>.empty]:self-center @max-[106px]:[&>.empty]:p-0 @max-[106px]:[&>.empty]:[writing-mode:vertical-rl] @max-[106px]:[&>.empty]:whitespace-nowrap',
 };
-const COL_NAME = cn(
-  'min-w-0 truncate font-sans text-base leading-[1.125rem] font-semibold text-foreground',
-  TITLE_TRACKING,
-);
+const COL_NAME = cn('min-w-0 truncate font-sans text-base font-semibold text-foreground', TITLE_TRACKING);
 const GHOSTS = ['h-[116px]', 'h-[92px]', 'h-[76px] opacity-60'];
 
 const glyph = (key: Column, hasWaits = false) => (
@@ -259,15 +257,14 @@ const glyph = (key: Column, hasWaits = false) => (
   </span>
 );
 
-function Skeleton({ isPipeline }: { isPipeline: boolean }) {
-  const at = isPipeline ? 'pipeline' : 'now';
+function Skeleton() {
   return COLUMNS.map(({ key, name }) => (
-    <section key={key} className={`col col-${key} ${COL[at]}`}>
-      <header className={HEAD[at]}>
+    <section key={key} className={`col col-${key} ${COL.now}`}>
+      <header className={HEAD.now}>
         {glyph(key)}
         <h2 className={COL_NAME}>{name}</h2>
       </header>
-      <div className={BODY[at]}>
+      <div className={BODY.now}>
         {GHOSTS.map((size) => (
           <div
             key={size}
@@ -299,7 +296,7 @@ function HumanPill({
       className={cn(
         'human-pill inline-flex min-h-7 max-w-full min-w-0 items-center rounded-lg border shadow-raise phone:min-h-[46px]',
         isSelected
-          ? 'border-[color-mix(in_srgb,var(--focus)_70%,transparent)]'
+          ? 'border-muted-foreground'
           : isDialog
             ? 'border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)]'
             : 'border-border',
@@ -582,7 +579,7 @@ export function Board() {
       <>
         <section className={humanCls} id="human" aria-labelledby="human-title" hidden />
         <div ref={columns} className={boardCls} id="columns" aria-busy="true">
-          <Skeleton isPipeline={isPipeline} />
+          {isPipeline ? <BoardReading /> : <Skeleton />}
         </div>
       </>
     );

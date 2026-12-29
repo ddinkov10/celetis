@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-28T23:19:44Z",
+  "generatedAt": "2026-12-29T05:24:28Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -116,12 +116,12 @@
       {
         "name": "float",
         "value": "0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08)",
-        "purpose": "The palette, toasts, menus, and dialogs in the dark theme."
+        "purpose": "Only layers above the page: the palette, toasts, menus, popovers, and dialogs, the details sheet over the tabs, the drag preview of the agent order, and the focused skip link, in the dark theme."
       },
       {
         "name": "float-light",
         "value": "0 16px 40px rgba(16, 16, 24, 0.14), 0 0 0 1px rgba(16, 16, 24, 0.08)",
-        "purpose": "The palette, toasts, menus, and dialogs in the light theme."
+        "purpose": "Only layers above the page: the palette, toasts, menus, popovers, and dialogs, the details sheet over the tabs, the drag preview of the agent order, and the focused skip link, in the light theme."
       },
       {
         "name": "focus-ring",
@@ -231,7 +231,7 @@
       "refersTo": "button-secondary",
       "description": "The Board head button that filters by domain, with Clear and its hidden-needs count.",
       "html": "<button class=\"ds-btn ds-btn-ghost\">Domain</button> <button class=\"ds-btn ds-btn-quiet\">Clear</button> <button class=\"ds-hidden\">2 hidden</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; } .ds-btn-ghost { background: rgba(255,255,255,0.05); color: #ededf0; border-color: rgba(255,255,255,0.07); } .ds-btn-ghost:hover { background: rgba(255,255,255,0.085); border-color: rgba(255,255,255,0.13); } .ds-btn-quiet { background: transparent; color: #a6a6af; } .ds-btn-quiet:hover { background: rgba(255,255,255,0.085); color: #ededf0; } .ds-hidden { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #ff7a45 40%, transparent); background: color-mix(in srgb, #ff7a45 8%, transparent); color: #ff7a45; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-hidden:hover { background: color-mix(in srgb, #ff7a45 14%, transparent); } .ds-btn:focus-visible, .ds-hidden:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; } .ds-btn-ghost { background: rgba(255,255,255,0.05); color: #ededf0; border-color: rgba(255,255,255,0.07); } .ds-btn-ghost:hover { background: rgba(255,255,255,0.085); border-color: rgba(255,255,255,0.13); } .ds-btn-quiet { background: transparent; color: #a6a6af; } .ds-btn-quiet:hover { background: rgba(255,255,255,0.085); color: #ededf0; } .ds-hidden { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #ff7a45 40%, transparent); background: color-mix(in srgb, #ff7a45 8%, transparent); color: #ff7a45; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-hidden:hover { border-color: color-mix(in srgb, #ff7a45 55%, transparent); background: color-mix(in srgb, #ff7a45 13%, transparent); } .ds-btn:focus-visible, .ds-hidden:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
     },
     {
       "name": "Switch",
@@ -263,7 +263,7 @@
       "refersTo": "dialog",
       "description": "The one form of the palette, the shortcuts, and each question: head, body, ruled foot.",
       "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-label=\"Discard the run\"><div class=\"ds-dialog-head\"><b>Discard the run</b><button aria-label=\"Close\">×</button></div><div class=\"ds-dialog-body\">The line under the title.</div><div class=\"ds-dialog-foot\"><button class=\"ds-dialog-second\">Cancel</button><button class=\"ds-dialog-first\">Discard</button></div></div>",
-      "css": ".ds-dialog { width: 400px; max-width: 100%; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; background: #19191d; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08); color: #a6a6af; font: 400 13px / 1.5 Geist, system-ui, sans-serif; } .ds-dialog-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: #ededf0; font-size: 14px; } .ds-dialog-head button { width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: #8d8d97; cursor: pointer; } .ds-dialog-head button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: -2px; } .ds-dialog-body { padding: 16px; } .ds-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid rgba(255, 255, 255, 0.07); } .ds-dialog-foot button { min-height: 32px; padding: 0 14px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-dialog-foot button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-dialog-second { background: rgba(255, 255, 255, 0.05); color: #ededf0; } .ds-dialog-first { background: #ededf0; color: #111114; }"
+      "css": ".ds-dialog { width: 400px; max-width: 100%; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; background: #19191d; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08); color: #a6a6af; font: 400 13px / 1.5 Geist, system-ui, sans-serif; } .ds-dialog-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: #ededf0; font-size: 14px; } .ds-dialog-head b { font-weight: 600; line-height: 20px; letter-spacing: -0.012em; } .ds-dialog-head button { width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: #8d8d97; cursor: pointer; } .ds-dialog-head button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: -2px; } .ds-dialog-body { padding: 16px; } .ds-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid rgba(255, 255, 255, 0.07); } .ds-dialog-foot button { min-height: 32px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-dialog-foot button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-dialog-second { background: rgba(255, 255, 255, 0.05); color: #ededf0; } .ds-dialog-first { background: #ededf0; color: #111114; }"
     }
   ],
   "narrative": {

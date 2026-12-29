@@ -22,10 +22,7 @@ export function ScreenHeader({
   return (
     <header className="flex h-16 flex-none items-center gap-3 border-b border-border px-4 phone:h-14 phone:gap-2.5 phone:px-3">
       <div className="flex min-w-0 flex-none items-center gap-2.5 phone:gap-1.5">
-        <h2
-          className={cn('text-base leading-[1.38] font-semibold whitespace-nowrap text-foreground', TITLE_TRACKING)}
-          id={id}
-        >
+        <h2 className={cn('text-base font-semibold whitespace-nowrap text-foreground', TITLE_TRACKING)} id={id}>
           {title}
         </h2>
         {meta}
@@ -33,11 +30,11 @@ export function ScreenHeader({
       {views && (
         <>
           <span className="h-4 w-px flex-none bg-border-strong" aria-hidden="true" />
-          <div className="flex min-w-0 flex-none items-center phone:flex-1">{views}</div>
+          <div className="flex min-w-0 flex-none items-center phone:flex-1 rail:flex-initial">{views}</div>
         </>
       )}
       {acts && (
-        <div className="ml-auto flex min-w-0 flex-none items-center gap-1.5 phone:gap-0 rail:flex-initial wide:flex-initial">
+        <div className="ml-auto flex min-w-0 flex-none items-center gap-1.5 phone:gap-0 rail:flex-none wide:flex-initial">
           {acts}
         </div>
       )}

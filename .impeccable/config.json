@@ -172,13 +172,6 @@
         "reason": "DESIGN.md: Typography"
       },
       {
-        "rule": "icon-tile-stack",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/"],
-        "createdAt": "2026-12-25T23:43:26.071Z",
-        "reason": "https://github.com/ddinkov10/celetis/issues/546: Design, Coordinator"
-      },
-      {
         "rule": "text-occlusion",
         "value": "*",
         "files": ["http://127.0.0.1:*/"],

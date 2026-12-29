@@ -306,7 +306,7 @@ test('7 the state label of the coordinator', async ({ page, board }) => {
   });
   await area(page, 'Coordinator');
   expect(await look(page.locator('#coordinator-head-state'))).toEqual({
-    height: 20,
+    height: 16,
     icons: 1,
     fill: 'rgba(0, 0, 0, 0)',
   });

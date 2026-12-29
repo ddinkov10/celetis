@@ -11,6 +11,8 @@ import { TITLE_TRACKING } from '../ui/card.tsx';
 import { AGENT_ICONS, safeUrl, TYPES } from '../ui.ts';
 import { pressId, screen, useScreen } from './state.ts';
 
+export const TARGET =
+  'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]';
 export const WARNING =
   'm-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-xs leading-[1.45] text-foreground [overflow-wrap:anywhere]';
 
@@ -21,13 +23,13 @@ const NUM = 'whitespace-nowrap text-xs text-card-foreground tabular-nums';
 const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
 const CHIP =
   'inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3';
-const CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP}`;
+const CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP} ${TARGET}`;
 const NEUTRAL = 'border-border bg-secondary text-card-foreground';
 const GOOD =
   'border-[color-mix(in_srgb,var(--ready)_28%,transparent)] bg-[color-mix(in_srgb,var(--ready)_8%,transparent)] text-ready';
 const WAITING = `${NEUTRAL} [&_.icon]:text-muted-foreground`;
 const CHIP_TONES: Record<string, string> = {
-  pr: `${NEUTRAL} font-normal`,
+  pr: NEUTRAL,
   'checks-pass': GOOD,
   'checks-fail':
     'border-[color-mix(in_srgb,var(--danger)_30%,transparent)] bg-[color-mix(in_srgb,var(--danger)_8%,transparent)] text-[color-mix(in_srgb,var(--fg)_30%,var(--danger))]',
@@ -178,7 +180,13 @@ export function Num({
 
 export function CommitLink({ sha, url }: { sha: string; url: string | null | undefined }) {
   return (
-    <Link className="relative text-muted-foreground [a&]:underline" url={url} label={`Commit ${sha}`} title={sha}>
+    <Link
+      className="text-muted-foreground [a&]:underline"
+      anchorClassName={TARGET}
+      url={url}
+      label={`Commit ${sha}`}
+      title={sha}
+    >
       {sha.slice(0, 7)}
     </Link>
   );

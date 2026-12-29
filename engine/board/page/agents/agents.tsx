@@ -3,10 +3,11 @@ import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useLayoutE
 import { flushSync } from 'react-dom';
 import type { Host } from '../../../lib/config/core.ts';
 import type { QuotaWait } from '../../types.ts';
-import { WARNING } from '../board/parts.tsx';
+import { Empty, WARNING } from '../board/parts.tsx';
 import { areaStop } from '../board/state.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
+import { FRAME_INSET } from '../ui/card.tsx';
 import { DropdownMenu, DropdownMenuContent } from '../ui/dropdown-menu.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
@@ -17,12 +18,12 @@ import { useHandleDrag } from './drag.ts';
 import { agentStore, useAgents } from './state.ts';
 
 const ROOT =
-  'group/order relative font-sans text-[0.8125rem] leading-[1.4] font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing';
+  'group/order relative font-sans text-[0.8125rem] leading-normal font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing';
 const HANDLE =
   'grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-sm border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 [&:hover]:bg-accent [&:hover]:text-foreground';
 const LIST_ROW = cn(
   SETTINGS_ROW,
-  'flex min-h-12 items-center gap-2.5 py-1.5 select-none [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3',
+  'flex min-h-12 items-center gap-2.5 py-2.5 select-none hover:bg-secondary [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3',
 );
 const NOTICE = 'mx-4 phone:mx-3 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground';
 
@@ -74,7 +75,7 @@ function RowBody({ host, rank, name, detail }: { host: Host; rank: number | null
 function WaitLine({ wait, isBusy }: { wait: QuotaWait; isBusy: boolean }) {
   const label = isBusy ? 'Trying again' : 'Try again';
   return (
-    <div className="mx-2.5 my-1.5">
+    <div className={cn(FRAME_INSET, 'my-1.5')}>
       <p className="mx-0 mt-0 mb-1.5 text-[0.75rem] text-card-foreground">
         {`#${wait.number} is paused: every included agent reached a usage limit. ${
           wait.nextResetAt === null
@@ -268,7 +269,7 @@ function AgentOrderBody() {
             </ol>
             <div
               ref={marker}
-              className="pointer-events-none absolute right-4 left-4 h-0.5 rounded-[1px] bg-ring before:absolute before:-top-[3px] before:-left-2 before:box-border before:h-2 before:w-2 before:rounded-[50%] before:border-2 before:border-solid before:border-ring before:content-['']"
+              className="pointer-events-none absolute right-4 left-4 h-0.5 rounded-[1px] bg-foreground before:absolute before:-top-[3px] before:-left-2 before:box-border before:h-2 before:w-2 before:rounded-[50%] before:border before:border-solid before:border-foreground before:content-['']"
               hidden
             />
             <p className={shown.isFailedRead ? cn(WARNING, 'm-4 phone:mx-3') : NOTICE} hidden={!shown.status}>
@@ -281,7 +282,9 @@ function AgentOrderBody() {
             </div>
           </>
         ) : (
-          <p className={NOTICE}>Not read yet</p>
+          <div className={cn(FRAME_INSET, 'py-2.5')}>
+            <Empty title="Not read yet" isFlush />
+          </div>
         )}
         <p className="sr-only" aria-live="polite">
           {live}

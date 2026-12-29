@@ -15,7 +15,7 @@ import { SERVER_DOWN } from '../ui.ts';
 import { act } from './actions.ts';
 import { useDomains } from './domain.tsx';
 import { StateText } from './meta.tsx';
-import { CommitLink, Link, MISSES, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
+import { CommitLink, Link, MISSES, TARGET, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
 import { IssueList, IssueRow, StateSign } from './row.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
@@ -93,8 +93,8 @@ function Landed({
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]">
-      <div className="mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4">
+      <div className="mx-auto w-full max-w-[920px] px-4 pb-5 phone:px-3 phone:pb-8">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-5 pb-5 phone:pt-4 phone:pb-4">
           <h2 className={cn('m-0 text-lg font-semibold text-foreground [overflow-wrap:anywhere]', TITLE_TRACKING)}>
             {history ? `Landed on ${history.trunk}` : 'Landed history'}
           </h2>
@@ -136,6 +136,7 @@ function Landed({
         {history?.url && (
           <Link
             className="mt-3 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]"
+            anchorClassName={TARGET}
             url={history.url}
           >{`View ${history.trunk}`}</Link>
         )}

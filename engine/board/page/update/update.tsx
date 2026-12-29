@@ -1,6 +1,7 @@
 import { cn } from 'cn';
 import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
 import { Icon } from '../app/icon.tsx';
+import { Value } from '../board/parts.tsx';
 import { Button } from '../ui/button.tsx';
 import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
@@ -57,17 +58,20 @@ function Content({ shown, title }: { shown: UpdateShown; title: RefObject<HTMLHe
   return (
     <>
       <DialogBody>
-        <DialogText id="update-description">
-          {shown.description}
-          {shown.release && (
-            <span
-              id="update-release"
-              className="mt-2.5 block text-[0.6875rem] leading-[1.6] whitespace-pre-line wrap-anywhere text-muted-foreground"
-            >
-              {shown.release}
-            </span>
-          )}
-        </DialogText>
+        <DialogText id="update-description">{shown.description}</DialogText>
+        {shown.release && (
+          <dl id="update-release" className="m-0 mt-2.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 [&_dd]:m-0">
+            <Value name="Version" className="wrap-anywhere">
+              {shown.release.version}
+            </Value>
+            <Value name="Revision" className="wrap-anywhere">
+              {shown.release.revision}
+            </Value>
+            <Value name="Integrity" className="break-all">
+              {shown.release.integrity}
+            </Value>
+          </dl>
+        )}
         {shown.isProgressBusy && (
           <p
             id="update-progress"

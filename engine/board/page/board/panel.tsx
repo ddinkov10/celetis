@@ -60,7 +60,7 @@ const MONO_ASIDE = 'text-xs leading-none font-normal tabular-nums';
 function Section({ title, aside = null, children }: { title: string; aside?: string | null; children: ReactNode }) {
   return (
     <section className="flex flex-col gap-2">
-      <SectionLabel level="h3" className="flex items-center gap-[7px]">
+      <SectionLabel level="h3" className="flex items-center gap-2">
         {title}
         {aside && <span className={cn(MONO_ASIDE, 'ml-auto text-muted-foreground')}>{aside}</span>}
       </SectionLabel>
@@ -69,7 +69,7 @@ function Section({ title, aside = null, children }: { title: string; aside?: str
   );
 }
 
-const TEXT = 'm-0 text-sm leading-[1.45] text-card-foreground [overflow-wrap:anywhere]';
+const TEXT = 'm-0 text-sm text-card-foreground [overflow-wrap:anywhere]';
 
 function Failure({ failure }: { failure: CardFailure }) {
   return (
@@ -145,10 +145,10 @@ function Facts({ rows }: { rows: (Fact | null | false | '' | undefined)[] }) {
   const shown = rows.filter((row): row is Fact => Boolean(row));
   if (!shown.length) return null;
   return (
-    <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 [&>dt]:py-1.5 [&>dt]:leading-normal">
+    <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 [&>dt]:py-1.5">
       {shown.map(([term, value, copyable]) => (
         <Fragment key={term}>
-          <Value name={term} className="m-0 min-w-0 py-1.5 leading-normal [overflow-wrap:anywhere] whitespace-normal">
+          <Value name={term} className="m-0 min-w-0 py-1.5 [overflow-wrap:anywhere] whitespace-normal">
             {value}
           </Value>
           {copyable ? (
@@ -290,7 +290,7 @@ function Place({ number }: { number: IssueKey | null }) {
   return (
     <Button
       variant="quiet"
-      className="font-normal tabular-nums phone:min-h-11 [&_.icon]:size-3.5"
+      className="tabular-nums phone:min-h-11 [&_.icon]:size-3.5"
       aria-disabled={!next}
       title={next ? 'Open the next one on Home' : 'The last one on Home'}
       onClick={() => next && openRow(next.number)}
@@ -470,7 +470,7 @@ function Details({ source }: { source: Source }) {
   return (
     <>
       <div className="relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14">
-        <div className="flex min-w-0 flex-1 items-center gap-[7px] overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
+        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
           {head}
         </div>
         <Place number={number} />
@@ -484,7 +484,7 @@ function Details({ source }: { source: Source }) {
         />
         <Separator className="absolute inset-x-0 bottom-0" />
       </div>
-      <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]">
+      <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pt-4 pb-[22px] phone:scroll-pb-[calc(var(--dock)+8px)]">
         <div>{title}</div>
         <ActionRow number={number} card={source.kind === 'card' ? source.card : null} />
         {number === null ? (
@@ -493,7 +493,7 @@ function Details({ source }: { source: Source }) {
           <Tabs
             value={tab}
             onValueChange={(value) => setDetailsTab(value === 'conversation' ? 'conversation' : 'status')}
-            className="flex-col gap-5"
+            className="flex-col gap-4"
           >
             <TabsList aria-label="Card details" className="self-start phone:self-stretch">
               <TabsTrigger value="status">Status</TabsTrigger>
@@ -501,7 +501,7 @@ function Details({ source }: { source: Source }) {
                 Conversation {comments !== null && <Badge variant="number">{comments}</Badge>}
               </TabsTrigger>
             </TabsList>
-            <TabsContent value="status" className="flex flex-col gap-5">
+            <TabsContent value="status" className="flex flex-col gap-4">
               {status}
             </TabsContent>
             <TabsContent value="conversation" className="flex flex-col gap-4">

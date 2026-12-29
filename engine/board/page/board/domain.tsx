@@ -85,7 +85,7 @@ export function FilterMenu() {
         >
           <Icon name="filter" />
           <span className={cn('phone:sr-only', isOn && 'text-muted-foreground')}>Domain</span>
-          {isOn && <span className="max-w-[40ch] truncate py-1 phone:sr-only">{names}</span>}
+          {isOn && <span className="max-w-[40ch] truncate py-1 phone:sr-only rail:max-w-[16ch]">{names}</span>}
         </PopoverTrigger>
         <PopoverContent
           className="max-h-(--available-height) overflow-y-auto p-1.5"
@@ -101,7 +101,7 @@ export function FilterMenu() {
               >
                 <input
                   type="checkbox"
-                  className="m-0 size-4 flex-none accent-ring"
+                  className="m-0 size-4 flex-none accent-primary"
                   checked={picked.includes(name)}
                   onChange={() => toggle(name)}
                 />
@@ -123,7 +123,7 @@ export function FilterMenu() {
             type="button"
             title="Clear the filter and show them"
             aria-label={plural(hidden, 'hidden issue needs you', 'hidden issues need you')}
-            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_60%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_14%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
+            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
             onClick={clear}
           >
             <span className="hidden wide:inline">

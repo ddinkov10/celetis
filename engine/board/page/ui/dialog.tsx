@@ -46,13 +46,13 @@ export const DialogBody = ({ className, ...props }: ComponentProps<'div'>) => (
 );
 
 export const DialogFoot = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-none justify-end gap-2 border-t border-border px-4 py-3 phone:grid phone:auto-cols-fr phone:grid-flow-col [&_button]:min-h-8 [&_button]:px-3.5 phone:[&_button]:min-h-11">
+  <div className="flex flex-none justify-end gap-2 border-t border-border px-4 py-3 phone:grid phone:auto-cols-fr phone:grid-flow-col [&_button]:min-h-8 phone:[&_button]:min-h-11">
     {children}
   </div>
 );
 
 export const DialogText = (props: Omit<Plain.Description.Props, 'className'>) => (
-  <Plain.Description className="m-0 text-sm leading-normal text-pretty text-card-foreground" {...props} />
+  <Plain.Description className="m-0 text-sm text-pretty text-card-foreground" {...props} />
 );
 
 type DialogProps = {
@@ -124,7 +124,7 @@ export function Dialog({
                 ref={titleRef}
                 tabIndex={-1}
                 className={cn(
-                  'm-0 min-w-0 flex-1 py-2.5 text-base leading-[1.4] font-semibold text-balance text-foreground outline-none',
+                  'm-0 min-w-0 flex-1 py-2.5 text-base font-semibold text-balance text-foreground outline-none',
                   TITLE_TRACKING,
                 )}
               >

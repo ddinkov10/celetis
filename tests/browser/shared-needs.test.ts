@@ -146,6 +146,10 @@ const css = (locator: Locator, ...names: string[]) =>
     ).defaultView.getComputedStyle(element);
     return wanted.map((name) => style.getPropertyValue(name));
   }, names);
+const token = (page: Page, name: string) =>
+  page.evaluate<string>(
+    `(()=>{const i=document.createElement("i");i.style.color="var(${name})";document.body.append(i);const c=getComputedStyle(i).color;i.remove();return c})()`,
+  );
 const queueRow = (page: Page, number: string) => page.locator(`#queue li[data-number="${number}"]`);
 const agents = async (page: Page) => {
   await area(page, 'Board');
@@ -758,12 +762,15 @@ test('16 Home gives no count and no claim for data that was not read', async ({ 
   await expect(done.getByText('Nothing finished since you looked', { exact: true })).toBeVisible();
 });
 
-test('17 a failed read keeps the chat clear, and an ended session dims it', async ({ page, board }) => {
+test('17 a failed read keeps the chat Ink, and an old chat turns its Ink text Ink Muted', async ({ page, board }) => {
   const log = page.locator('#coordinator-log');
   await openFailed(page, board);
   await area(page, 'Coordinator');
   await expect(page.locator('#coordinator-banner')).toContainText('Cannot read the');
-  expect(await css(log, 'opacity')).toEqual(['1']);
+  const ink = ['1', await token(page, '--fg')];
+  const muted = ['1', await token(page, '--fg2')];
+  expect(muted).not.toEqual(ink);
+  expect(await css(log, 'opacity', 'color')).toEqual(ink);
 
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   let view = coordinator();
@@ -781,10 +788,14 @@ test('17 a failed read keeps the chat clear, and an ended session dims it', asyn
   );
   await page.goto(board);
   await area(page, 'Coordinator');
-  await expect.poll(() => css(log, 'opacity')).toEqual(['1']);
+  await expect.poll(() => css(log, 'opacity', 'color')).toEqual(ink);
+  view = coordinator('starting');
+  await expect.poll(() => css(log, 'opacity', 'color'), { timeout: 15_000 }).toEqual(muted);
+  view = coordinator();
+  await expect.poll(() => css(log, 'opacity', 'color')).toEqual(ink);
   view = { ...coordinator('none'), sessionId: null };
   await expect(page.getByRole('button', { name: 'Start a new session', exact: true })).toBeVisible();
-  await expect.poll(() => css(log, 'opacity')).toEqual(['0.7']);
+  await expect.poll(() => css(log, 'opacity', 'color')).toEqual(muted);
 });
 
 test('18 a long fact in a row of Home is not cut', async ({ page, board }) => {

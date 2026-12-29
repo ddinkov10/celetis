@@ -67,12 +67,12 @@ typography:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
     fontSize: "12px"
     fontWeight: 600
-    lineHeight: 1
+    lineHeight: "16px"
   mono:
     fontFamily: "Geist Mono, ui-monospace, SFMono-Regular, Menlo, monospace"
     fontSize: "12px"
     fontWeight: 400
-    lineHeight: 1
+    lineHeight: 1.55
 rounded:
   xs: "5px"
   sm: "6px"
@@ -328,7 +328,7 @@ The `px` values in this section are the sizes at that default.
   same size and weight at line height 1.
 - **Body** (400, 13px, 1.5): the base text of the page, toasts, and act lines.
 - **Label** (500, 13px, 1): buttons, the pane tabs, and the search field.
-- **Small** (600, 12px, 1): section labels in sentence case, such as `Waiting`. The state label and the chips use 500.
+- **Small** (600, 12px, on a 16px line): section labels in sentence case, such as `Waiting`. The state label and the chips use 500. A chip has line height 1. The state label is not a chip, and it keeps the 16px line.
 - **Queue headings:** each h3 of Queue (Started, Up next, and Add from the board) takes the Frame heading form of "Shared needs". It does not take the Section label form.
 - **Mono** (400, 12px, 1.55): a preformatted block: terminal lines, code blocks, and tool input and result.
 
@@ -462,7 +462,7 @@ you keeps a line for the cards below the fold.
   link or from any other area close to Board.
 - **Placeholder screens:** none. Throughput shows the header `Throughput` and the two delivery tiles
   of "Trend tile", in one column, or in two from 720px.
-- **Rhythm:** gaps of 6, 8, 10, 14, 16, and 24px. Cards stack with an 8px gap. The parts
+- **Rhythm:** gaps of 2, 4, 6, 8, 10, 12, 14, 16, and 24px. The epic track takes its own 3px gap (see "Epic Track"). Cards stack with an 8px gap. The parts
   inside a card have a 6px gap.
 
 Responsive steps:
@@ -473,7 +473,7 @@ Responsive steps:
   details and the Coordinator keep the top bar and the bottom bar in view, and
   the work area keeps the bar height as bottom padding, so a focused control is never fully under
   the bar. On a phone, the page root and the scroll boxes keep 78px of bottom scroll padding. That is the bar and 8px. The scroll boxes are the Board tabs, the Details sheet, Queue, History, and the Coordinator log. The screen body keeps 96px at each width (`scroll-pb-24`).
-- Touch targets grow to 44px below 720px; each pointer target is at least 24px from 720px.
+- Touch targets grow to 44px below 720px; each pointer target is at least 24px from 720px, except a link inside a sentence.
 - The tab list scrolls in its own box when its tabs do not fit. At 320px no region scrolls the page
   sideways: a region that needs more width scrolls in its own box.
 - The columns use container queries, and a card does not. Its foot row wraps.
@@ -509,8 +509,8 @@ Only the backdrop of a modal dialog blurs the page, at 2px.
 
 Corners are gently rounded and nest: an inner shape is smaller than its container. Columns use 16px.
 The search palette, each dialog, cards, and toasts use 12px. A list of Queue and History stands in a frame with a 12px radius. Its empty line sits inside the frame. The sheet has radius 0.
-Controls use 8px, the pane tab track 9px around 7px tabs, tags 6px, and small marks 5px.
-Dots are full circles. Borders are always 1px hairlines.
+Controls use 8px, a 26px icon button 7px, the pane tab track 9px around 7px tabs, tags 6px, and small marks 5px.
+Dots are full circles. Borders are 1px hairlines, with two exceptions of 2px. They are a key cap bottom edge and a quote rule.
 
 **The Nesting Rule.** A child radius is never larger than its parent radius. A 7px tab sits in a 9px
 track; a 12px card sits in a 16px column.
@@ -536,7 +536,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   gives the disabled form.
 - **Domain filter:** a button `Domain` at the right end of the head of Board, with its checkbox list in a
   popover. On a phone it is a 44px icon button, and it has a Veil Strong fill and Ink while a filter is on. From 720px the label keeps its place, and while a filter is on it turns Ink Faint and shows the domain names. The text button `Clear` sits beside it while a filter is on. The hidden count is a 32px Beacon
-  Orange button with a 40% border and an 8% tint. Hover raises the tint to 14%.
+  Orange button with a 40% border and an 8% tint. Hover raises the tint to 13% and the border to 55%. On the rail, the domain names are at most 16 characters wide, and the tab row scrolls when the head is full.
 
 ### Chips
 
@@ -620,8 +620,8 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   button has the name `Show the details: <title>` or `Done: <title>`. The Done button is 28px high, and 44px on
   a phone.
 - **Agent choice:** the agent choice of Add from the board wraps when it is wider than its frame. On a phone the label and the choice stack.
-- **Column:** Console Grey, a hairline border, a 16px radius, and a head with a state glyph and a
-  count. The head is 44px high at least in Agents and 46px in Pipeline. Below a pane width of 780px,
+- **Column:** Console Grey, a hairline border, a 16px radius, and a head. The head of an Agents column has a state glyph and a
+  count, and the head of a Pipeline stage has a count. A Pipeline head is 46px high at least. From a pane width of 780px, an Agents head is 44px high at least. Below a pane width of 780px,
   a Pipeline column takes the page background, and an Agents column has no box. Below 720px a Pipeline
   column has no box either.
 
@@ -754,9 +754,10 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   that need you, take the accent: Beacon Orange text on a 10% Beacon Tint fill (13% on hover).
   Each other state uses the secondary Button text color, Ink (`text-foreground`). In its busy state the button is dimmed and adds no spin.
 - **Agent order:** the inline list of the section `Agents` of Control, with no trigger and no
-  layer. A row is 40px high (48px on a phone) with an 8px radius: the 24px handle (44px on a
-  phone), the rank, an 18px icon disc, the name with a 12px Ink Faint detail, and the badge. A
-  row has a Veil fill on hover. An excluded row keeps full opacity: a grayscale icon, the name in
+  layer. A row takes the form of "Settings row": 48px or more, with a full-width hairline and no
+  radius. It holds the 24px handle (44px on a
+  phone), the rank, and an 18px icon disc. It also holds the name with a 12px Ink Faint detail, and the badge. A
+  row has a Veil fill on hover. A dragged copy of a row has an 8px radius, and the drop line is Ink. An 8px Ink ring is at the left end of the drop line. An excluded row keeps full opacity: a grayscale icon, the name in
   Ink Muted, and the detail. The `First` badge is the neutral tag (see Chips), not a color.
 
 - **Coordinator mark:** a 7px state mark on the item Coordinator of the sidebar, the rail, and the
@@ -776,9 +777,9 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   The state is a State label (see Chips), and `Starting` shows while the session starts. Its icon turns then.
   Its age stands beside the label in Ink Faint.
 - **Lines:** the line of an ended session sits under the head on Veil at 12.5px, with no edge. The line of a
-  failed read is the amber warning, with the side inset of the head. The chat of an ended session dims to 0.7,
-  and so does the old chat while a new session starts. After a failed read, the chat keeps full opacity,
-  because the notice says that it is the last good read.
+  failed read is the amber warning, with the side inset of the head. In the chat of an ended session, the Ink
+  text turns Ink Muted. The old chat does the same while a new session starts. Each other color stays.
+  After a failed read, the chat stays Ink at full opacity, because the notice says that it is the last good read.
 - **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side padding.
   Entries are 14px apart. Long words wrap. The chat has no horizontal scroll.
   `Go to the end` is a secondary button on Card Slate with Raise, centred 10px above the bottom edge.
@@ -834,7 +835,7 @@ For an offer with an exact release, it also shows `Version`, `Revision`, and `In
 - **Lines of a state:** the busy line in Current Blue during a check, an update, or a restart; the
   error line in Fault Red and the recovery line in Ink Muted after a failure.
 - **Actions:** in the ruled foot, at the right, with an 8px gap: the secondary button first, then the Primary button.
-  Each button is 32px high (44px on a phone). Below 720px the buttons fill the foot in equal columns.
+  Below 720px the buttons fill the foot in equal columns.
 
 ### Dialog form
 
@@ -843,7 +844,8 @@ The search palette, the shortcuts, and each question use one form: a Card Slate 
 - **Head:** 48px high with a 14px 600 title, a ruled lower edge, and a 26px close button (44px on a phone).
   The palette has its input in the head.
 - **Body and foot:** the body scrolls. The head and the foot stay. The body of a question has 16px of padding.
-  The lists of the search and the shortcuts have their own insets. The foot has a top hairline.
+  The lists of the search and the shortcuts have their own insets. The foot has a top hairline. Each foot button of
+  a question and of the update dialog is 32px high (44px on a phone), an exception to the 28px of "Buttons".
 - **Search groups:** a group of issues has the name of its Board column, such as `Idle`. The groups `Waiting` and `Human sessions` keep their own names. The icon of an issue
   item takes the color of its card sign. A neutral sign keeps the icon Ink Faint, so that only a state color stands out. A row with no sign, such as `Go to #<n>`, has the same icon. A highlighted row of this kind has an Ink icon.
 - **Widths:** 400px for a question, 480px for the shortcuts, and 640px for the search.
@@ -888,7 +890,7 @@ The paths in these tables start at `engine/board/`.
 | Need | Form | Owner part | Differences that stay, with the reason |
 | --- | --- | --- | --- |
 | A read that failed | The amber warning holds `Cannot read the <thing>: <cause>`, in 12px Ink on an amber tint, with an amber hairline and an 8px radius. When the old data stays, the words add `This is the last good read`, and its time when known. The banner of the shell and the notice of Queue take `role="alert"`, because the failure stops an act there. Each other notice takes `role="status"`. | `failedRead` in `view.ts`, `WARNING` in `page/board/parts.tsx` | `Board status` of Control shows `Cannot read: <cause>` in amber as a row value, because the row already names the thing. The accessible name of the Control item holds the same words after the name of the tracker. A Throughput tile with no good value shows `–` and no line under it. Its accessible name says `Cannot read the history`. Neither gives the cause, because one warning above the tiles names the failed read. The agent state takes no role, because its announcer says the words. When the first read of the agent order fails, Control shows `Not read yet` with no cause, because the board sends a cause only with an order. An ended Coordinator session shows its own plain line, because it is no failed read. An unavailable Queue state asks for a refresh, because it reports no read. A queue error or a no-run reason from the engine shows in its own words, because that line can hold the remedy. A held card with no branch tip says why Land is off, and has no cause to show. After a failed read, the coordinator mark puts the cause and `not current` in its title, because the mark has no room for a warning. |
-| A read that runs | `Reading the <thing>` in 13px Ink Faint, with no `…`. Home, Queue, and Throughput show `Reading the board` before the first board answer. The line goes when the first read fails, because the banner names the failure. | `readingOf` in `view.ts` | The columns of Board show a skeleton, because it holds their width. A value in a row says `Not read yet`, because the row names the thing. |
+| A read that runs | `Reading the <thing>` in 13px Ink Faint, with no `…`. Home, Pipeline, Queue, and Throughput show `Reading the board` before the first board answer. The line goes when the first read fails, because the banner names the failure. | `readingOf` in `view.ts` | The columns of Agents show a skeleton, because it holds their width. A value in a row says `Not read yet`, because the row names the thing. |
 | An empty list or frame | One 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. The title has no final period. A `clear` icon in Go Green stands before the title when Needs you is clear. | `Empty` in `page/board/parts.tsx` | A sentence in a value or a note, such as `No reason given.`, is no empty line. A Throughput tile puts `Too few landings yet` or `No landings listed` under its value, because the tile still shows a value. |
 | The empty words | On Home, the lines are `No issue needs you`, `No run failed`, `Nothing waits for you`, and `Nothing finished since you looked`. The side panels show `No agent runs` and `Too few samples yet for the last 24 hours`. The search shows `No card or command matches`. A Queue or History filter with no match shows `No issue matches the filter`. A frame or a panel of Home or Queue reads `Not read yet` when the board did not read its data. | `Empty` in `page/board/parts.tsx`; each screen gives its words | None. |
 | An empty view with an icon | A centred block with a 40px tile that holds the icon. The tile stands 14px above the title. The title is 14px at 600 in Ink, and the text is 13px in Ink Faint. An optional action sits 18px below the text. | `Empty` with an `icon` in `page/board/parts.tsx` | None. |
@@ -927,7 +929,7 @@ The paths in these tables start at `engine/board/`.
 | --- | --- | --- | --- |
 | The count of a name or a tab | The Count chip of [Chips](#chips). An unknown count shows nothing. | `IssueCount` in `page/board/parts.tsx` | The orange Badge of Navigation hides at 0, because it is a signal. The count of the Conversation tab says no word, because it counts comments. The stage strip on a phone keeps a Badge with no word, and #642 holds the phone. |
 | A state beside a title | The State label of [Chips](#chips), at 12px and 500, with a 13px icon and a 6px gap. | `StateText` in `page/board/meta.tsx` | None. |
-| A value beside its name (Label and value) | A label is 13px in Ink Faint. Its value is 13px at 400 in Ink, with tabular numbers. The Engine panel, the details facts, and a Throughput tile use it. | `Value` in `page/board/parts.tsx` | A row of Control has an Ink name, because the name is a setting and the value is its state. A value in the details starts at a fixed column, not at the right edge, because a path wraps. |
+| A value beside its name (Label and value) | A label is 13px in Ink Faint. Its value is 13px at 400 in Ink, with tabular numbers. The Engine panel, the details facts, a Throughput tile, and the update dialog use it. | `Value` in `page/board/parts.tsx` | A row of Control has an Ink name, because the name is a setting and the value is its state. A value in the details starts at a fixed column, not at the right edge, because a path wraps. |
 | The title of a frame or a screen (Title tracking) | The title of each screen, frame, column, details sheet, dialog, and empty view with an icon has -0.012em letter spacing. So have the Queue and History titles. | `TITLE_TRACKING` in `page/ui/card.tsx` | None. |
 | Frame heading | The heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the stage `Not in a step` of Pipeline on a phone. | `FRAME_TITLE` in `page/ui/card.tsx` | The 13px label of a Throughput tile names a value, not a frame. |
 | Section label | A heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name. The group headings of the search and of the shortcuts use this form. | `SectionLabel` in `page/board/parts.tsx` | The `Description` head of the Conversation tab is 500, because it stands where a comment shows its author. |
