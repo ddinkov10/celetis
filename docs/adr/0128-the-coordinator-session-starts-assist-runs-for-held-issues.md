@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -11,13 +11,14 @@
   [denial ends the cover](https://github.com/ddinkov10/celetis/issues/361#issuecomment-7069044817),
   [order is the allow](https://github.com/ddinkov10/celetis/issues/361#issuecomment-7069331310), and
   [any such end ends the cover](https://github.com/ddinkov10/celetis/issues/361#issuecomment-7069565970).
-- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md): the coordinator session. Its decision point 2, "the coordinator starts a step only under an instruction of the maintainer", stays true, and it now covers an assist run. The daemon types only the exit request, the notes, the sends, and the `Continue.` of a provider fault (ADR-0155).
+- [ADR-0097](0097-a-coordinator-session-steers-the-runs-for-the-maintainer.md): the coordinator session. Its decision point 2 says when the coordinator starts a step. It covers an assist run, and an assist run needs an instruction of the maintainer, not only an order of the chief session (ADR-0224). The daemon types only the exit request, the notes, the sends, and the `Continue.` of a provider fault (ADR-0155).
 - [ADR-0055](0055-assistance-can-complete-verified-holds.md): the assist session and `issue <n> assisted`. Its hold clearing stays. The allow rule of this record applies only to an assist session that the coordinator session starts.
 - [ADR-0101](0101-a-run-session-tab-never-takes-the-focus.md): a run tab opens in the background. The assist tab does too, and this record changes no rule of that record.
 - [ADR-0109](0109-a-set-aside-record-keeps-auto-mode-away-from-an-issue.md): a board Stop adds the issue number to the set-aside record. A board Stop of an assist run does the same. This is the shared halt rule.
 - [ADR-0075](0075-the-names-of-the-workflow-the-daemon-and-a-run.md): the name map of the commands. This record adds `run assist <n>` and `coordinator end <n>` and changes no name in it.
 - [ADR-0126](0126-a-local-tracker-in-the-git-bug-format.md) and [ADR-0090](0090-a-contract-version-replaces-the-same-revision-rule.md): the contract version rule. This record raises the contract to 12 by that rule. The engine keeps serving contract 11 and 12, and ADR-0126 keeps its text as the record of contract 11.
 - [ADR-0213](0213-a-project-can-run-unattended.md): the run input kind `accept` joins `resume` and `assist` in `unwatched`.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session never allows the removal of a hold.
 
 ## Context
 
@@ -48,11 +49,11 @@ An issue that a step parks with a hold (`needs-info` or `ready-for-human`) waits
 
    The session runs in the main checkout with the input `#<n> coordinator`. That input tells the skill `assist` that the coordinator session started it. The tab `#<n> assist` opens in the background.
 2. **The watch.** The assist run is a run of the daemon. It has a row in `GET /status`, holds the issue lock until the session exits, and gets the attention states and the notes. `coordinator read <n>` and `coordinator send <n>` reach it as they reach a run session.
-3. **The allow.** In an assist session that the coordinator session starts, `issue <n> assisted` runs only after an allow of the maintainer. Before the command, the session asks the maintainer in the text of its message: it names the report and each label that it removes, and it ends its turn. Only an `authority: maintainer` text that answers that question allows it. While the question is open, an order of the maintainer for that removal is such an answer. A text with `authority: coordinator` never allows it. A denial keeps the hold, and the session reports the denial. The report of `issue <n> assisted` names the allow and its source: the words of the maintainer with the time of their header.
+3. **The allow.** In an assist session that the coordinator session starts, `issue <n> assisted` runs only after an allow of the maintainer. Before the command, the session asks the maintainer in the text of its message: it names the report and each label that it removes, and it ends its turn. Only an `authority: maintainer` text that answers that question allows it. While the question is open, an order of the maintainer for that removal is such an answer. A text with `authority: coordinator` or `authority: chief` never allows it (ADR-0224). A denial keeps the hold, and the session reports the denial. The report of `issue <n> assisted` names the allow and its source: the words of the maintainer with the time of their header.
 4. **The end.** `celetis --agent <host> coordinator end <n>` sends the exit request to an assist run that waits at an ended turn. The daemon checks the token, the run, the terminal sequence, and the host status before it sends the request. A `working` or `blocked` session refuses. A failed request exits 6, and the line tells the coordinator session to read the screen before it ends the session again.
 5. **The end adds no state.** The end adds no `set-aside` row and starts no step. The hold, or its clear, stays on the issue as the assist session left it. After the clear, the normal run or auto mode starts the next step.
 6. **The ending of the cover.** When an assist run ends with the hold still on, for any reason (a denial included), the coordinator session reports the end and the hold. Only a new request of the maintainer that names the issue covers another assist run of that issue. The other instructions of the maintainer stay.
-7. **The skills.** The skill `coordinate` starts an assist run on a request of the maintainer that covers the issue. It never answers the allow with `--as coordinator`. The skill `assist`, in a session that the coordinator session started, asks the allow as in point 3. An assist session that the maintainer starts directly keeps the rules of ADR-0055.
+7. **The skills.** The skill `coordinate` starts an assist run on a request of the maintainer that covers the issue. It never answers the allow with `--as coordinator`, and the skill `chief` never answers it with `--as chief` (ADR-0224). The skill `assist`, in a session that the coordinator session started, asks the allow as in point 3. An assist session that the maintainer starts directly keeps the rules of ADR-0055.
 
 ## Constitution
 

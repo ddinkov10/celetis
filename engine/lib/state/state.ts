@@ -186,6 +186,8 @@ export function repositoryLayout(common: string) {
       lock: lockAt('lifecycle', join(daemon.path, 'events.lock'), [root, daemon]),
     }),
     coordinator: join(daemon.path, 'coordinator.json'),
+    chief: join(daemon.path, 'chief.json'),
+    decisions: join(daemon.path, 'decisions.json'),
     runs,
     runRecord: (id: string) => join(runs.path, `${id}.json`),
     refused: owned(join(daemon.path, 'refused')),

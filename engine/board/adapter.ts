@@ -11,6 +11,7 @@ import {
   parseCoordinatorAnswer,
   parseQueueAnswer,
   type Selection,
+  type SessionRequest,
 } from '../lib/daemon/types.ts';
 import { isHost } from '../lib/host/names.ts';
 import { type Engine, readEngine } from '../lib/install/installation.ts';
@@ -24,12 +25,7 @@ import type { Level } from '../lib/workflow/effort.ts';
 import { computerLimit } from '../lib/workflow/origin.ts';
 
 export type BoardDaemon = Readonly<{
-  send(
-    request: Exclude<
-      DaemonRequest,
-      { kind: 'status' | 'land' | 'coordinator-open' | 'coordinator-read' | 'coordinator-send' }
-    >,
-  ): Promise<unknown>;
+  send(request: Exclude<DaemonRequest, { kind: 'status' | 'land' | SessionRequest['kind'] }>): Promise<unknown>;
   status(): Promise<DaemonStatus>;
   unattended(): boolean;
   coordinator: Readonly<{

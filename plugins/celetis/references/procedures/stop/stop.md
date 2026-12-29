@@ -11,6 +11,8 @@ cite it.
   `<plugin>/references/procedures/stop/check.md`.
 - **The decisions of an unattended session:** the rule in place of each question, and what still
   blocks, in `<plugin>/references/procedures/stop/unattended.md`.
+- **The questions of a run that a chief reads:** how the run asks, and the record, in
+  `<plugin>/references/procedures/stop/chief.md`.
 - **A stop in a step session:** the reason on the issue, and the act that ends the session, in
   `<plugin>/references/procedures/stop/step-session.md`.
 - **A Verify scenario that cannot run:** a guard refusal, the `## Before landing` hold, and its

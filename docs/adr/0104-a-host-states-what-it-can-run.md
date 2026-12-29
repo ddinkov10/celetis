@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-29
 
 ## Related
 
@@ -19,6 +19,7 @@
   folder of the engine (decision 3 of this record).
 - `engine/lib/hosts.ts`, `engine/lib/host-types.ts`, `engine/lib/host-opencode.ts`, `engine/lib/fields.ts`,
   `engine/lib/run-activities.ts`, and `engine/lib/interactive.ts`.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the open of a chief session and `chief coordinator` refuse a host as the open of the coordinator does.
 
 ## Context
 
@@ -72,7 +73,9 @@ a host that cannot run the step.
      request, and `interactiveHost` in the daemon), and `setup` (after its `createOperation`: `check`, `write`, and
      `try` create it in the mode `host`, and `lane` keeps `main` when the main checkout has a config file, ADR-0170).
      The later `createOperation` calls of the landing and of `setup` reuse the selection that
-     the first call checked. The forms `coordinator status`, `read`, and `send` select no host and are not refused.
+     the first call checked. The command `chief` resolves its host at the same two places as `coordinator`, for the open
+     and for `chief coordinator`. The forms of `coordinator` and `chief` that open no session select no host and
+     are not refused.
    - The default order: `selecting` of `engine/lib/run-machine.ts` passes
      the order filtered by `capableOrder` with the need `{ kind: 'step', step }` to `selectAgent`, and
      `interactiveHost` filters the order with `{ kind: 'interactive' }`. `capableOrder` drops each host that cannot

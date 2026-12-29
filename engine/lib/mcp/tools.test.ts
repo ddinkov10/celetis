@@ -71,6 +71,16 @@ describe('mcp tools', () => {
     expect(tools.map(({ command }) => String(command))).not.toContain('sauron');
   });
 
+  test('leaves out the start of the unattended time and keeps the other forms of chief', () => {
+    const chief = tools.filter(({ command }) => String(command) === 'chief').map(({ name }) => name);
+    expect(chief).toEqual(['chief_status', 'chief_answer', 'chief_order', 'chief_told', 'chief_coordinator']);
+    const start = commands
+      .flatMap(({ agent, forms }) => forms.map((form) => ({ agent, form })))
+      .find(({ form }) => form.words.join(' ') === 'chief unattended');
+    expect(start?.agent).toBe(true);
+    expect(start?.form.person).toBeUndefined();
+  });
+
   test('gives base', () => {
     const base = tools.find(({ name }) => name === 'base');
     expect(base?.readOnly).toBe(true);

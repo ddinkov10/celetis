@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -26,6 +26,7 @@
   ("A conflict with the trunk"), `docs/procedures/landing.md`, the skills `plan` and `implement`,
   `engine/worktree.ts`, and `engine/land.ts`.
 - [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks no live question, and it holds the issue for the six blocks.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): a chief session answers a live question for which no block holds, and a run with a chief asks with no question tool.
 
 ## Context
 
@@ -96,7 +97,7 @@ stop would ask of the maintainer:
 2. **A live question.** An answer in words (a yes, a no, a pick, or a value that the maintainer
    knows) lets this session go on: the step asks in the text of its message and ends the turn, so
    that the turn shows as ended and the daemon can see it (ADR-0097). A question that a procedure
-   asks through the question tool of the host keeps that tool. The step records the answer and its
+   asks through the question tool of the host keeps that tool. The exception is a run with the header line `- chief: yes` (ADR-0224). The step records the answer and its
    source on the issue. An unattended session asks no such question (ADR-0213).
 3. **A hold.** The act needs the maintainer outside the session (another machine or device, an
    account that the session does not have, a host trust or confirmation prompt, a secret, a change
@@ -105,7 +106,7 @@ stop would ask of the maintainer:
 
 An answer comes only from the maintainer in the session, or from the coordinator session of the
 daemon in a message that holds its header. The header names the authority, and the authority holds
-for the text after the header (ADR-0097). Silence is no yes, the step invents no
+for the text after the header (ADR-0097). With the authority `chief`, the chief of staff decided the text (ADR-0224). Silence is no yes, the step invents no
 answer and no consent, and a question never asks for a go-ahead or a review of the step's own
 result.
 
@@ -164,8 +165,7 @@ tab of `/permissions`, or a message that names the exact action. Codex: its own 
 - **The sort is judgment.** A step can still make a hold for agent work, or ask a live question for
   an act outside the session. The list of class 3 and its examples limit this; the engine cannot
   check it.
-- **A live question holds the queue** until the maintainer answers (accepted, decision 1). If the
-  maintainer is away, nothing else moves. An unattended project has no live question (ADR-0213).
+- **A live question holds the queue** until an answer comes (accepted, decision 1). With no chief session, only the maintainer answers, and if the maintainer is away, nothing else moves. A chief session answers each question for which no block holds (ADR-0224). An unattended project has no live question (ADR-0213).
 - **A general "yes" does not lift a Claude Code block.** The question names the exact action. A
   wrong answer form gives a second refusal and a hold.
 - **A Codex session with the approval policy `never`** cannot show an approval prompt, so its guard

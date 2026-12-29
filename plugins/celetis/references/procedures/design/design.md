@@ -206,7 +206,7 @@ Such a write is a UI edit, not planning-only work. The source of the floor is
 Else the source is `<plugin>/references/procedures/ui/quality-bar.md`. One write never loads both.
 On a hand-built path that "Missing" gave, `impeccable` stays missing at each write of that path.
 
-1. **The read.** Read the source immediately before the write: such a write is a UI edit.
+1. **The read.** Read the source immediately before the write.
 2. **The content.** Use the real content, icons, fonts, and tokens of the product. Use no glyph
    icon, no placeholder icon, and no made-up content.
 3. **The brief of a sub-agent.** The brief of a sub-agent that writes a sketch or a variant cites
@@ -231,4 +231,4 @@ line of a look decision of "Missing".
 ## Can the session ask
 
 The session can ask when the item "Can the session ask" of `<plugin>/references/procedures/design/<host>.md` says so. A session that cannot ask opens no page and takes
-no card or variant. It stops with the last setup action of "Missing", by `<plugin>/references/procedures/stop/stop.md`, "The two modes". With `- unattended: yes` in the header of the session, `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces the last two sentences.
+no card or variant. It stops with the last setup action of "Missing", by `<plugin>/references/procedures/stop/stop.md`, "The two modes". With `- unattended: yes` in the header, `<plugin>/references/procedures/stop/unattended.md`, "The steps", replaces the last two sentences. With `- chief: yes`, the session can ask, by `<plugin>/references/procedures/stop/chief.md`.

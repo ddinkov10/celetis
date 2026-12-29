@@ -473,8 +473,9 @@ starts the unattended time. In that time, each step that starts is unattended, a
 `unattended: true`. A step of a queue run and of a run by a person is also unattended. A step of `quick` is never unattended. Only the memory
 of the daemon holds the time (`engine/lib/daemon/unattended.ts`).
 
-- **The request.** Only a person sends it, with `celetis daemon auto on --unattended` or
-  `celetis sauron`. The latest request wins: an auto on with no key makes auto mode attended and keeps
+- **The request.** A person sends it with `celetis daemon auto on --unattended` or
+  `celetis sauron`. The chief session sends the same request with `celetis chief unattended`, only on
+  a direct order of the maintainer ("The chief session"). The latest request wins: an auto on with no key makes auto mode attended and keeps
   its selection. With `unattended: true` in the main `.celetis.yaml`, the key has no effect.
 - **The refusals.** The request gets 409 with exit 3 when `holdLanding` is `true` or `.celetis.yaml`
   is not valid. It gets the same while auto mode ends and other runs of
@@ -776,11 +777,13 @@ engine of that folder, so the tool list comes from that engine, and so does each
 source checkout. The start on macOS and
 Linux (a POSIX `sh` shim) is unchecked. The maintainer checks it by hand after the landing.
 
-**The tool set.** `engine/lib/mcp/tools.ts` builds it from `commands` of the contract: each agent
-form that is not `internal` and does not hand the terminal to a host session. So `intake`, `assist
+**The tool set.** `engine/lib/mcp/tools.ts` builds it from `commands` of the contract. It takes
+each agent form that is not `internal`, does not hand the terminal to a host session, and is not for a
+person only. So `intake`, `assist
 <n>`, `visual`, `dispatch` (it binds its records to the current session, which changes on `/clear`),
 `update` (under the hard limit "No agent approval of an update" of `CONSTITUTION.md`), `install`,
-`agents`, `root`, `mcp`, and the internal forms of `daemon` are no tools. Each tool has the required
+`agents`, `root`, `mcp`, and the internal forms of `daemon` are no tools. The form
+`chief unattended` has no tool either ("The chief session"). Each tool has the required
 parameter `checkout`: the absolute path of a folder that exists, where the form runs. The server
 accepts each such folder of the machine, also a folder outside the project of the session. A
 permission rule cannot limit a parameter of an MCP tool (the documents of Claude Code 2.1.330,
@@ -918,7 +921,7 @@ resume by the daemon. You end it in its tab, or with End session on the board ("
 commands](../plugins/celetis/docs/commands.md) gives the lines and the exit codes. The board opens
 the session with the default agent order and no focus move (the quiet open).
 
-**The open.** The daemon answers one open at a time (`engine/lib/coordinator/coordinator.ts`). When
+**The open.** The daemon answers one open at a time (`engine/lib/coordinator/session.ts`). When
 the barrier process of the coordinator record runs, it brings the tab to the front (not for the
 quiet open) and opens nothing; when the process is gone, it removes the record and its start folder.
 Else it selects the host as `assist` does, runs the host checks and the contract check of its plugin
@@ -967,14 +970,20 @@ equals the turn of its state, and for a `resume` or `assist` run in the state `r
 no step-end watch). A turn that ended after the last step-end verdict gives no state until the
 step-end watch gives its verdict.
 
+**The entry of a decision.** While a chief session lives, `send --as coordinator` writes an entry of the
+record of the decisions before the paste. A definite refusal of the paste removes it. An unknown outcome
+keeps it.
+
 **The notes.** The daemon types a note into the coordinator tab when a run needs attention. It holds
 note items only while it holds a coordinator record. A change of the attention of a run to a state
 gives the run one attention item in place of its earlier one, a change to `null` removes it, and a
 first `outcome` gives one ended item (not for a refused or detached run). A daemon that takes over a
 live record gives each run with an attention its item again. After each pass with items, the daemon
-types one note when the coordinator terminal is `idle`, `done`, or `error`, and no act of the board
-is in flight. Else the items stay. After an end of the board, the daemon types no note into the tab
-until the record ends or 10 seconds pass after the return of the exit request. When the 10 seconds
+types one note when the coordinator terminal is `idle`, `done`, or `error`. It types none while an act
+of the board or a send of the daemon is in flight. Else the items stay.
+After an end of the board, the daemon types no note into the tab
+until the record ends or 10 seconds pass after the return of the exit request. It also refuses each
+text for the tab in that time with exit 3. When the 10 seconds
 pass first, it logs that the session did not exit within 10 seconds, and it types the held items at
 the next pass. A sent note removes its items, and a failed send keeps them. The daemon sends no
 reminder: an item leaves only by a sent note, by a change of its run, or by the end
@@ -1050,6 +1059,59 @@ cards](board/README.md#the-cards)). Its one place on the board is the header con
 
 **Limit.** The daemon records no usage observation of the coordinator session, and a usage limit of
 its host stops it as it stops an `assist` session.
+
+## The chief session
+
+The chief session is one interactive session of a host with the skill `chief`, in a tab `Chief`. The
+daemon keeps it as it keeps the coordinator session (`engine/lib/coordinator/session.ts`). It has the
+record `daemon/chief.json`, a start barrier, the takeover, and no resume. Its tab sets
+`CELETIS_CHIEF=<token>`.
+
+**The forms.** `celetis chief` (`engine/chief.ts`) and its other forms send one request each to the
+daemon (`engine/lib/chief/chief.ts`). The row of `chief` in [The
+commands](../plugins/celetis/docs/commands.md) gives the lines and the exit codes. `celetis chief`
+opens the coordinator session first. When that start fails, it opens no chief.
+`celetis daemon status` names the chief session.
+
+**The record of the decisions.** `daemon/decisions.json` (`engine/lib/chief/decisions.ts`) holds each
+saved answer and each open entry. It also names the chief that still gets the note of the time. An entry is an `answer` or an `order` with the authority `chief`. A
+`coordinator send --as coordinator` while a chief lives is an entry too. The record stays over a
+restart of the daemon and of each session. With a damaged record, each form that reads it exits 6 and
+types nothing. `chief told <id>` accepts an ID that is closed already. It exits 3 only for an ID that
+was never given.
+
+**The answer.** `chief answer` saves the text before it types the ready line into the coordinator
+session. A definite refusal of that paste removes the save (exit 3). An unknown outcome keeps it
+(exit 6). A refused new answer can leave an earlier one saved. The refusal line then ends with that
+fact and the authority of the earlier answer. `coordinator deliver` types the saved text one time.
+
+**The texts to the two sessions.** `chief order`, `coordinator pass`, and `chief answer` refuse a
+dialog with exit 3. After an end of the board, they refuse each text for that session with exit 3. The
+refusal ends when the record ends or 10 seconds pass.
+
+**The notes.** The daemon types a note into the chief tab when the coordinator session ends, and when
+the unattended time ends. A daemon that starts with a live chief and no live coordinator session types
+the first note too. For the second note, `timeNote` of `daemon/decisions.json` names the chief that
+still gets it. The daemon writes the field while the time is open, and it clears the field after the note.
+So the note comes also after a stop, a crash, or a restart. A restart that keeps the time open gives
+no note. A crash between the note and the clear gives the note a second time. With a damaged record,
+the daemon prints a line for each failed access, and a start gives no note of the time.
+
+**The questions of a step.** A step that starts while a chief session lives gets the line
+`- chief: yes` in its header, so it asks its questions as text. On Claude Code, the start removes the
+question tool, and `specify` gets the step text too. A new step, the next step of a
+run, and a quota retry each read the live chief again. The engine saves the flag as `chief` in the
+session record. So `run resume <n>` starts the session with the same line and arguments, also after
+the chief ended. An unattended step, the lane `quick`, `assist`, and `accept-epic` get no line.
+
+**The unattended time.** `chief unattended` takes the path of `daemon auto on --unattended`. It has no
+MCP tool, so an agent runs it as a shell command. In a probe with no order of the maintainer, auto mode
+of Claude Code permitted the tool and refused the shell command
+([ADR-0224](../docs/adr/0224-a-chief-session-decides-for-the-maintainer.md), decision 7).
+
+**Limit.** Each of the two sessions runs in the permission mode of the user. In a mode that asks for
+each command, a send of the chief or the coordinator waits for the maintainer in that tab. The daemon
+records no usage observation of the chief session.
 
 ## The message router
 
@@ -1240,7 +1302,7 @@ refusal of the default host, the daemon:
    gate included.
 
 The retry session gets `CELETIS_RECOVERY`, the attempt ID, in its environment, and `- recovery: yes`
-in its header. A `specify` session has no step text, so its retry gets no header line. `worktree`
+in its header. A `specify` session with no step text gets no header line at its retry. `worktree`
 validates the recovery record again ([the lane
 worktree](../plugins/celetis/references/procedures/worktree/worktree.md)). A normal end of a session removes
 the recovery record. The next step computes its own effective order, so a recovered preferred host

@@ -8,7 +8,7 @@ import { claude } from './adapter.ts';
 const issue = parseKey('12') as IssueKey;
 const start = { model: 'opus', level: 'high' } as StartPair;
 
-async function build(step: StepStart['step'], unattended: boolean) {
+async function build(step: StepStart['step'], noDialog: boolean) {
   let asked = 0;
   const { args } = await claude.stepArguments({
     issue,
@@ -19,7 +19,7 @@ async function build(step: StepStart['step'], unattended: boolean) {
       asked += 1;
       return 'TEXT';
     },
-    unattended,
+    noDialog,
     sessionId: null,
     pluginDir: null,
   });
@@ -28,9 +28,11 @@ async function build(step: StepStart['step'], unattended: boolean) {
 
 const head = ['--permission-mode', 'auto', '--model', 'opus', '--effort', 'high', '-n', tabLabel(issue, 'specify')];
 
-test('an attended specify gets no step text', async () => {
+test('a specify that can use a dialog gets no step text and keeps the question tool', async () => {
   const { args, asked } = await build('specify', false);
   expect(args).toEqual([...head, '/celetis:feature #12']);
+  expect(args).not.toContain('--disallowedTools');
+  expect(args).not.toContain('--append-system-prompt');
   expect(asked).toBe(0);
 });
 
@@ -55,10 +57,45 @@ test('an attended plan gets the step text and keeps the question tool', async ()
 test.each([
   ['specify', '/celetis:feature #12'],
   ['plan', '/celetis:plan #12'],
-] as const)('an unattended %s removes the question tool and gets the step text', async (step, prompt) => {
+] as const)('a %s with no dialog removes the question tool and gets the step text', async (step, prompt) => {
   const { args } = await build(step, true);
   expect(args.slice(0, 5)).toEqual(['--permission-mode', 'auto', '--disallowedTools', 'AskUserQuestion', '--model']);
   expect(args.slice(-3)).toEqual(['--append-system-prompt', 'TEXT', prompt]);
+});
+
+const session = { session_id: '6f2b7f0e-3f0a-4c38-9f0e-6c1c0a2f1b11', effort: 'high' } as const;
+const resumed = ['--resume', session.session_id];
+
+test('a resume with a chief removes the question tool and gets the step text', () => {
+  expect(claude.resumeArguments({ ...session, chief: true }, null, 'TEXT')).toEqual([
+    ...resumed,
+    '--disallowedTools',
+    'AskUserQuestion',
+    '--effort',
+    'high',
+    '--append-system-prompt',
+    'TEXT',
+  ]);
+});
+
+test('a printed resume with a chief removes the question tool and has no text', () => {
+  expect(claude.resumeArguments({ ...session, chief: true }, null, null)).toEqual([
+    ...resumed,
+    '--disallowedTools',
+    'AskUserQuestion',
+    '--effort',
+    'high',
+  ]);
+});
+
+test('a resume of a record with no chief keeps its arguments', () => {
+  expect(claude.resumeArguments(session, '/plugin', null)).toEqual([
+    '--plugin-dir',
+    '/plugin',
+    ...resumed,
+    '--effort',
+    'high',
+  ]);
 });
 
 const interactive = (unattended: string | null) =>

@@ -83,6 +83,7 @@ export type RunHooks = Readonly<{
   removed: () => void;
   fatal: () => void;
   unattended: () => boolean;
+  chief: () => boolean;
 }>;
 export type RunView = Readonly<{
   issue: IssueKey | null;
@@ -373,7 +374,7 @@ export function autoLoop(
     };
     const run = options.launch(() =>
       begin(place, work, {
-        hooks: { removed: hooks.removed, fatal: hooks.fatal, unattended: hooks.unattended },
+        hooks: { removed: hooks.removed, fatal: hooks.fatal, unattended: hooks.unattended, chief: hooks.chief },
         locks: createLockOwner(main),
         filter: { said: '', repeat: true },
         checkout,

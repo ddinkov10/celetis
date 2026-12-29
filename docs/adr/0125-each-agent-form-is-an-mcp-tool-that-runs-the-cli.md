@@ -102,7 +102,8 @@ of the CLI in a child process. This is approach A of the spec, and the maintaine
    command is the bare name `celetis`, which the probe of the spec started on Windows.
 2. **One tool for each name of a covered form.** A form is covered when its entry has `agent: true`, and the entry is not
    `internal` or `sessionBound` (`dispatch`, ADR-0130). The form also does not hand the terminal to a host session. It is
-   also not a form that only a person runs (`person` of the contract, ADR-0213). The
+   also not a form that only a person runs (`person` of the contract, ADR-0213). It is also not `chief unattended`
+   (ADR-0224). The
    name of a tool is the literal words of its form, joined by `_` (`issue <n> route ...` gives `issue_route`), and the
    covered forms with one name make one tool. The parameters come from the placeholders, the enum words, and the flags
    of the forms. A flag that only a person uses gives no parameter. The contract declares the names of the placeholders that are not words, and the flags that repeat. Each
@@ -112,7 +113,8 @@ of the CLI in a child process. This is approach A of the spec, and the maintaine
 3. **Not covered.** `intake`, `assist`, and `visual` start a host session in the terminal of the caller. `update`,
    `install`, `agents`, `root`, and `mcp` have `agent: false` in the contract, so they get no tool, and the agent text
    that runs `agents read` or `update check` keeps the shell command. `update` is also under the hard limit "No agent
-   approval of an update". The form `sauron` is one that only a person runs, so it gets no tool. The internal forms of `daemon` are separate entries. `toolSet` builds no tool for the first
+   approval of an update". The form `sauron` is one that only a person runs, so it gets no tool. The form
+   `chief unattended` gets no tool, so an agent runs it as a shell command (ADR-0224, decision 7). The internal forms of `daemon` are separate entries. `toolSet` builds no tool for the first
    group, for the internal forms, and for the forms of `dispatch`, and the gate refuses a tool that holds a form of
    `update`, `install`, `agents`, `root`, `mcp`, or `dispatch` (ADR-0130).
 4. **A child process for each call, through the program entry.** The server starts `process.execPath` with `bunArgs` and

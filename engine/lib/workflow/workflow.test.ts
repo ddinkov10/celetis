@@ -22,6 +22,7 @@ import {
   relinkedBody,
   type Stop,
   sameResult,
+  sessionChief,
   sessionUnattended,
   tabLabel,
   waitingEpic,
@@ -241,6 +242,15 @@ test('a quick session can always ask', () => {
   expect(sessionUnattended({ unattended: true }, 'chore')).toBe(true);
   expect(sessionUnattended({ unattended: true }, null)).toBe(true);
   expect(sessionUnattended({}, 'chore')).toBe(false);
+});
+
+test('a session gets the chief only when the chief lives, a person can answer, and the lane is not quick', () => {
+  expect(sessionChief(true, {}, 'chore')).toBe(true);
+  expect(sessionChief(true, {}, null)).toBe(true);
+  expect(sessionChief(false, {}, 'chore')).toBe(false);
+  expect(sessionChief(true, { unattended: true }, 'chore')).toBe(false);
+  expect(sessionChief(true, {}, 'quick')).toBe(false);
+  expect(sessionChief(true, { unattended: true }, 'quick')).toBe(false);
 });
 
 const issue = (labels: readonly string[], ...bodies: string[]): IssueData => ({

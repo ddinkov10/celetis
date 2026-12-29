@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -26,6 +26,7 @@
   `engine/lib/run-engine.ts`; the run-input parser of `engine/lib/run-record.ts`;
   `engine/README.md`, "The session tab"; and `engine/board/README.md`, "The commands of the board".
 - [ADR-0213](0213-a-project-can-run-unattended.md): in a project with `unattended: true`, each start turns auto mode on, also after a refused carried value.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): `celetis chief` opens the coordinator with no focus, and its own tab takes the focus.
 
 ## Context
 
@@ -91,6 +92,7 @@ and the two design probes of the spec.
    | New intake, Assist, Make visual, and Open shell on the board | the new tab (no change) |
    | The header control `Coordinator` on the board (ADR-0106) | none |
    | `celetis coordinator`: the new tab, and the bring to front of a live tab | the tab (no change) |
+   | `celetis chief`: the new chief tab, and the bring to front of a live tab (ADR-0224) | the tab |
 
    Each run session tab still shows in the space of the repository, with its name `#<n> <step>` and its link
    label. It is not hidden, settled, or parked. Only the focus does not move.
@@ -110,7 +112,8 @@ and the two design probes of the spec.
    `engine/lib/run-engine.ts` passes `focus: false`, for a step and for a resume. The four presses of
    `engine/board/presses.ts` that open a tab pass `focus: true`. Of the opens of the coordinator, only
    `celetis coordinator` passes `focus: true` and brings a live tab to the front with `focusTerminal`; the open of the board passes
-   `focus: false` and calls no `focusTerminal` (ADR-0106). Go calls `focusTerminal`, as before.
+   `focus: false` and calls no `focusTerminal` (ADR-0106). The form `celetis chief` opens the
+   coordinator with no focus. It opens the chief tab, or brings a live one to the front, with the focus (ADR-0224). Go calls `focusTerminal`, as before.
 
 4. **`quiet` is gone from every layer that carried it.** The forms of `run` and `queue action` have no `--quiet`,
    so a command with it is another form and exits 2 with the usage line, also `run resume <n> --quiet` and
@@ -119,10 +122,11 @@ and the two design probes of the spec.
    The run inputs `number`, `auto`, and `queue`, and their validation in `engine/lib/run-record.ts`, have no
    `quiet`. The loop of auto mode keeps its selection and its unattended time (ADR-0213), and the successor gets `--auto {"selection":…}`, with `"unattended": true` in that time. No
    option replaces `--quiet`: no `--focus`, and no field in any request or record. The matches of the word `quiet`
-   that remain in `engine/` and `scripts/` are another role (for example `git … --quiet` and the `quiet` argument of
-   `tracked` in `engine/lib/landing/landing.ts`), except the argument `quiet` of `open` of
-   `engine/lib/coordinator/coordinator.ts`: it has the focus role, and the dispatcher passes it in the daemon process
-   for the open of the board (ADR-0106).
+   that remain in `engine/` and `scripts/` are another role. Examples are `git … --quiet` and the `quiet` argument of
+   `tracked` in `engine/lib/landing/landing.ts`. The exception is the argument `quiet` of `open` of
+   `engine/lib/coordinator/session.ts`. It has the focus role, and `engine/lib/coordinator/coordinator.ts` passes it on.
+   The dispatcher passes it in the daemon process for the open of the board (ADR-0106). The file
+   `engine/lib/chief/chief.ts` passes it for the coordinator (ADR-0224).
 
 5. **The late close stays, with a new reason.** The daemon still closes the tab of a normal end only after the next
    session tab of the same start is open, or when the run ends, and auto mode that waits keeps the tab of its last

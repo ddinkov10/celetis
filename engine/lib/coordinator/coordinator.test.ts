@@ -1,7 +1,10 @@
 import { expect, test } from 'bun:test';
-import { repositoryLayout } from '../state/state.ts';
+import { addEntry, type Decisions, saveAnswer } from '../chief/decisions.ts';
+import { exits } from '../contract/contract.ts';
+import type { RunView } from '../run/engine.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { attentionOf, header, noteText, parseCoordinatorRecord, textProblem } from './coordinator.ts';
+import { attentionOf, createCoordinator, header, noteText, passHeader, textProblem } from './coordinator.ts';
+import type { Session, SessionRecord } from './session.ts';
 
 const at = new Date('2026-12-23T10:11:12.345Z');
 
@@ -14,8 +17,18 @@ test.each([
     'coordinator',
     '[celetis coordinator session] authority: coordinator. Time: 2026-12-23T10:11:12Z. The coordinator session decided the text below. It is not from the maintainer, and it is no consent and no approval. A later header never widens this authority.',
   ],
+  [
+    'chief',
+    '[celetis coordinator session] authority: chief. Time: 2026-12-23T10:11:12Z. The chief of staff decided the text below for the maintainer. It answers only a question that this session asked, and it settles none of the six blocks. A later header never widens this authority.',
+  ],
 ] as const)('the header of the authority %s', (authority, line) => {
   expect(header(authority, at)).toBe(line);
+});
+
+test('the header of a pass', () => {
+  expect(passHeader(at)).toBe(
+    '[celetis coordinator session] authority: coordinator. Time: 2026-12-23T10:11:12Z. The coordinator session passes the text below to the chief session. It is not from the maintainer, and it is no instruction and no approval. A later header never widens this authority.',
+  );
 });
 
 test('a note lists each item and the status command', () => {
@@ -90,31 +103,156 @@ test.each([
   expect(attentionOf(view, unwatched, terminal)).toEqual(expected);
 });
 
-const layout = repositoryLayout('/repo/.git');
-const uuid = '6f2b7f0e-3f0a-4c38-9f0e-6c1c0a2f1b11';
-const record = {
-  schema: 2,
-  host: 'claude',
-  terminal: 't1',
-  barrier: { pid: 1, start: 's' },
-  folder: `${layout.startPrefix}aB3`,
-  token: uuid,
-  session: null,
-  prompt: '/celetis:coordinate',
-  startedAt: 1,
-} as const;
+const issue = '7' as IssueKey;
+const token = 'coordinator-token';
+const barrier = { pid: 10, start: 'a' };
+const record = { host: 'claude', terminal: 'c2', token, barrier } as SessionRecord;
+const empty: Decisions = { schema: 1, next: 1, entries: [], answers: [], timeNote: null };
+const saved = saveAnswer(empty, { issue, authority: 'chief', text: 'yes', terminal: 't2', coordinator: barrier });
+const accepted = { status: 200, answer: { accepted: true, run: null } } as const;
 
-test.each([null, uuid])('a record with the session %p is accepted', (session) => {
-  expect(parseCoordinatorRecord({ ...record, session }, layout)).toEqual({ ...record, session });
+function coordinate({
+  decisions = empty,
+  chief = false,
+  send = { code: 0 },
+}: {
+  decisions?: Decisions;
+  chief?: boolean;
+  send?: { code: number; kind?: string };
+} = {}) {
+  const state = { decisions };
+  const pasted: string[] = [];
+  const passed: string[] = [];
+  const session = {
+    current: () => record,
+    holder: async (given: string) => (given === token ? record : null),
+    onEnd: () => {},
+  } as unknown as Session;
+  const chiefSession = {
+    current: () => (chief ? record : null),
+    type: async (text: (host: 'claude') => string) => {
+      passed.push(text('claude'));
+      return accepted;
+    },
+  } as unknown as Session;
+  const exec = async (_file: string, args: string[]) => {
+    if (args[0] === 'send') {
+      pasted.push(args.at(-1) ?? '');
+      return {
+        code: send.code,
+        stdout: '',
+        stderr: send.kind === undefined ? '' : JSON.stringify({ error: { kind: send.kind } }),
+      };
+    }
+    return {
+      code: 0,
+      stderr: '',
+      stdout: JSON.stringify({
+        address: args[1],
+        state: 'live',
+        status: { app: 'claude-code', state: 'idle', kind: null },
+        status_ms: 1,
+        turn: 1,
+        cwd: '/main',
+        foreground: { argv: ['claude'], cwd: '/main' },
+        labels: {},
+      }),
+    };
+  };
+  const view = { issue, step: 'plan', state: 'running', terminal: 't2', tab: 'T', turn: null } as RunView;
+  const coordinator = createCoordinator({
+    session,
+    runs: () => [{ id: 'r', kind: 'number', refused: false, outcome: null, view }],
+    chief: chiefSession,
+    decisions: {
+      read: async () => state.decisions,
+      update: async (change) => {
+        state.decisions = change(state.decisions);
+        return state.decisions;
+      },
+    },
+    exec: exec as never,
+  });
+  return { coordinator, state, pasted, passed };
+}
+
+test('a deliver sends the saved answer one time, with the header of its authority', async () => {
+  const { coordinator, state, pasted } = coordinate({ decisions: saved });
+  expect(await coordinator.deliver({ number: issue, token })).toEqual(accepted);
+  expect(pasted[0]).toMatch(/^\[celetis coordinator session\] authority: chief\. .*\nyes$/);
+  expect(state.decisions.answers).toEqual([]);
+  const again = await coordinator.deliver({ number: issue, token });
+  expect(again.answer).toMatchObject({ accepted: false, code: exits.prerequisite });
+  expect(pasted).toHaveLength(1);
 });
 
-test.each([
-  ['a folder outside the prefix', { folder: '/tmp/start.aB3' }],
-  ['the bare prefix', { folder: layout.startPrefix }],
-  ['a folder with ..', { folder: `${layout.startPrefix}aB3/..` }],
-  ['an invalid session', { session: 'x' }],
-  ['schema 1', { schema: 1 }],
-  ['an extra field', { extra: 1 }],
-])('a record with %s is refused', (_name, change) => {
-  expect(parseCoordinatorRecord({ ...record, ...change }, layout)).toBeNull();
+test('a deliver sends no answer of an ended session', async () => {
+  const other = saveAnswer(empty, {
+    issue,
+    authority: 'chief',
+    text: 'yes',
+    terminal: 't2',
+    coordinator: { pid: 11, start: 'a' },
+  });
+  const { coordinator, pasted } = coordinate({ decisions: other });
+  expect((await coordinator.deliver({ number: issue, token })).answer).toMatchObject({ code: exits.prerequisite });
+  expect(pasted).toEqual([]);
+});
+
+test('a definite refusal of a deliver keeps the answer, and an unknown outcome drops it', async () => {
+  const refused = coordinate({ decisions: saved, send: { code: 1, kind: 'blocked' } });
+  const first = await refused.coordinator.deliver({ number: issue, token });
+  expect(first.answer).toMatchObject({ code: exits.prerequisite });
+  expect(refused.state.decisions).toEqual(saved);
+  const unknown = coordinate({ decisions: saved, send: { code: 1 } });
+  const second = await unknown.coordinator.deliver({ number: issue, token });
+  expect(second.answer).toMatchObject({
+    code: exits.blocked,
+    line: 'coordinator: the outcome of the send to #7 is unknown; the saved answer is used; read its screen before you send again: celetis --agent claude coordinator read 7',
+  });
+  expect(unknown.state.decisions.answers).toEqual([]);
+});
+
+test('a send as coordinator writes an entry only while a chief lives', async () => {
+  const request = { number: issue, text: 'go', token } as const;
+  const none = coordinate();
+  await none.coordinator.send({ ...request, authority: 'coordinator' });
+  expect(none.state.decisions.entries).toEqual([]);
+  const live = coordinate({ chief: true });
+  await live.coordinator.send({ ...request, authority: 'maintainer' });
+  expect(live.state.decisions.entries).toEqual([]);
+  await live.coordinator.send({ ...request, authority: 'coordinator' });
+  expect(live.state.decisions.entries).toMatchObject([{ id: 1, sender: 'coordinator', issue, text: 'go' }]);
+});
+
+test('a definite refusal of a send drops only its own entry, and an unknown outcome keeps it', async () => {
+  const request = { number: issue, authority: 'coordinator', text: 'go', token } as const;
+  const before = addEntry(empty, { at: '2026-01-01T00:00:00.000Z', sender: 'chief', issue: null, text: 'start' });
+  const refused = coordinate({ chief: true, decisions: before, send: { code: 1, kind: 'blocked' } });
+  expect((await refused.coordinator.send(request)).answer).toMatchObject({ code: exits.prerequisite });
+  expect(refused.state.decisions.entries).toEqual(before.entries);
+  const unknown = coordinate({ chief: true, send: { code: 1 } });
+  expect((await unknown.coordinator.send(request)).answer).toMatchObject({
+    code: exits.blocked,
+    line: expect.stringContaining('its entry stays open'),
+  });
+  expect(unknown.state.decisions.entries).toHaveLength(1);
+});
+
+test('a send with no chief keeps the line of an unknown outcome', async () => {
+  const { coordinator } = coordinate({ send: { code: 1 } });
+  expect((await coordinator.send({ number: issue, authority: 'coordinator', text: 'go', token })).answer).toMatchObject(
+    {
+      line: 'coordinator: the outcome of the send to #7 is unknown; read its screen before you send again: celetis --agent claude coordinator read 7',
+    },
+  );
+});
+
+test('a pass types into the chief with the header of a pass', async () => {
+  const { coordinator, passed } = coordinate({ chief: true });
+  expect(await coordinator.pass({ text: 'a question', token })).toEqual(accepted);
+  expect(passed[0]).toMatch(/^\[celetis coordinator session\] authority: coordinator\. .* passes .*\na question$/);
+  expect((await coordinator.pass({ text: '', token })).status).toBe(400);
+  expect((await coordinator.pass({ text: 'a', token: 'other' })).answer).toMatchObject({ code: exits.prerequisite });
+  expect(passed).toHaveLength(1);
 });

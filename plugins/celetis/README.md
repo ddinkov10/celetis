@@ -11,7 +11,7 @@ immutable-resource or automatic skill-reload guarantee (ADR-0028). Desktop autom
 The repository holds the plugin in `plugins/celetis/` and the engine beside it. They reach a machine
 in two forms:
 
-- The plugin of each host gives its sessions the 40 skills ("The skills"), the procedure modules,
+- The plugin of each host gives its sessions the 41 skills ("The skills"), the procedure modules,
   the principles, the entry hook, and the documents. The step text of a run is `step-prompt.md`.
 - The engine is the folder `engine/`, with its entry `engine/celetis` ("The commands"). It runs each
   command, also the daemon and the board. The daemon gives each step session a facts header and the
@@ -205,7 +205,7 @@ or the update control of the board ("Updates").
    ```
 
    The install enables the plugin at the `user` scope, so each session of the machine loads it, in
-   each folder. A session in a project that is not wired also lists the 40 skills. Before its first
+   each folder. A session in a project that is not wired also lists the 41 skills. Before its first
    step, each lane skill (`feature`, `bug`, `chore`, `hotfix`, `quick`) runs `celetis --agent <host> setup
    status`. Each finding is a stop or a suggestion ([`setup status`](docs/setup.md#setup-status)). On a
    stop, the lane shows the report with `Run /celetis:setup in the main checkout: <path>`. Then it stops
@@ -560,8 +560,9 @@ queue](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-conti
 the actions, the record, and its conversion.
 
 A step session follows the step text: it asks only for a decision that the issue does not hold, and
-at a stop it puts the reason on the issue and adds `ready-for-human`. The `specify` session has no
-step text: it waits for your approval of the design, as a session by hand does.
+at a stop it puts the reason on the issue and adds `ready-for-human`. An attended `specify` session
+of Claude Code or Codex, with no chief session, has no step text. It waits for your approval of the
+design, as a session by hand does.
 
 [The engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md) holds the
 daemon and the runs in full. `docs/issue-tracker.md` holds the labels, what lives on the issue, the
@@ -608,7 +609,8 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:capture`](skills/capture/SKILL.md) | Records a design, a root cause, or a plan that a chat decided as a `## Captured` comment, and hands on to the current step. Only you can start it |
 | | [`/celetis:accept-epic #<n>`](skills/accept-epic/SKILL.md) | Checks current parent acceptance and completes an epic when its evidence and children permit it. You start it, or auto mode does, with `unattended: true` or in an unattended time; it creates no lane |
 | | [`/celetis:assist #<n>`](skills/assist/SKILL.md) | Completes permitted work for the current block, records verified completion, and clears the hold. It asks for missing human contributions and leaves continuation to the normal run |
-| | [`/celetis:coordinate`](skills/coordinate/SKILL.md) | The coordinator session that `celetis coordinator` or the Coordinator control of the board opens. It reports each run, answers a routine question of a run, and brings each product decision, consent, and host approval to you. Only that command and that control start it |
+| | [`/celetis:coordinate`](skills/coordinate/SKILL.md) | The coordinator session that `celetis coordinator` or the Coordinator control of the board opens. It reports each run, answers a routine question of a run, and brings each product decision, consent, and host approval to you. While a chief session lives, it passes them to that session. Only that command and that control start it |
+| | [`/celetis:chief`](skills/chief/SKILL.md) | The chief session that `celetis chief` opens above the coordinator session. It decides each question of a run for which no block holds, orders starts, and reports each decision to you. It brings you the blocks and the holds, and it starts the unattended time only on your direct order. Only that command starts it |
 | | [`/celetis:writing-for-agents`](skills/writing-for-agents/SKILL.md) | The reference for a document that an agent reads: a skill, or an `AGENTS.md` |
 | | [`/celetis:create-verification`](skills/create-verification/SKILL.md) | Creates project-owned recipes and proves at least one core flow. Only you can start it |
 | | [`/celetis:maintain-verification`](skills/maintain-verification/SKILL.md) | Reviews and exercises the whole existing verification map. Only you can start it |
@@ -623,9 +625,12 @@ no issue, lane, or project configuration. On Claude Code the nine principle skil
 `user-invocable: false` keeps each out of the `/` menu, so a person cannot type one. The `AGENTS.md` of this repository,
 "Where agent text lives", gives the placement rule (ADR-0047 and ADR-0050).
 
-`accept-epic`, `capture`, `constitution`, `coordinate`, `docs-site`, `document`, `feedback`,
-`guide`, `ideate`, `setup`, `create-verification`, and `maintain-verification` are explicit-only on
-both hosts: Claude reads `disable-model-invocation: true`, and Codex reads
+These skills are explicit-only on both hosts:
+
+- `accept-epic`, `capture`, `chief`, `constitution`, `coordinate`, `docs-site`, and `document`;
+- `feedback`, `guide`, `ideate`, `setup`, `create-verification`, and `maintain-verification`.
+
+Claude reads `disable-model-invocation: true`, and Codex reads
 `policy.allow_implicit_invocation: false` in `agents/openai.yaml` of each skill. The daemon also
 starts `accept-epic`, in auto mode with `unattended: true` or in an unattended time. Guide reads its custom
 part and gives advice; it starts no workflow command. Setup runs `celetis --agent <host> setup` in
@@ -638,8 +643,8 @@ uncertain write keeps a sanitized draft, and does not create another issue.
 ## The commands
 
 A product project runs each command through the installed engine `celetis` ("First install").
-`celetis help` prints the commands that a person types, for example `update`, `setup status`,
-`intake`, `assist`, `run`, `queue`, `daemon`, `coordinator`, `agents`, `visual`, and
+`celetis help` prints the commands that a person types. Examples are `update`, `setup status`,
+`intake`, `assist`, `run`, `queue`, `daemon`, `coordinator`, `chief`, `agents`, `visual`, and
 `lesson-store`. The skills run the other commands. [The command manual](docs/commands.md) holds the
 full list, the command table, the exit classes, and the other programs of the repository.
 
@@ -811,9 +816,9 @@ In a clone of the Celetis repository that its maintainer marks with
 run the installed engine. It runs the
 engine of the linked worktree where it runs, or the trunk copy of the repository in the main checkout
 and for the commands that talk to the daemon. `install` and `update` still run the engine that you
-start. A Claude Code session that a step, a resume, the coordinator, `assist`, or `intake` starts in
-such a clone loads `plugins/celetis` of the engine that runs, with `--plugin-dir`, in place of the
-installed plugin. For a session of your own, start `claude --plugin-dir plugins/celetis` there, or use a
+start. In such a clone, a Claude Code session of the engine loads `plugins/celetis` of the engine that runs.
+It uses `--plugin-dir`, in place of the installed plugin. A step, a resume, the coordinator, the chief,
+`assist`, and `intake` start such a session. For a session of your own, start `claude --plugin-dir plugins/celetis` there, or use a
 [shell function that adds the flag](docs/install-and-update.md#a-session-that-you-start-by-hand).
 [The engine of a Celetis source](docs/install-and-update.md#the-engine-of-a-celetis-source) gives the
 rules.

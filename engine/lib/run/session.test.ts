@@ -82,6 +82,14 @@ test.each([
   expect(matchesSession(current, checkout, issue)).toBe(expected);
 });
 
+test('a record keeps the chief of its start, and a conversion adds none', () => {
+  const record = { ...current, chief: true } as const;
+  expect(validateSession(record, main, seven, file)).toEqual(record);
+  expect(JSON.parse(serializeSession(record))).toEqual(record);
+  expect(convertSession(old, main, seven, file)).not.toHaveProperty('chief');
+  refusal(() => validateSession({ ...current, chief: false }, main, seven, file));
+});
+
 test('two key orders give one text that parses to the record', () => {
   const reversed = Object.fromEntries(Object.entries(current).toReversed()) as SessionRecord;
   const text = serializeSession(current);

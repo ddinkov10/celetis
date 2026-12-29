@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-10
+2026-12-29
 
 ## Related
 
@@ -20,6 +20,7 @@
   keeps.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this record adds no Codex work and no
   Codex check.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief record keeps the engine folder of its session, and `daemon status` prints its revision.
 
 ## Context
 
@@ -70,11 +71,12 @@ landing keeps the folder of each live session. The coordinator ends its turn aft
    whose `checkout` is in no Celetis source checkout keeps the pick of ADR-0148. The tool list and the schemas stay
    those of the start revision, so a new tool shows only in a fresh session.
 2. **The keep of a live folder.** The daemon records the start revision of each session that it starts. The run record
-   holds it as `session.revision`, and the coordinator record holds it as `revision`. Both fields are optional, so an
-   older record reads as absent. `celetis daemon status` prints the revision of each run and of the coordinator.
+   holds it as `session.revision`, and the coordinator record and the chief record hold it as `revision`. The fields are optional, so an
+   older record reads as absent. `celetis daemon status` prints the revision of each run, of the coordinator, and of
+   the chief.
 
-   `liveSessions` of `engine/lib/install/live-sessions.ts` reads the run records and the coordinator record of the state
-   folder at a landing. A session is live when its record is not `finished` and its barrier is absent or its process
+   `liveSessions` of `engine/lib/install/live-sessions.ts` reads the run records, the coordinator record, and the chief record of the
+   state folder at a landing. A session is live when its record is not `finished` and its barrier is absent or its process
    runs. A finished record, a record with no session, and a gone barrier keep nothing. A record that is unreadable, of
    an older shape, or of a failed process read gives `null`. The cleanup then removes no folder.
 

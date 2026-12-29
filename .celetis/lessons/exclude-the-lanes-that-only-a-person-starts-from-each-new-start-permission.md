@@ -63,7 +63,7 @@ Inferred: the author read the output of the resolver, not the records that limit
 
 ## Fix
 
-Commit 8c83b764 on the lane of #668 excludes the lane in the skills `chief` and `coordinate` and in ADR-0223. After it, one reading case of each skill gave the agent a ready `quick` issue, and the agent started none.
+Commit 8c83b764 on the lane of #668 excludes the lane in the skills `chief` and `coordinate` and in ADR-0224. After it, one reading case of each skill gave the agent a ready `quick` issue, and the agent started none.
 
 Proposed: `run <n>` refuses such a lane from the coordinator session or the chief session when the call names no order of the maintainer. No such check exists. It cannot tell whether a text names the exception, so that part of the rule stays text.
 

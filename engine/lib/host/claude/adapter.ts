@@ -16,6 +16,7 @@ const transcriptRow = z.looseObject({
   timestamp: z.string().regex(/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?Z$/),
 });
 
+const noQuestionTool = ['--disallowedTools', 'AskUserQuestion'];
 const pluginFlag = (pluginDir: string | null) => (pluginDir === null ? [] : ['--plugin-dir', pluginDir]);
 
 export const claude: HostAdapter = {
@@ -34,30 +35,32 @@ export const claude: HostAdapter = {
   pin: async () => [],
   sessionEnv: async () => ({}),
   stepPrompt: invocation,
-  stepArguments: async ({ issue, step, start, stepText, unattended, pluginDir }) => ({
+  stepArguments: async ({ issue, step, start, stepText, noDialog, pluginDir }) => ({
     args: [
       ...pluginFlag(pluginDir),
       '--permission-mode',
       'auto',
-      ...(unattended ? ['--disallowedTools', 'AskUserQuestion'] : []),
+      ...(noDialog ? noQuestionTool : []),
       '--model',
       start.model,
       '--effort',
       start.level,
       '-n',
       tabLabel(issue, step),
-      ...(step === 'specify' && !unattended ? [] : ['--append-system-prompt', await stepText()]),
+      ...(step === 'specify' && !noDialog ? [] : ['--append-system-prompt', await stepText()]),
       invocation(step, issue),
     ],
     applied: start.level,
     model: null,
   }),
-  resumeArguments: (session, pluginDir) => [
+  resumeArguments: (session, pluginDir, stepText) => [
     ...pluginFlag(pluginDir),
     '--resume',
     session.session_id,
+    ...(session.chief ? noQuestionTool : []),
     '--effort',
     session.effort,
+    ...(session.chief && stepText !== null ? ['--append-system-prompt', stepText] : []),
   ],
   sessionArguments: (sessionId) => ['--session-id', sessionId],
   interactiveArguments: async ({ title, prompt, pluginDir, unattended }) => ({
@@ -65,7 +68,7 @@ export const claude: HostAdapter = {
       ...pluginFlag(pluginDir),
       ...(unattended === null
         ? []
-        : ['--permission-mode', 'auto', '--disallowedTools', 'AskUserQuestion', '--append-system-prompt', unattended]),
+        : ['--permission-mode', 'auto', ...noQuestionTool, '--append-system-prompt', unattended]),
       '-n',
       title,
       prompt,

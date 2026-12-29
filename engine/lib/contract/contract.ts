@@ -112,6 +112,7 @@ export type CommandName =
   | 'attempts'
   | 'base'
   | 'capscore'
+  | 'chief'
   | 'config'
   | 'coordinator'
   | 'daemon'
@@ -846,8 +847,53 @@ export const commands: readonly Entry[] = [
         ...changes,
         purpose: `Asks the assist session of an issue at an ended turn to exit. The daemon sends the exit request of the host to the assist session of issue <n>. It prints \`coordinator: asked the assist session of #<n> to exit\` and exits ${exits.done}. It ends only an assist session at an ended turn, and only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} when the caller is not the coordinator session, the issue has no live run with a released session, the run is no assist run, the session shows a dialog or works, or the session has no live host; and ${exits.blocked} when the hc status cannot be read or the outcome of the exit request is unknown.`,
       }),
+      form('coordinator pass <file>', [], {
+        ...changes,
+        purpose: `Types the text of a file into the chief session. It prints \`coordinator: passed the text to the chief session\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} when no chief session runs or it shows a dialog. It has the text rules and the exit classes of \`coordinator send\`.`,
+      }),
+      form('coordinator deliver <n>', [], {
+        ...changes,
+        purpose: `Types the saved answer of the chief session for issue <n> into the session of its run, one time. The header has the authority of the saved answer. It prints \`coordinator: delivered the answer for #<n>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} with no saved answer, and when the run or its session changed after the answer. It has the send checks and the exit classes of \`coordinator send\`.`,
+      }),
     ],
     `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The coordinator session", gives the rules`,
+  ),
+  entry(
+    'chief',
+    true,
+    [
+      form('chief', [], {
+        ...helped(19, 'Opens the chief session of the daemon, and the coordinator session when none lives.'),
+        ...personal,
+        purpose: `Opens one interactive session with the skill \`chief\` in a tab \`Chief\`, or brings the tab of the live session to the front. When no coordinator session lives, it opens that one first. The option \`--agent\` selects the host of each session that it opens. An open prints \`chief: opened the chief session of the daemon PID <pid> in the tab Chief\`, and an open while the session runs prints \`chief: a chief session runs; its tab Chief is at the front\`; both exit ${exits.done}. A failed start of the coordinator opens no chief and prints the cause. A refusal prints the line of the daemon on stderr and exits with its code, as \`coordinator\` does.`,
+      }),
+      form('chief status', [], {
+        ...reads,
+        purpose:
+          'Prints one JSON line with `chief` and `coordinator`, whether each session lives, and `entries`, each open entry of the record of the decisions.',
+      }),
+      form('chief answer <n> <file>', [required('--as', 'maintainer|chief')], {
+        ...changes,
+        purpose: `Saves the text of a file as the answer to the open question of the run of issue <n>. Then it tells the coordinator session that the answer is ready. It prints \`chief: saved the answer for #<n> as <authority>\` and exits ${exits.done}. It has the checks of \`coordinator send\`: the text rules, the live run, the dialog, and the exit classes. A newer answer for the issue replaces the saved one.`,
+      }),
+      form('chief order <file>', [required('--as', 'maintainer|chief')], {
+        ...changes,
+        purpose: `Types the text of a file into the coordinator session as an order with a header line. It prints \`chief: ordered the coordinator as <authority>\` and exits ${exits.done}. An order never becomes an answer for a run. It has the checks of \`coordinator send\`.`,
+      }),
+      form('chief told <id>', [], {
+        ...changes,
+        purpose: `Closes each entry of the record up to this ID. It prints \`chief: closed the entries up to <id>\` and exits ${exits.done}, also for an ID that is closed already. It exits ${exits.prerequisite} for an ID that no entry ever had.`,
+      }),
+      form('chief unattended', [], {
+        ...changes,
+        purpose: `Starts the unattended time. It takes the path of \`daemon auto on --unattended\`, with the same refusals, exits, and output lines. A second request changes nothing.`,
+      }),
+      form('chief coordinator', [], {
+        ...changes,
+        purpose: `Opens a coordinator session when none lives. It prints \`chief: opened the coordinator session of the daemon PID <pid> in the tab Coordinator\` or \`chief: a coordinator session runs; its tab Coordinator is at the front\`; both exit ${exits.done}.`,
+      }),
+    ],
+    `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. Each form other than \`chief\` and \`chief status\` is for the chief session (\`CELETIS_CHIEF\`): with no valid token it exits ${exits.prerequisite} and changes nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The chief session", gives the rules`,
   ),
   entry(
     'intake',
@@ -1232,6 +1278,7 @@ const hinted: ReadonlySet<CommandName> = new Set([
   'assist',
   'base',
   'capscore',
+  'chief',
   'coordinator',
   'attempts',
   'events',
@@ -1294,6 +1341,7 @@ export type StepHeader = Readonly<{
   pluginRoot: string;
   landing: string;
   unattended?: boolean;
+  chief?: boolean;
   recovery?: boolean;
 }>;
 
@@ -1308,6 +1356,7 @@ export function stepHeader(facts: StepHeader): string {
     `- plugin root: ${facts.pluginRoot}`,
     `- landing: ${facts.landing}`,
     ...(facts.unattended ? ['- unattended: yes'] : []),
+    ...(facts.chief ? ['- chief: yes'] : []),
     ...(facts.recovery ? ['- recovery: yes'] : []),
   ].join('\n');
 }

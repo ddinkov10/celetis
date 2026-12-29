@@ -1,8 +1,8 @@
-import { readFile } from 'node:fs/promises';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, locateCheckouts } from './lib/command/operation.ts';
+import { readText } from './lib/command/text.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
-import { askCoordinator, readStatus, requestSelection, requireDaemon } from './lib/daemon/client.ts';
+import { askDaemonSession, readStatus, requestSelection, requireDaemon } from './lib/daemon/client.ts';
 import { isAuthority, parseAnswer, parseCoordinatorAnswer, parseScreenAnswer } from './lib/daemon/types.ts';
 import { requireBun } from './lib/host/host.ts';
 import { requireCan } from './lib/host/hosts.ts';
@@ -10,7 +10,7 @@ import { isHost } from './lib/host/names.ts';
 import { requireWired } from './lib/setup/status.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { uuid } from './lib/state/fields.ts';
-import { parseHandle } from './lib/tracker/key.ts';
+import { type IssueKey, parseHandle } from './lib/tracker/key.ts';
 
 const notCoordinator =
   'coordinator: this session is not the coordinator session of the daemon; run celetis coordinator in a terminal';
@@ -35,7 +35,11 @@ export async function main(argv: string[]): Promise<ExitCode> {
               ? 'send'
               : words.length === 2 && words[0] === 'end' && key !== null
                 ? 'end'
-                : null;
+                : words.length === 2 && words[0] === 'pass'
+                  ? 'pass'
+                  : words.length === 2 && words[0] === 'deliver' && key !== null
+                    ? 'deliver'
+                    : null;
     if (form === null) throw new HostError(usage('coordinator'), exits.usage);
     const { common, main } = await locateCheckouts(process.cwd());
     if (common === null || main === null)
@@ -45,10 +49,32 @@ export async function main(argv: string[]): Promise<ExitCode> {
       console.log(JSON.stringify(await readStatus(common)));
       return exits.done;
     }
+    if (form === 'pass' || (form === 'deliver' && key !== null)) {
+      const text = form === 'pass' ? await readText('coordinator', words[1] as string) : null;
+      const token = process.env.CELETIS_COORDINATOR ?? '';
+      if (!uuid.test(token)) throw new HostError(notCoordinator, exits.prerequisite);
+      const { answer } = await askDaemonSession(
+        common,
+        text === null
+          ? { kind: 'coordinator-deliver', number: key as IssueKey, token }
+          : { kind: 'coordinator-pass', text, token },
+        parseAnswer,
+      );
+      if (!answer.accepted) {
+        console.error(answer.line);
+        return answer.code;
+      }
+      console.log(
+        text === null
+          ? `coordinator: delivered the answer for #${key}`
+          : 'coordinator: passed the text to the chief session',
+      );
+      return exits.done;
+    }
     if (form === 'end' && key !== null) {
       const token = process.env.CELETIS_COORDINATOR ?? '';
       if (!uuid.test(token)) throw new HostError(notCoordinator, exits.prerequisite);
-      const { answer } = await askCoordinator(
+      const { answer } = await askDaemonSession(
         common,
         { kind: 'coordinator-end-assist', number: key, token },
         parseAnswer,
@@ -61,28 +87,16 @@ export async function main(argv: string[]): Promise<ExitCode> {
       return exits.done;
     }
     if (form === 'send' && authority && key !== null) {
-      const file = words[2] as string;
-      let bytes: Uint8Array;
-      try {
-        bytes = await readFile(file);
-      } catch (error) {
-        throw new HostError(`coordinator: cannot read ${file}: ${(error as Error).message}`, exits.usage);
-      }
-      let text: string;
-      try {
-        text = new TextDecoder('utf-8', { fatal: true }).decode(bytes);
-      } catch {
-        throw new HostError(`coordinator: ${file} is not valid UTF-8`, exits.usage);
-      }
+      const text = await readText('coordinator', words[2] as string);
       const token = process.env.CELETIS_COORDINATOR ?? '';
       if (!uuid.test(token)) throw new HostError(notCoordinator, exits.prerequisite);
-      const { answer } = await askCoordinator(
+      const { answer } = await askDaemonSession(
         common,
         {
           kind: 'coordinator-send',
           number: key,
           authority,
-          text: text.endsWith('\n') ? text.slice(0, -1) : text,
+          text,
           token,
         },
         parseAnswer,
@@ -95,7 +109,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
       return exits.done;
     }
     if (form === 'read' && key !== null) {
-      const { answer } = await askCoordinator(common, { kind: 'coordinator-read', number: key }, parseScreenAnswer);
+      const { answer } = await askDaemonSession(common, { kind: 'coordinator-read', number: key }, parseScreenAnswer);
       if (!answer.accepted) {
         console.error(answer.line);
         return answer.code;
@@ -113,7 +127,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
       requireCan(chosen, { kind: 'interactive', command: 'coordinator' }, 'celetis');
       await requireWired(main, chosen, 'celetis');
     }
-    const { identity, answer } = await askCoordinator(
+    const { identity, answer } = await askDaemonSession(
       common,
       { kind: 'coordinator-open', selection },
       parseCoordinatorAnswer,

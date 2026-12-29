@@ -13,7 +13,7 @@ const unknown: Live = { kind: 'unknown' };
 const barrierOf = z.looseObject({ pid: count, start: filled });
 const sessionOf = z.looseObject({ revision: revisionText, barrier: barrierOf.nullable() });
 const runOf = z.looseObject({ state: z.string(), session: sessionOf.nullable() });
-const coordinatorOf = z.looseObject({ revision: revisionText, barrier: barrierOf });
+const daemonSessionOf = z.looseObject({ revision: revisionText, barrier: barrierOf });
 
 const text = async (path: string): Promise<string | null | undefined> => {
   try {
@@ -55,11 +55,11 @@ const readRun = async (path: string): Promise<Live> => {
   return live(session);
 };
 
-const readCoordinator = async (path: string): Promise<Live> => {
+const readDaemonSession = async (path: string): Promise<Live> => {
   const source = await text(path);
   if (source === null) return none;
   if (source === undefined) return unknown;
-  const parsed = coordinatorOf.safeParse(json(source));
+  const parsed = daemonSessionOf.safeParse(json(source));
   return parsed.success ? live(parsed.data) : unknown;
 };
 
@@ -74,7 +74,8 @@ export async function liveSessions(common: string): Promise<ReadonlySet<string> 
   }
   const reads = await Promise.all([
     ...names.filter((name) => name.endsWith('.json')).map((name) => readRun(join(layout.runs.path, name))),
-    readCoordinator(layout.coordinator),
+    readDaemonSession(layout.coordinator),
+    readDaemonSession(layout.chief),
   ]);
   if (reads.some((read) => read.kind === 'unknown')) return null;
   return new Set(reads.flatMap((read) => (read.kind === 'live' ? [read.revision] : [])));

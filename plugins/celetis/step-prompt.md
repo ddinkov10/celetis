@@ -23,6 +23,8 @@ clean.
    Never ask for a go-ahead or a review: publish the result on the issue and go on.
    With `- unattended: yes` in the header, `<plugin>/references/procedures/stop/unattended.md`
    applies in place of each question of this rule. Read it before the first step of the skill.
+   With `- chief: yes` in the header, ask each question of this rule by
+   `<plugin>/references/procedures/stop/chief.md`. Read it before the first step of the skill.
 3. Land a change only with `celetis --agent <host> land`, with the host of the header, and only
    when the skill of your step says so.
 4. A stop is not a question: where a skill says to ask, rule 2 holds. Sort the acts of each other stop by

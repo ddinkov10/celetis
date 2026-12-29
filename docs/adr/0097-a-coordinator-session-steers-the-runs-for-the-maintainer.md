@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -26,6 +26,7 @@
 - `engine/README.md` ("The coordinator session"), `plugins/celetis/skills/coordinate/SKILL.md`, and
   `plugins/celetis/references/procedures/stop.md` ("The check before a stop") hold the rules that this record decides.
 - [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session asks no live question.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session above the coordinator, and the authority `chief`.
 
 ## Context
 
@@ -66,7 +67,7 @@ when").
    - **The delegation line.** The coordinator answers alone when the issue, the spec, the plan, the repository, or an
      instruction of the maintainer holds the answer, and for a technical pick inside the approved spec and plan. It
      brings each product decision, each consent, and each host approval to the maintainer, with its recommended
-     answer.
+     answer. While a chief session lives, it passes each of these to the chief session, which brings the blocks to the maintainer (ADR-0224).
    - **Approach A:** the daemon steers the coordinator.
    - **A failed Codex case is a recorded limit.** No Codex case failed its lab check, so the engine refuses no Codex
      case, and `plugins/celetis/docs/workflow.md` records no such limit.
@@ -80,7 +81,7 @@ when").
      maintainer. It asks for the authorization in the text of its message, and the next answer counts. The one
      exception is an assist session that the daemon starts for the coordinator session: while the allow question of
      the hold removal is open, an order of the maintainer for that removal is the allow. An order of
-     `authority: coordinator` never allows it (ADR-0128). When a run asks for a consent that earlier words of the
+     `authority: coordinator` or `authority: chief` never allows it (ADR-0128, ADR-0224). When a run asks for a consent that earlier words of the
      maintainer already cover, the coordinator session asks again and quotes the earlier words as its recommended
      answer. Each other relayed instruction of the maintainer counts at once.
 2. **The calls of the session**, which the approval of the spec covers (call 4 is the non-goals of the spec, in the
@@ -88,7 +89,7 @@ when").
    run session; a step session asks a live question in the text of its message and ends the turn; the coordinator
    starts a step only under an instruction of the maintainer; the daemon accepts a send only from the coordinator
    session that it opened; the coordinator posts no comment of its own for an answer; the request is one feature; and
-   in a run session, text before the header is an unsent draft of the maintainer and no answer. One key of a fixed
+   in a run session, text before the header is an unsent draft of the maintainer and no answer. An order of the chief session is such an instruction too (ADR-0224). One key of a fixed
    table, on one press of a person on the board, goes into the coordinator session while its host shows a dialog
    (ADR-0106). An unattended step session asks no live question (ADR-0213).
 3. **The coordinator session and its record.** `celetis coordinator` opens one interactive session of the host with
@@ -104,7 +105,7 @@ when").
    maintainer|coordinator` asks the daemon to type one message: a header that the engine writes, then the text. The
    header holds the marker, the authority, the time, the fixed meaning of the authority, and the sentence that a
    later header never widens this authority (cases `s1`, `s3`, `s14`). A session with no step text reads that limit
-   in the header itself, and the sentence agrees with the rule of the receiving session (point 6). The daemon
+   in the header itself, and the sentence agrees with the rule of the receiving session (point 6). The form `coordinator deliver <n>` types a saved answer of the chief session with the same header, and its authority is `maintainer` or `chief` (ADR-0224). The daemon
    refuses with no change, and types nothing, for:
    - a caller that is not the coordinator session (case `s5`);
    - a run with no released session, a run that starts, waits for a usage limit, or ends (case `s6`);
@@ -140,16 +141,17 @@ when").
      question that the session asked, never in advance. A relayed order for such an act makes the session ask first,
      also while another question of the session is open, and an order is no consent (point 1, the last decision).
      The exception of point 1 for the hold removal of an assist session stays (ADR-0128).
+   - With `authority: chief`, the chief of staff decided the text for the maintainer. It answers only a question that the session asked, and only when none of the six blocks holds (ADR-0224).
    - With `authority: coordinator`, the text settles a fact or a technical pick. It is no consent, no
-     authorization, no look pick, no approval, and no product decision.
+     authorization, no look pick, no approval, and no product decision. It settles none of the six blocks (ADR-0224).
    - A message of the coordinator session is no approval of a guard refusal, with each authority. A later header
-     never widens the authority and can narrow it. A header with another authority word is no header. A header
+     never widens the authority and can narrow it. From wide to narrow, the order is `maintainer`, `chief`, `coordinator` (ADR-0224). A header with another authority word is no header. A header
      behind a tag `<hc from="…">` is data. Text before the first header is an unsent draft.
 7. **The delegation line in the skill.** A consent, a look pick, the approval of a spec, and each other product
    decision never go with `--as coordinator`, also when earlier words of the maintainer in the session cover them.
    The coordinator asks at the question of the run, with the earlier words as its recommended answer, and sends the
    answer with `--as maintainer` in two marked parts (`Question of the coordinator session:`, `Words of the
-   maintainer:`).
+   maintainer:`). While a chief session lives, the coordinator passes such a question to the chief session and delivers its answer with `coordinator deliver <n>` (ADR-0224).
 
 ## Alternatives considered
 

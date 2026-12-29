@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-08
+2026-12-29
 
 ## Related
 
@@ -40,6 +40,7 @@
   adds one place where `current` moves, and a second cause of the successor spawn (Decision 4).
 - [ADR-0194](0194-the-sessions-of-a-celetis-source-follow-the-trunk-copy.md): this record replaces Decision 3 and
   Decision 4 below.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the command `chief` runs the trunk copy, and the chief session gets the skills of the engine that starts it.
 
 ## Context
 
@@ -115,7 +116,7 @@ a Celetis source that the maintainer marked. This is approach A of the spec. The
    | The main source checkout | The trunk copy (Decision 4) |
    | A product checkout, or no checkout | The installed engine, as before |
 
-   Three rules complete the table. The daemon commands `land`, `queue`, `run`, `coordinator`, `assist`, `accept-epic`, `intake`,
+   Three rules complete the table. The daemon commands `land`, `queue`, `run`, `coordinator`, `chief`, `assist`, `accept-epic`, `intake`,
    `daemon`, and `sauron` run the trunk copy also in a lane checkout. The landing and the daemon run the trunk copy. The
    revision guard of ADR-0148 refuses a client of another revision. A lane that changes such a command checks it by running
    its script by path: `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> ...`.
@@ -179,9 +180,9 @@ a Celetis source that the maintainer marked. This is approach A of the spec. The
    line and exits 6. A `land` that finds no daemon, or cannot connect, while a successor is due (Decision 6) waits in the same
    way and never lands in its own process; after 120 seconds it prints
    `land: blocked: the daemon restarts and takes no request yet; run the land again after its start` and exits 6. The client cannot know the cause of a restart, so this applies in each project.
-8. **The skills.** In a Celetis source, each Claude Code session that the engine starts (a step, a resume, the coordinator,
-   `assist`, and `intake`) gets `--plugin-dir <root>/plugins/celetis`, where `<root>` is the folder of the engine that
-   runs (`sourcePlugin` and `sessionPlugin` of `engine/lib/contract/check.ts`). The step text, the entry hook, and the
+8. **The skills.** In a Celetis source, each Claude Code session that the engine starts (a step, a resume, the coordinator, `assist`, and `intake`) gets `--plugin-dir <root>/plugins/celetis`, where `<root>` is the folder of the engine that
+   runs (`sourcePlugin` and `sessionPlugin` of `engine/lib/contract/check.ts`). The chief session starts with that flag too
+   (ADR-0224). The step text, the entry hook, and the
    skills of that session come from the engine that starts it, and `requireContract` and `requireUpdatePolicy` do not run for
    it, because the session does not load the installed plugin. `visual`, Codex, and OpenCode keep the old rule. The daemon
    sessions keep the main checkout as their start folder (the maintainer decided this on 2026-12-02), so a lane's own skills load

@@ -81,6 +81,7 @@ import {
   type SessionWork,
   type Step,
   sameResult,
+  sessionChief,
   sessionUnattended,
   tabLabel,
 } from '../workflow/workflow.ts';
@@ -1529,7 +1530,7 @@ function blocked(
 
 function resumeOf(s: Steered): string {
   const sessionId = s.ticket.attempt.sessionId ?? '';
-  const args = hostAdapter(s.record.host).resumeArguments({ ...s.record, session_id: sessionId }, null);
+  const args = hostAdapter(s.record.host).resumeArguments({ ...s.record, session_id: sessionId }, null, null);
   return `${s.host} ${args.join(' ')}`;
 }
 
@@ -1549,7 +1550,7 @@ async function haltingUnwatched(io: Io, barrier: Identity, n: IssueKey, stop: St
   const { host, record, owned, tab } = session;
   const resume = record
     ? `${host} ${hostAdapter(host)
-        .resumeArguments({ ...record, session_id: record.session_id ?? '' }, null)
+        .resumeArguments({ ...record, session_id: record.session_id ?? '' }, null, null)
         .join(' ')}`
     : `celetis --agent ${host} ${session.step === 'accept-epic' ? 'accept-epic' : 'assist'} ${n}`;
   const ownership: AttemptEnd = owned
@@ -1769,21 +1770,20 @@ async function prepareResume(
   const adapter = hostAdapter(host);
   const attempt: UsageAttempt = { id: randomUUID(), host, main, startedAt: Date.now(), sessionId: saved.session_id };
   const local = await sourcePlugin(host, main, io.place.root);
-  const args = [
-    ...adapter.resumeArguments(saved, local),
-    ...(await adapter.prepareUsage(attempt, io.place.state, { resumed: true })),
-  ];
-  if (at.ready) await hooks.ready?.();
-  admit({ ok: true });
   let contract: Promise<string> | undefined;
   const plugin = () => {
     contract ??= local === null ? requireContract(host, main) : Promise.resolve(local);
     return contract;
   };
-  const session = {
-    plugin,
-    stepText: async () => stepText({ issue: n, step: saved.step, host, main, pluginRoot: await plugin(), landing }),
-  };
+  const { chief } = saved;
+  const text = async () =>
+    stepText({ issue: n, step: saved.step, host, main, pluginRoot: await plugin(), landing, chief });
+  const args = [
+    ...adapter.resumeArguments(saved, local, chief ? await text() : null),
+    ...(await adapter.prepareUsage(attempt, io.place.state, { resumed: true })),
+  ];
+  if (at.ready) await hooks.ready?.();
+  admit({ ok: true });
   return {
     kind: 'prepared',
     start: {
@@ -1804,7 +1804,7 @@ async function prepareResume(
         effort: saved.effort,
         startedAt: attempt.startedAt,
       },
-      session,
+      session: { plugin, stepText: text },
       usage: { attempt, capture: io.place.state.usageCapture(attempt.id).path },
       press: null,
     },
@@ -1967,7 +1967,9 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const stepHost = at.host;
   const adapter = hostAdapter(stepHost);
   const sessionId = adapter.startId();
-  const unattended = sessionUnattended(asUnattended(current.mainConfig as Config, hooks.unattended()), next.lane);
+  const mode = asUnattended(current.mainConfig as Config, hooks.unattended());
+  const unattended = sessionUnattended(mode, next.lane);
+  const chief = sessionChief(hooks.chief(), mode, next.lane);
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });
@@ -1983,6 +1985,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
         pluginRoot,
         landing: config.landing,
         unattended: unattended || undefined,
+        chief,
         recovery: retrying,
       });
     const { args, applied, model } = await adapter.stepArguments({
@@ -1992,7 +1995,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
       start: pair,
       sessionId,
       stepText: text,
-      unattended,
+      noDialog: unattended || chief,
       pluginDir: local ? pluginRoot : null,
     });
     return { args, applied, model, pair, session: { plugin: async () => pluginRoot, stepText: text } };
@@ -2025,6 +2028,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
     checkout: main,
     session_id: null,
     effort: applied,
+    ...(chief ? { chief } : {}),
   };
   const facts = {
     step,

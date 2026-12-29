@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-23
+2026-12-29
 
 ## Related
 
@@ -31,6 +31,7 @@
 - `skills/plan/SKILL.md` (the design-review task and the `detect` scenario), step 6 of
   `skills/bug/SKILL.md`, and rules 2 and 5 of `step-prompt.md`.
 - [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session picks a look itself, and a `bug` decides a new look.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): a run that a chief reads takes the hand-built path, and the chief session can answer its pick.
 
 ## Context
 
@@ -116,11 +117,13 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   that the text cites, that the installed version lacks counts as missing for its lane point (ADR-0186).
 - **No session picks a look for the maintainer.** THE ROLL is no pick, and an answer that a host
   gives by its own timeout is no answer. A session that cannot ask opens no page, takes no card,
-  and stops. This differs from gstack, whose unattended run takes the recommended option. In a project with `unattended: true`, the session picks by the table "The steps" of `stop/unattended.md` and does not stop (ADR-0213).
+  and stops. This differs from gstack, whose unattended run takes the recommended option. In a project with `unattended: true`, the session picks by the table "The steps" of `stop/unattended.md` and does not stop (ADR-0213). In a run with the line `- chief: yes`, the
+  chief session answers the pick, by "The look decision" of `stop/chief.md` (ADR-0224).
 - **A browser pick is a question in the terminal.** The page shows the options. The terminal
   question waits for the maintainer. The session reads the page only after the answer, with
   `serve-question --wait` or a bounded `live-poll`. No blocking command runs before the answer.
-  The board shows the question as "needs you".
+  The board shows the question as "needs you". A
+  run with `- chief: yes` opens no pick page and asks in the text of its message (ADR-0224).
 - **A missing `PRODUCT.md` runs `init` in a session that can ask (ADR-0191).** A session that
   cannot ask stops. An `init` that ends with no `PRODUCT.md` also stops. The stop names the
   setup action: run `/impeccable init` once for the product, then start the step again. The
@@ -135,7 +138,8 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   `design: impeccable is not available; <step> does not run.` and end there. The lane goes on with no PASS and no hold.
 - **The hand-built path stays** for a terminal program, a native desktop app, and a whole screen
   or a smaller change on mobile. There `impeccable` has no variant source: `generate` is web only. It also runs
-  on the web when the maintainer asks (ADR-0159), and on web and mobile when `impeccable` is missing (ADR-0192).
+  on the web when the maintainer asks (ADR-0159), on web and mobile when `impeccable` is missing (ADR-0192). It also
+  runs for each kind in a run with `- chief: yes` (ADR-0224).
 - **The review refines and never redesigns.** Only three tasks can come after the design review of a web or mobile UI
   change. They are the finish-review task (ADR-0188), the design document task (ADR-0191), and the security-review task
   (ADR-0111). The design review runs `critique`, `audit`, and only
@@ -145,7 +149,8 @@ The facts below come from `impeccable` 4.13.1 and from #451, read on 2026-12-08.
   finding that needs a new look, and a drift in other code, goes in the task report. The finish-review task that follows it also keeps the pick
   (ADR-0188).
 - **A `bug` that touches UI/UX asks the maintainer** whether the fix needs a new look. The
-  session never answers for the maintainer. An unattended session decides it (ADR-0213).
+  session never answers for the maintainer. An unattended session decides it (ADR-0213). In a run
+  with `- chief: yes`, the chief session can answer it (ADR-0224).
 
 ## Constitution
 

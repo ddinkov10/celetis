@@ -155,7 +155,8 @@ pinned packages to `engine/package.json`.
 ## What auto mode changes
 
 Without auto mode, work starts only when a person asks: a number, a Run press on the board, a queue
-action, or a resume. Auto mode adds a loop to the daemon. The loop picks work by itself.
+action, or a resume. A chief session can order such a start for a person. Auto mode adds a loop to the
+daemon. The loop picks work by itself.
 
 Each time, the loop reads the decision of every open issue. It sorts the issues: first the hotfixes,
 then the other issues. Each of the two groups goes by priority. An issue with no priority has the
@@ -205,7 +206,8 @@ Auto mode also has these rules:
   daemon, also the start after an update. A fault or an invalid `.celetis.yaml` ends auto mode.
   An edit of `unattended` applies from the next step that starts. A change to `true` in a running
   daemon needs `daemon auto on` or a new start.
-- A person can also start one unattended time, with no edit of the file.
+- A person can also start one unattended time, with no edit of the file. The chief session can start
+  it too, only on a direct order of the maintainer.
   [A project that runs unattended](../../plugins/celetis/docs/configuration.md#a-project-that-runs-unattended)
   gives its start, its end, and its limits.
 - Auto off stops new picks. Each issue run that the loop took continues to its end. The status says

@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-20
+2026-12-29
 
 ## Related
 
@@ -13,6 +13,7 @@
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): this change adds no Codex work.
 - `plugins/celetis/skills/prototype/LOGIC.md`, "The logic decision", "The verdict", "The record", and step 5; `plugins/celetis/skills/specify/SKILL.md`, the build rule and additions 1, 9, and 11; `plugins/celetis/docs/issue-tracker.md`, "What lives on the issue", "Logic demo".
 - [ADR-0213](0213-a-project-can-run-unattended.md): an unattended session builds the demo and records its own verdict.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session can give the verdict of a logic demo.
 
 ## Context
 
@@ -31,7 +32,7 @@ On the trunk at 0c93fe8, `specify` built a prototype by itself only for a look d
 
 1. **A written test.** `LOGIC.md`, "The logic decision", defines a logic decision: a change that adds, removes, or changes a state, an event, or a transition of a state model or a workflow, and where a hard-case kind of step 3 (lifecycle, staleness, repeat, concurrency) applies to the changed part, or its result depends on the order of two or more events. A change with one linear path, a new field with no new state, and a set of pure functions with no current state are no logic decision. The test is the call of the session.
 2. **A demo with no request.** `specify` (addition 9) runs the test on each design that touches a state model or a workflow, and builds the demo of each logic decision with no offer and no request. The demo and its verdict come after the prior-art research and before any message that names an approach, and before the pick of a look decision of the same design. The Proposed machine models the flow of the request (ADR-0172), and the session proposes one flow where the request leaves it open.
-3. **The hand-over and the verdict of the maintainer.** `LOGIC.md`, step 4 and "The verdict": the hand-over is one message in fixed labeled parts. It tells the cases of the choices and the gaps, and up to 5 cases in total. Each told case is the story that `LogicDemo.storyText` writes from the machine (ADR-0172). For a demo that a step of a lane asked for, it asks a yes or no question for each choice of the session. It also asks whether the spec closes each gap of the design, and how, or accepts it. The verdict question has three parts: the flow as told, each choice, and each gap. One "yes" answers the flow and each choice, but no gap. A "no" to a choice, or a change of the flow, starts a new round, committed on the prototype branch before its hand-over. A table sorts each reply (D4). An unattended session (ADR-0213) builds the demo and closes each gap. It records its own verdict as a decision, with no hand-over to a person. The verdict is the answer of the maintainer, verbatim; silence and "looks fine" to another question are no verdict. An opt-out of the questions keeps the verdict, and the short design counts a logic decision as open until its verdict.
+3. **The hand-over and the verdict of the maintainer.** `LOGIC.md`, step 4 and "The verdict": the hand-over is one message in fixed labeled parts. It tells the cases of the choices and the gaps, and up to 5 cases in total. Each told case is the story that `LogicDemo.storyText` writes from the machine (ADR-0172). For a demo that a step of a lane asked for, it asks a yes or no question for each choice of the session. It also asks whether the spec closes each gap of the design, and how, or accepts it. The verdict question has three parts: the flow as told, each choice, and each gap. One "yes" answers the flow and each choice, but no gap. A "no" to a choice, or a change of the flow, starts a new round, committed on the prototype branch before its hand-over. A table sorts each reply (D4). An unattended session (ADR-0213) builds the demo and closes each gap. It records its own verdict as a decision, with no hand-over to a person. In a run with the line `- chief: yes`, the chief session can give the verdict (ADR-0224). The Verdict slot then starts with the sentence of "The record" of `stop/chief.md`. The verdict is the answer of the maintainer, verbatim; silence and "looks fine" to another question are no verdict. An opt-out of the questions keeps the verdict, and the short design counts a logic decision as open until its verdict.
 4. **The record.** `LOGIC.md`, "The record": the spec holds a `## Logic demo` section after `## Prior art` and before the Approaches part, with eleven labeled slots (Question, Case, Rules, Machine, Rounds, Scenarios, Findings of today, Gaps of the design, Choices, Not confirmed in the code, Verdict; ADR-0172) and "none" in an empty slot. It holds no link. A design that touches a state model or a workflow and is no logic decision holds the section with one sentence, `None: <the reason>.` (D2), so no skip is silent.
 
 ## Constitution
@@ -55,7 +56,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 ## Consequences
 
-- Each logic decision reaches the plan with a demo, the gaps of its design answered, and the verdict of the maintainer in the spec. `plan` reads the `## Logic demo` section as a part of the spec, and each accepted scenario of the record gives a row of the acceptance coverage, with a check on the real product or a stated reason (ADR-0167).
+- Each logic decision reaches the plan with a demo, the gaps of its design answered, and the verdict of the maintainer in the spec. `plan` reads the `## Logic demo` section as a part of the spec, and each accepted scenario of the record gives a row of the acceptance coverage, with a check on the real product or a stated reason (ADR-0167). In a run that a chief reads, the chief session can give that verdict (ADR-0224).
 - Each logic decision costs a demo build and a verdict in `specify`, also a small one. No smaller form of the demo is in scope.
 - The test is a judgment of the session. A session can call a hard change linear; the `None: <the reason>.` sentence shows the call to the maintainer, who can still ask for a demo.
 - The prototype checkout of a demo that `specify` asked for stays until the verdict, so the one demo link of each hand-over opens.

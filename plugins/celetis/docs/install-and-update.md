@@ -199,8 +199,8 @@ equal value, makes the folder a product folder.
 
 These rules complete the table:
 
-- `land`, `queue`, `run`, `coordinator`, `assist`, `accept-epic`, `intake`, `daemon`, and `sauron` use the trunk copy,
-  also in a linked worktree. So a client and the daemon keep one revision. To check a changed form of such a
+- `land`, `queue`, `run`, `coordinator`, `chief`, `assist`, `accept-epic`, `intake`, `daemon`, and `sauron` use the
+  trunk copy, also in a linked worktree. So a client and the daemon keep one revision. To check a changed form of such a
   command in a linked worktree before the landing, run its script there by its path:
   `bun --no-env-file --no-install --config=/dev/null --no-macros engine/<name>.ts --agent <host> <arguments>`.
   The script skips the entry, so the code of the worktree runs.
@@ -617,8 +617,8 @@ the daemon. The check reads no Git source, so an installation whose marketplace 
 such as a local Codex marketplace, can start a new step. The host lookup of the plugin folder keeps
 its refusals, such as a plugin that is not installed, is disabled, or is ambiguous.
 
-In a [Celetis source](#the-engine-of-a-celetis-source), a Claude Code session of a step, a resume, the
-coordinator, `assist`, or `intake` starts with `--plugin-dir <root>/plugins/celetis`, where `<root>` is
+In a [Celetis source](#the-engine-of-a-celetis-source), some Claude Code sessions start with
+`--plugin-dir <root>/plugins/celetis`: a step, a resume, the coordinator, the chief, `assist`, and `intake`. There, `<root>` is
 the folder of the engine that runs the command. It loads the skills and the step text of that engine in
 place of the installed plugin, and the new-step contract check and the update policy do not apply to it:
 the engine and its plugin are one copy. `visual`, a Codex session, and an OpenCode session keep the

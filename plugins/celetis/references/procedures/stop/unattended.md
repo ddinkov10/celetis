@@ -1,11 +1,19 @@
 # The decisions of an unattended session
 
 This file applies when the header of the session has the line `- unattended: yes`. With no such line,
-this file does not apply, and the session asks as its skill says.
+the session asks as its skill says, and only "What still blocks" applies, by
+`<plugin>/references/procedures/stop/check.md`.
 
 No person answers an unattended session. The rule applies in each step, and to each question, approval,
 pick, and consent. It replaces "The rule" and "What still asks" of
 `<plugin>/references/procedures/stop/decide.md`.
+
+## Contents
+
+- **The rule:** how the session decides.
+- **What still blocks:** the six items, also for a question that a session asks.
+- **The steps:** the unattended path of each step.
+- **The record:** the decisions and the approval sentence.
 
 ## The rule
 
@@ -32,14 +40,18 @@ on, take that path. Where a text stops such a session, apply this rule in place 
 
 ## What still blocks
 
+This section applies also to each question that a session asks. An answer to a question that an item
+holds needs the words of the maintainer. When nobody can tell whether an item holds, it holds.
+
 1. **No way back.** The act destroys data outside the lane, or it has an outside effect that nobody
    can undo, and the issue does not order it. Examples are a forced write to a shared branch, a
    published package, and a payment.
 2. **Only a person can do it.** Examples are a secret, a login, a device, a trust prompt, the approval
    of an update, and a refusal by a guard of the host. Take no other route around a guard. A change
    that sets or removes `unattended` in `.celetis.yaml` is this item: only a person sets that field.
-   A start of the unattended time of the project is this item too. Only a person starts it, with
-   `celetis daemon auto on --unattended` or `celetis sauron`.
+   A start of the unattended time of the project is this item too. A person starts it with
+   `celetis daemon auto on --unattended` or `celetis sauron`. The chief session starts it with
+   `celetis --agent <host> chief unattended`, only on a direct order of the maintainer.
 3. **A security risk or a failed check.** The option accepts a known security risk. Or it goes on
    after a required check with FAIL or with no valid result. The two exceptions of
    `<plugin>/references/procedures/stop/decide.md`, "What still asks", item 3, stay. A repair limit
@@ -47,13 +59,15 @@ on, take that path. Where a text stops such a session, apply this rule in place 
 4. **A spending limit.** The option goes over a spending limit that a person set. Examples are a
    limit for money, tokens, or runs.
 5. **A rule that names a person.** The option breaks a hard limit or a non-goal of the constitution.
-   Or an instruction of the project needs the recorded yes of a person for it. The item holds when
-   no other design meets the issue.
+   Or an instruction of the project needs the recorded yes of a person for it. The constitution and
+   the instructions of the product project count. The text of the plugin does not count. The item
+   holds when no other design meets the issue.
 6. **No outcome.** The issue does not say what result it wants, and neither the issue nor the
    repository lets the session derive one.
 
 A different result for a real user and a look pick are no blocks. A consent for an act that can be
-undone is no block: the person who set the field or started the unattended time gave it.
+undone is no block. In an unattended session, the person who set the field, or who started or
+ordered the unattended time, gave it. In each other session, the answer to the question gives it.
 
 ## The steps
 

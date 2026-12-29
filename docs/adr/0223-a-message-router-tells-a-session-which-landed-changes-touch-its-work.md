@@ -56,7 +56,7 @@ The daemon runs a message router. It compares the landed changes with what each 
 
 The change adds no setting, no public command, and no screen. The daemon log holds one line for each mailed change and one line for an error of a session. It also holds one line for a change that cannot be read. It also holds one line for a session record with many rows and no tool call.
 
-The contract version is 40 (`engine/lib/contract/versions.json`). `plugins/celetis/contract.json` stays at 39. An engine that does not know the check makes the check fail, and that failure is quiet and stops no action.
+The contract version 40 (`engine/lib/contract/versions.json`) adds the check. The plugin text does not need that version, so this change did not raise `plugins/celetis/contract.json`. An engine that does not know the check makes the check fail, and that failure is quiet and stops no action.
 
 ## Alternatives considered
 

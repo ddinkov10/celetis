@@ -15,7 +15,7 @@ The quality bar is the written floor of a UI change when the skill `impeccable` 
 
 Load this file at a lane point where the craft floor of `impeccable` would load and `impeccable` is missing. Each caller names its lane point. Never load this file and the craft floor in one write.
 
-A look decision with `- unattended: yes` in the header of the session also loads this file, also when `impeccable` loads. It compares the hand-built variants with this file (`<plugin>/references/procedures/stop/unattended.md`, "The steps"). The build of each variant keeps its own floor.
+A look decision with `- unattended: yes` or `- chief: yes` in the header of the session also loads this file, also when `impeccable` loads. It compares the hand-built variants with this file (`<plugin>/references/procedures/stop/unattended.md`, "The steps", or `<plugin>/references/procedures/stop/chief.md`, "The look decision"). The build of each variant keeps its own floor.
 
 ## The product first
 

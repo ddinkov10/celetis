@@ -156,6 +156,7 @@ export function baselineOf(skills: readonly string[], markedSkills: readonly str
     pluginRoot: '<plugin>',
     landing: '<landing>',
     unattended: true,
+    chief: true,
     recovery: true,
   };
   for (const line of stepHeader(header).split('\n'))

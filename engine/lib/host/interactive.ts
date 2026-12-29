@@ -49,7 +49,7 @@ export function assistPrompt(host: Host, issue: IssueKey, plugin: string, forCoo
 export async function interactiveHost(
   operation: Operation,
   command: CommandName,
-  prefix: 'celetis' | 'coordinator',
+  prefix: 'celetis' | 'coordinator' | 'chief',
 ): Promise<Host> {
   const { common, main } = operation.checkout;
   if (common === null || main === null) throw new HostError('celetis: need a Git checkout', exits.usage);

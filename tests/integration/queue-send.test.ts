@@ -1,9 +1,14 @@
-import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { type ChildProcess, spawn } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { createCoordinator } from '../../engine/lib/coordinator/coordinator.ts';
+import { dirname, join, resolve } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { type Chief, createChief } from '../../engine/lib/chief/chief.ts';
+import { createDecisions } from '../../engine/lib/chief/decisions.ts';
+import { exits } from '../../engine/lib/contract/contract.ts';
+import { type Coordinator, createCoordinator } from '../../engine/lib/coordinator/coordinator.ts';
+import { createSession, sessionKinds } from '../../engine/lib/coordinator/session.ts';
 import { runGit } from '../../engine/lib/process/git.ts';
 import { processStart } from '../../engine/lib/process/identity.ts';
 import { bunArgs } from '../../engine/lib/process/process.ts';
@@ -29,6 +34,7 @@ afterEach(() => {
 
 const locks = resolve(import.meta.dir, '../../engine/lib/state/locks.ts');
 const ONE = '1' as IssueKey;
+const SEVEN = '7' as IssueKey;
 const uuid = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 
 let main: string;
@@ -95,66 +101,120 @@ describe('a failed queue launch', () => {
   });
 });
 
-describe('a send of the coordinator to a run', () => {
-  test('waits for a draft of up to 90 seconds', async () => {
-    const state = repositoryLayout(common);
-    ensureFolder(state.root);
-    mkdirSync(state.coordinator.replace(/\/[^/]+$/, ''), { recursive: true, mode: 0o700 });
+async function sessionsOfDaemon(): Promise<{
+  coordinator: Coordinator;
+  chief: Chief;
+  calls: string[][];
+  waits: unknown[];
+}> {
+  const state = repositoryLayout(common);
+  ensureFolder(state.root);
+  mkdirSync(dirname(state.coordinator), { recursive: true, mode: 0o700 });
+  const start = await processStart(process.pid);
+  const kinds = sessionKinds(state);
+  for (const [kind, schema, terminal, token] of [
+    [kinds.coordinator, 2, 'co', uuid(1)],
+    [kinds.chief, 1, 'ch', uuid(2)],
+  ] as const)
     writeFileSync(
-      state.coordinator,
+      kind.path,
       JSON.stringify({
-        schema: 2,
+        schema,
         host: 'claude',
-        terminal: 't1',
-        barrier: { pid: process.pid, start: await processStart(process.pid) },
+        terminal,
+        barrier: { pid: process.pid, start },
         folder: `${state.startPrefix}x`,
-        token: uuid(1),
-        session: null,
-        prompt: '/celetis:coordinate',
+        token,
+        session: uuid(9),
+        prompt: `/celetis:${kind.skill}`,
         startedAt: 1,
       }),
     );
-    const calls: unknown[][] = [];
-    const exec = async (_file: string, args: string[], options: { timeout?: number }) => {
-      calls.push(args[0] === 'send' ? ['send', options.timeout] : [args[0]]);
-      return {
-        code: 0,
-        stderr: '',
-        stdout: JSON.stringify({
-          address: args[1],
-          state: 'live',
-          status: { app: 'claude-code', state: 'idle', kind: null },
-          status_ms: 1,
-          turn: 1,
-          cwd: main,
-          foreground: { argv: ['claude'], cwd: main },
-          labels: {},
-        }),
-      };
+  const calls: string[][] = [];
+  const waits: unknown[] = [];
+  const exec = (async (_file: string, args: string[], options: { timeout?: number }) => {
+    if (args[0] === 'send') {
+      calls.push(args.slice(1).filter((each) => !each.startsWith('--')));
+      waits.push(options.timeout);
+    }
+    return {
+      code: 0,
+      stderr: '',
+      stdout: JSON.stringify({
+        address: args[1],
+        state: 'live',
+        status: { app: 'claude-code', state: 'idle', kind: null },
+        status_ms: 1,
+        turn: 1,
+        cwd: main,
+        foreground: { argv: ['claude'], cwd: main },
+        labels: {},
+      }),
     };
-    const view = {
-      issue: '7' as IssueKey,
-      step: 'plan',
-      state: 'running',
-      terminal: 't2',
-      tab: 'T',
-      turn: null,
-    } as RunView;
-    const coordinator = createCoordinator(
-      { main, top: main, common, state, root: resolve(import.meta.dir, '../../') },
-      { cwd: main, main, active: main, mainTop: main, activeTop: main, folder: null, common },
-      () => [{ id: 'r', kind: 'number', refused: false, outcome: null, view }],
-      exec as never,
-    );
-    await coordinator.adopt();
-    const answer = await coordinator.send({
-      number: '7' as IssueKey,
-      authority: 'maintainer',
-      text: 'hello',
-      token: uuid(1),
-    });
+  }) as never;
+  const view = { issue: SEVEN, step: 'plan', state: 'waiting', terminal: 't2', tab: 'T', turn: 1 } as RunView;
+  const runs = () => [{ id: 'r', kind: 'number', refused: false, outcome: null, view }] as const;
+  const place = { main, top: main, common, state, root: resolve(import.meta.dir, '../../') };
+  const checkout = { cwd: main, main, active: main, mainTop: main, activeTop: main, folder: null, common };
+  const sessions = {
+    coordinator: createSession(kinds.coordinator, place, checkout, exec),
+    chief: createSession(kinds.chief, place, checkout, exec),
+  };
+  const decisions = createDecisions(state.decisions);
+  const auto = async () => ({ status: 200, answer: { accepted: true, run: null } }) as const;
+  const chief = createChief({ sessions, runs, decisions, auto, exec });
+  const coordinator = createCoordinator({
+    session: sessions.coordinator,
+    runs,
+    chief: sessions.chief,
+    decisions,
+    exec,
+  });
+  await chief.adopt();
+  await coordinator.adopt();
+  return { coordinator, chief, calls, waits };
+}
+
+describe('the texts of the sessions of the daemon', () => {
+  test('a send to a run waits for a draft of up to 90 seconds', async () => {
+    const { coordinator, waits } = await sessionsOfDaemon();
+    const answer = await coordinator.send({ number: SEVEN, authority: 'maintainer', text: 'hello', token: uuid(1) });
     await coordinator.close();
     expect(answer.status).toBe(200);
-    expect(calls).toContainEqual(['send', 90000]);
+    expect(waits).toEqual([90000]);
+  });
+
+  test('no text and no note goes into a session that has its exit request, until 10 seconds pass', async () => {
+    const { coordinator, chief, calls } = await sessionsOfDaemon();
+    await coordinator.act({ kind: 'end' });
+    const late = { number: SEVEN, authority: 'chief', text: 'late', token: uuid(2) } as const;
+    expect(await chief.answer(late)).toEqual({
+      status: 409,
+      answer: {
+        accepted: false,
+        code: exits.prerequisite,
+        line: 'chief: the daemon ends the coordinator session with its exit request; nothing was sent',
+      },
+    });
+    expect(await chief.status()).toMatchObject({ status: 200, answer: { entries: [] } });
+    const errors = spyOn(console, 'error').mockImplementation(() => {});
+    const now = performance.now();
+    const clock = spyOn(performance, 'now').mockReturnValue(now + 5_000);
+    try {
+      coordinator.watch();
+      await sleep(500);
+      expect(calls).toEqual([['co', '/exit']]);
+      clock.mockReturnValue(now + 60_000);
+      await sleep(2_500);
+      expect(errors.mock.calls).toEqual([
+        ['daemon: coordinator: the claude session did not exit within 10 seconds of its exit request; the notes go on'],
+      ]);
+      expect(calls[1]).toEqual(['co', expect.stringContaining('[celetis daemon note]')]);
+      expect((await chief.answer(late)).status).toBe(200);
+    } finally {
+      clock.mockRestore();
+      errors.mockRestore();
+      await coordinator.close();
+    }
   });
 });

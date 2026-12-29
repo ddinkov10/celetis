@@ -72,8 +72,8 @@ With evidence for the full scope of the report and both removals:
    Only an answer of the maintainer that answers that question
    allows it, by `<plugin>/references/procedures/stop/check.md`. While that
    question is open, an order of the maintainer to remove that hold is such an answer. With no
-   open question, an order gets the question first. A text with `authority: coordinator` never
-   allows it. A denial keeps the hold: report the denial, and run no `issue <n> assisted`. After
+   open question, an order gets the question first. A text with `authority: coordinator` or
+   `authority: chief` never allows it. A denial keeps the hold: report the denial, and run no `issue <n> assisted`. After
    an allow, add the allow and its source to the report: the words of the maintainer (the answer
    or the order) with the time of the header of the coordinator session, or the maintainer's
    message in this session.

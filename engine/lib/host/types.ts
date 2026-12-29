@@ -12,7 +12,7 @@ export type StepStart = Readonly<{
   cwd: string;
   start: StartPair;
   stepText: () => Promise<string>;
-  unattended: boolean;
+  noDialog: boolean;
   sessionId: string | null;
   pluginDir: string | null;
 }>;
@@ -54,7 +54,11 @@ export type HostAdapter = Readonly<{
   sessionEnv: (session: SessionStart) => Promise<Readonly<Record<string, string>>>;
   stepPrompt: (step: Step, issue: IssueKey) => string;
   stepArguments: (start: StepStart) => Promise<StepArguments>;
-  resumeArguments: (session: Readonly<{ session_id: string; effort: Level }>, pluginDir: string | null) => string[];
+  resumeArguments: (
+    session: Readonly<{ session_id: string; effort: Level; chief?: true }>,
+    pluginDir: string | null,
+    stepText: string | null,
+  ) => string[];
   sessionArguments: (sessionId: string) => string[];
   interactiveArguments: (start: InteractiveStart) => Promise<InteractiveArguments>;
   startId: () => string | null;

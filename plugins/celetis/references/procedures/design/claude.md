@@ -4,7 +4,8 @@
   bind `<impeccable>` to the base directory that the launch prints. A refused launch, for example
   by a deny rule `Skill(impeccable)`, is a failed launch.
 - **Can the session ask.** It can when its tool list holds `AskUserQuestion`. A `claude -p`
-  session has none.
+  session has none. With `- chief: yes` in the header of the session, it can ask with no such tool, by
+  `<plugin>/references/procedures/stop/chief.md`.
 - **The question.** Ask with `AskUserQuestion`. It takes up to 4 questions in one ask, with 2 to 4
   options each, and the answer "Other" is free text. A question that the `askUserQuestionTimeout`
   setting closes is no answer, with or without a selection: ask again.

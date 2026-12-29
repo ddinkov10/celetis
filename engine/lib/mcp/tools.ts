@@ -27,12 +27,24 @@ export type Tool = Readonly<{
 export type Input = Readonly<Record<string, string | boolean | readonly string[] | undefined>>;
 type Arguments = { kind: 'argv'; argv: readonly string[] } | { kind: 'refused'; line: string };
 
-export const notCovered: readonly string[] = ['intake', 'assist <n>', 'accept-epic <n>', 'visual <n> <sha>'];
+// `chief unattended` has no tool: auto mode of Claude Code permitted the tool with no order of a person (ADR-0224).
+export const notCovered: readonly string[] = [
+  'intake',
+  'assist <n>',
+  'accept-epic <n>',
+  'visual <n> <sha>',
+  'chief unattended',
+];
 const excluded: ReadonlySet<string> = new Set(['update', 'install', 'agents', 'root', 'mcp', 'entry']);
 const sessionBoundCommands: ReadonlySet<string> = new Set(['dispatch']);
 
 const covered = (entry: Entry, form: Form) =>
-  entry.agent && !entry.internal && !entry.sessionBound && !form.person && form.passThrough !== sessionCode;
+  entry.agent &&
+  !entry.internal &&
+  !entry.sessionBound &&
+  !form.person &&
+  form.passThrough !== sessionCode &&
+  !notCovered.includes(formText(form));
 
 function flagParameter(flag: Flag): Parameter {
   const name = flag.name.slice(2);

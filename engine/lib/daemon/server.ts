@@ -7,12 +7,15 @@ import { format } from 'node:util';
 import { type BoardDaemon, celetisAdapter } from '../../board/adapter.ts';
 import { type BoardHandle, startBoard } from '../../board/start.ts';
 import { readFailedAttempt } from '../attempt/attempt.ts';
+import { createChief } from '../chief/chief.ts';
+import { createDecisions } from '../chief/decisions.ts';
 import { HostError } from '../command/errors.ts';
 import { createOperation, type HostSelection, locateCheckouts, type Operation } from '../command/operation.ts';
 import { engineReader, readAsDaemon, readConfig } from '../config/config.ts';
 import { type Config, ConfigError, describeConfigError } from '../config/core.ts';
 import { type ExitCode, exits, signalExit } from '../contract/contract.ts';
-import { createCoordinator } from '../coordinator/coordinator.ts';
+import { createCoordinator, type RunFacts } from '../coordinator/coordinator.ts';
+import { createSession, sessionKinds } from '../coordinator/session.ts';
 import { actionsOf, causeLabels } from '../failure/failure.ts';
 import { type Engine, engineBranch, enginePaths } from '../install/installation.ts';
 import { versionFolderGone } from '../install/version-folder.ts';
@@ -74,6 +77,7 @@ import { createLifecycle, type Lifecycle, type LifecycleData } from './lifecycle
 import { createSlots } from './slots.ts';
 import { daemonArgv, startDetached } from './start.ts';
 import {
+  type ChiefStatusAnswer,
   type CoordinatorAnswer,
   codexStopLine,
   type DaemonAnswer,
@@ -181,8 +185,10 @@ function refusalLine(
           : 'it names no session';
   return `${head}; moved it to ${disposal.target}; ${state}`;
 }
-const reply = (status: number, value: DaemonAnswer | QueueAnswer | CoordinatorAnswer | ScreenAnswer | DaemonStatus) =>
-  Response.json(value, { status });
+const reply = (
+  status: number,
+  value: DaemonAnswer | QueueAnswer | CoordinatorAnswer | ChiefStatusAnswer | ScreenAnswer | DaemonStatus,
+) => Response.json(value, { status });
 const refused = (status: number, line: string, code: ExitCode): Said => ({
   status,
   answer: { accepted: false, line: clip(line), code },
@@ -438,15 +444,30 @@ async function serve(
       queue.moved();
     },
   };
-  const coordinator = createCoordinator(place, checkout, () =>
+  const kinds = sessionKinds(layout);
+  const coordinatorSession = createSession(kinds.coordinator, place, checkout);
+  const chiefSession = createSession(kinds.chief, place, checkout);
+  const decisions = createDecisions(layout.decisions);
+  const runFacts = (): RunFacts[] =>
     [...entries.values()].map(({ handle, outcome, answer }) => ({
       id: handle.id,
       kind: handle.input.kind,
       refused: answer === 'refused',
       view: handle.view(),
       outcome,
-    })),
-  );
+    }));
+  const coordinator = createCoordinator({
+    session: coordinatorSession,
+    runs: runFacts,
+    chief: chiefSession,
+    decisions,
+  });
+  const chief = createChief({
+    sessions: { chief: chiefSession, coordinator: coordinatorSession },
+    runs: runFacts,
+    decisions,
+    auto: (request) => auto({ kind: 'auto', ...request }),
+  });
   const messageRouter = createMessageRouter({ main, common });
   const loops = new Set<Loop>();
   let staged: Engine | null = null;
@@ -538,6 +559,7 @@ async function serve(
     const to = timeNow();
     if (to === time.open || (!to && claim.successor?.auto?.unattended)) return;
     time.open = to;
+    chief.time(to);
     frames.exit(() =>
       console.log(to ? 'daemon: the unattended time starts; no person approves a decision' : timeEndLine),
     );
@@ -560,6 +582,7 @@ async function serve(
     removed,
     fatal,
     unattended: unattendedNow,
+    chief: chief.live,
   });
 
   const ended = (entry: Entry, end: RunEnd) => {
@@ -647,7 +670,7 @@ async function serve(
       place,
       { selection },
       {
-        hooks: { ready: () => requireSetup(true, main), removed, fatal, unattended: unattendedNow },
+        hooks: hooksOf(true),
         active: () => control.active,
         signal: abort.signal,
         launch,
@@ -731,6 +754,8 @@ async function serve(
       landings: landings.rows(),
       coordinator: coordinator.live(),
       coordinatorRevision,
+      chief: chief.live(),
+      chiefRevision: chief.startRevision(),
       unattended: unattendedNow(),
       slots: await slots.fresh(),
     };
@@ -908,6 +933,16 @@ async function serve(
     if (!(error instanceof HostError)) throw error;
     return refusal(409, error.message, error.code);
   };
+  const sessionReply = async (
+    work: () => Promise<{ status: number; answer: DaemonAnswer | CoordinatorAnswer | ChiefStatusAnswer }>,
+  ) => {
+    try {
+      const { status, answer } = await work();
+      return reply(status, answer);
+    } catch (error) {
+      return refused409(error);
+    }
+  };
   const resumeRun = async (number: IssueKey, terminal: string | null) => {
     const entry = liveEntry(number);
     if (entry) {
@@ -1067,14 +1102,30 @@ async function serve(
         const { status, answer } = await coordinator.read(parsed.number);
         return reply(status, answer);
       }
-      case 'coordinator-send': {
-        const { status, answer } = await coordinator.send(parsed);
-        return reply(status, answer);
-      }
+      case 'coordinator-send':
+        return sessionReply(() => coordinator.send(parsed));
+      case 'coordinator-deliver':
+        return sessionReply(() => coordinator.deliver(parsed));
+      case 'coordinator-pass':
+        return sessionReply(() => coordinator.pass(parsed));
       case 'coordinator-end-assist': {
         const { status, answer } = await coordinator.end(parsed);
         return reply(status, answer);
       }
+      case 'chief-open':
+        return sessionReply(() => chief.open(parsed.selection));
+      case 'chief-status':
+        return sessionReply(() => chief.status());
+      case 'chief-answer':
+        return sessionReply(() => chief.answer(parsed));
+      case 'chief-order':
+        return sessionReply(() => chief.order(parsed));
+      case 'chief-told':
+        return sessionReply(() => chief.told(parsed));
+      case 'chief-unattended':
+        return sessionReply(() => chief.unattended(parsed));
+      case 'chief-coordinator':
+        return sessionReply(() => chief.openCoordinator(parsed));
       case 'run': {
         const { number, selection, effort, model } = parsed;
         return answerRun(begin({ kind: 'number', number: number, selection, effort, model }, true));
@@ -1196,6 +1247,7 @@ async function serve(
     // PORT is the port of the board only, so runs and landings never get it.
     delete process.env.PORT;
     // The record is read before the board opens, so no read of the board sees a live session with no record.
+    await chief.adopt();
     await coordinator.adopt();
     board = await startBoard(main, top, port, await celetisAdapter(main, dispatcher), {
       env,
@@ -1246,6 +1298,7 @@ async function serve(
     }
     await queue.work(true);
     coordinator.watch();
+    chief.watch();
     messageRouter.watch();
     taking = false;
     slots.nudge();
@@ -1282,7 +1335,7 @@ async function serve(
       await beginHandover(layout, start, claim.successor.common).catch((error) =>
         console.error(`daemon: cannot record the restart: ${described(error)}`),
       );
-    await coordinator.close();
+    await Promise.all([coordinator.close(), chief.close()]);
     await messageRouter.close();
     clearInterval(poll);
     for (const { handle } of entries.values()) handle.detach();

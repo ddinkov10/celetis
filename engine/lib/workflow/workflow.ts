@@ -398,6 +398,10 @@ export function sessionUnattended(config: GateConfig, lane: Lane | null): boolea
   return config.unattended === true && !personOnly(lane);
 }
 
+export function sessionChief(chief: boolean, config: GateConfig, lane: Lane | null): boolean {
+  return chief && !personOnly(lane) && !sessionUnattended(config, lane);
+}
+
 export function gateOf(config: GateConfig | null | undefined, run: Pick<Run, 'lane' | 'step'>): Gate {
   if (personOnly(run.lane)) return 'manual';
   if (config?.unattended === true) return 'auto';

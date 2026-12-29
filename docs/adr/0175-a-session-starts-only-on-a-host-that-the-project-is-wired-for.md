@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-13
+2026-12-29
 
 ## Related
 
@@ -20,6 +20,7 @@
   preferred host that is wired and has a usage block keeps the fallback to the next host with no wait.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the record predicate reads
   `agents.order` of `.celetis.yaml`, and the order that the selection reads is the effective order of that record.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session takes the same start check as the coordinator session.
 
 ## Context
 
@@ -58,7 +59,8 @@ fetch tool that returns a summary of the page.
    A pinned unwired host of the queue is refused at once with `the project is not wired for <host>; run /celetis:setup with <host>`.
 3. **The start check goes where ADR-0104 refuses a start.** `requireStart` of `engine/lib/run/activities.ts` (a step, a Resume,
    the next step of a run, and an assist session of the daemon), `interactiveHost` (`assist`, `intake`, `visual`, and the
-   coordinator session), and the clients of `visual` and `coordinator` before their request when the host is explicit. It reads the
+   coordinator session), and the clients of `visual` and `coordinator` before their
+   request when the host is explicit. The `chief` command takes the same check at the same places, with the prefix `chief` (ADR-0224). It reads the
    main checkout only, where each session starts. `setup`, `land`, `dispatch`, and `capscore` start no session and take no check;
    a gate on `setup` would block its own repair.
 4. **The selection.** `capableOrder` keeps the preferred host. It keeps each other host only when the host can run the

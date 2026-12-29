@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-11
+2026-12-29
 
 ## Related
 
@@ -11,6 +11,7 @@
   recovery. This record relates to it.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the field is `agents.steps`, and the
   order that the selection reads is the effective order of that record.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session gets the agent order as the other interactive sessions do.
 
 ## Context
 
@@ -48,8 +49,8 @@ because it records a fact of the machine that the tracked preference cannot know
 Pass the effective order to the selection, the recovery, and the wait, filtered by `capableOrder`
 to the agents that can run the step (ADR-0104) and that the project is wired for (ADR-0175). The
 filter keeps the preferred agent. Explicit choices and Resume keep their agent and ignore the
-preference. Intake, Assist, Make visual, and the coordinator session get the order with the
-same filter for an interactive session. The control operations keep the order. The board
+preference. Intake, Assist, Make visual, the coordinator session, and the chief session get the
+order with the same filter for an interactive session. The control operations keep the order. The board
 admission check (`next` of `readAgentState`) gets the order filtered by the record predicate
 only, not by the capability (ADR-0175). A preferred agent that this
 machine cannot start stops at its preflight and tries no other agent, as ADR-0067 requires for

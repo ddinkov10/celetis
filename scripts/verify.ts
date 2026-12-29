@@ -1933,6 +1933,7 @@ export function contractDigest(): string {
       worktreePathLine('<path>'),
       stepHeader(header),
       stepHeader({ ...header, unattended: true }),
+      stepHeader({ ...header, chief: true }),
       stepHeader({ ...header, recovery: true }),
       unattendedHeader(header),
     ],

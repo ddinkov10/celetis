@@ -1,5 +1,6 @@
 import { isAbsolute } from 'node:path';
 import { z } from 'zod';
+import { decisionEntry } from '../chief/decisions.ts';
 import { HostError } from '../command/errors.ts';
 import { type ExitCode, exitCodeOf, exits, passThrough } from '../contract/contract.ts';
 import { causes, failureError } from '../failure/failure.ts';
@@ -23,7 +24,7 @@ export const unprovedStopAct =
   'End those processes, then restart the daemon: celetis daemon stop, then celetis daemon start.';
 export const codexStopLine = 'The daemon cannot prove the end of a Codex session. Close its tab, then use Set aside.';
 export const requestUsage =
-  'usage: GET /status | POST /run {"number":<issue>,"selection":<selection>,"effort":<level>|null,"model":<model>|null} | POST /auto {"on":<boolean>,"selection":<selection>,"unattended"?:true} | POST /queue {"id":<uuid>,"choice":<choice>} | POST /resume {"number":<issue>,"selection":<selection>} | POST /assist {"number":<issue>,"selection":<selection>} | POST /stop {} | POST /retry {"number":<issue>,"waitId":<text>} | POST /aside {"number":<issue>} | POST /halt {"number":<issue>,"terminal":<id>} | POST /continue {"number":<issue>,"terminal":<id>|null} | POST /fresh {"number":<issue>,"terminal":<id>|null} | POST /queue/action {"action":<action>,"selection":<selection>} | POST /queue/reconcile {} | POST /land {"number":<issue>,"subject":<subject>,"selection":<selection>,"from":<path>} or {"branch":<branch>,"remove":<boolean>,"selection":<selection>,"from":<path>} or {"update":<branch>,"selection":<selection>,"from":<path>} | POST /held-land {"number":<issue>,"head":<commit>,"patch":<commit>} | POST /held-discard {"number":<issue>} | POST /trunk-move {"target":<commit>} | POST /coordinator/open {"selection":<selection>} | POST /coordinator/read {"number":<issue>} | POST /coordinator/send {"number":<issue>,"authority":"maintainer"|"coordinator","text":<text>,"token":<uuid>} | POST /coordinator/end-assist {"number":<issue>,"token":<uuid>}; <selection> is {"explicit"?:"claude"|"codex"|"opencode","environment"?:<text>}; <level> is low|medium|high|xhigh|max; <model> is haiku|sonnet|opus|fable; <choice> is {"kind":"default"} or {"kind":"explicit","host":"claude"|"codex"|"opencode"}; <action> is a queue action of celetis queue action';
+  'usage: GET /status | POST /run {"number":<issue>,"selection":<selection>,"effort":<level>|null,"model":<model>|null} | POST /auto {"on":<boolean>,"selection":<selection>,"unattended"?:true} | POST /queue {"id":<uuid>,"choice":<choice>} | POST /resume {"number":<issue>,"selection":<selection>} | POST /assist {"number":<issue>,"selection":<selection>} | POST /stop {} | POST /retry {"number":<issue>,"waitId":<text>} | POST /aside {"number":<issue>} | POST /halt {"number":<issue>,"terminal":<id>} | POST /continue {"number":<issue>,"terminal":<id>|null} | POST /fresh {"number":<issue>,"terminal":<id>|null} | POST /queue/action {"action":<action>,"selection":<selection>} | POST /queue/reconcile {} | POST /land {"number":<issue>,"subject":<subject>,"selection":<selection>,"from":<path>} or {"branch":<branch>,"remove":<boolean>,"selection":<selection>,"from":<path>} or {"update":<branch>,"selection":<selection>,"from":<path>} | POST /held-land {"number":<issue>,"head":<commit>,"patch":<commit>} | POST /held-discard {"number":<issue>} | POST /trunk-move {"target":<commit>} | POST /coordinator/open {"selection":<selection>} | POST /coordinator/read {"number":<issue>} | POST /coordinator/send {"number":<issue>,"authority":"maintainer"|"coordinator","text":<text>,"token":<uuid>} | POST /coordinator/end-assist {"number":<issue>,"token":<uuid>} | POST /coordinator/pass {"text":<text>,"token":<uuid>} | POST /coordinator/deliver {"number":<issue>,"token":<uuid>} | POST /chief/open {"selection":<selection>} | POST /chief/status {} | POST /chief/answer {"number":<issue>,"authority":"maintainer"|"chief","text":<text>,"token":<uuid>} | POST /chief/order {"authority":"maintainer"|"chief","text":<text>,"token":<uuid>} | POST /chief/told {"id":<entry>,"token":<uuid>} | POST /chief/unattended {"token":<uuid>} | POST /chief/coordinator {"selection":<selection>,"token":<uuid>}; <selection> is {"explicit"?:"claude"|"codex"|"opencode","environment"?:<text>}; <level> is low|medium|high|xhigh|max; <model> is haiku|sonnet|opus|fable; <choice> is {"kind":"default"} or {"kind":"explicit","host":"claude"|"codex"|"opencode"}; <action> is a queue action of celetis queue action';
 
 const text = bounded(textLimit);
 const filled = text.refine((value) => value.length > 0);
@@ -35,6 +36,8 @@ const latin1 = z.string().refine((value) => Buffer.from(value, 'latin1').toStrin
 
 const authorities: Record<'maintainer' | 'coordinator', true> = { maintainer: true, coordinator: true };
 const authority = members(authorities);
+const chiefAuthorities: Record<'maintainer' | 'chief', true> = { maintainer: true, chief: true };
+const chiefAuthority = members(chiefAuthorities);
 const selection = z.strictObject({ explicit: z.enum(hosts).optional(), environment: text.optional() });
 
 const routed = <K extends string, T extends object>(kind: K, body: z.ZodType<T>) =>
@@ -87,6 +90,21 @@ const bodies = {
     z.strictObject({ number: issueKey, authority, text: z.string(), token: uuidText }),
   ),
   'coordinator-end-assist': routed('coordinator-end-assist', z.strictObject({ number: issueKey, token: uuidText })),
+  'coordinator-pass': routed('coordinator-pass', z.strictObject({ text: z.string(), token: uuidText })),
+  'coordinator-deliver': routed('coordinator-deliver', z.strictObject({ number: issueKey, token: uuidText })),
+  'chief-open': routed('chief-open', z.strictObject({ selection })),
+  'chief-status': z.strictObject({}).transform(() => ({ kind: 'chief-status' as const })),
+  'chief-answer': routed(
+    'chief-answer',
+    z.strictObject({ number: issueKey, authority: chiefAuthority, text: z.string(), token: uuidText }),
+  ),
+  'chief-order': routed(
+    'chief-order',
+    z.strictObject({ authority: chiefAuthority, text: z.string(), token: uuidText }),
+  ),
+  'chief-told': routed('chief-told', z.strictObject({ id: count, token: uuidText })),
+  'chief-unattended': routed('chief-unattended', z.strictObject({ token: uuidText })),
+  'chief-coordinator': routed('chief-coordinator', z.strictObject({ selection, token: uuidText })),
 };
 
 const refusal = z.strictObject({ accepted: z.literal(false), line: text, code: exitCode });
@@ -95,6 +113,15 @@ const daemonAnswer = z.union([
   refusal,
 ]);
 const coordinatorAnswer = z.union([z.strictObject({ accepted: z.literal(true), opened: z.boolean() }), refusal]);
+const chiefStatusAnswer = z.union([
+  z.strictObject({
+    accepted: z.literal(true),
+    chief: z.boolean(),
+    coordinator: z.boolean(),
+    entries: z.array(decisionEntry),
+  }),
+  refusal,
+]);
 const screenAnswer = z.union([
   z.strictObject({ accepted: z.literal(true), text: z.string(), complete: z.boolean(), why: text.nullable() }),
   refusal,
@@ -206,6 +233,8 @@ const daemonStatus = z.strictObject({
   landings: z.array(landingRow),
   coordinator: z.boolean(),
   coordinatorRevision: revisionText.nullable().optional(),
+  chief: z.boolean().optional(),
+  chiefRevision: revisionText.nullable().optional(),
   unattended: z.boolean().optional(),
   slots: slotsView,
 });
@@ -217,10 +246,13 @@ const statusShape = daemonStatus.extend({
 
 export type Selection = z.output<typeof selection>;
 export type Authority = z.output<typeof authority>;
+export type ChiefAuthority = z.output<typeof chiefAuthority>;
 export type DaemonRequest = { kind: 'status' } | z.output<(typeof bodies)[keyof typeof bodies]>;
+export type SessionRequest = Extract<DaemonRequest, { kind: `${'coordinator' | 'chief'}-${string}` }>;
 export type LandingRecord = z.output<typeof landingRecord>;
 export type DaemonAnswer = z.output<typeof daemonAnswer>;
 export type CoordinatorAnswer = z.output<typeof coordinatorAnswer>;
+export type ChiefStatusAnswer = z.output<typeof chiefStatusAnswer>;
 export type ScreenAnswer = z.output<typeof screenAnswer>;
 export type QueueAnswer = z.output<typeof queueAnswer>;
 export type DaemonIdentity = z.output<typeof daemonIdentity>;
@@ -251,6 +283,15 @@ export const requestPaths: Readonly<Record<Exclude<DaemonRequest['kind'], 'statu
   'coordinator-read': '/coordinator/read',
   'coordinator-send': '/coordinator/send',
   'coordinator-end-assist': '/coordinator/end-assist',
+  'coordinator-pass': '/coordinator/pass',
+  'coordinator-deliver': '/coordinator/deliver',
+  'chief-open': '/chief/open',
+  'chief-status': '/chief/status',
+  'chief-answer': '/chief/answer',
+  'chief-order': '/chief/order',
+  'chief-told': '/chief/told',
+  'chief-unattended': '/chief/unattended',
+  'chief-coordinator': '/chief/coordinator',
 };
 const routes: Readonly<Record<string, 'GET' | 'POST'>> = Object.fromEntries([
   ['/status', 'GET'],
@@ -264,6 +305,7 @@ export const landingOf = (rows: readonly LandingRow[], number: IssueKey): Landin
   rows.find((row) => 'issue' in row && row.issue === number);
 
 export const isAuthority = (value: unknown): value is Authority => authority.safeParse(value).success;
+export const isChiefAuthority = (value: unknown): value is ChiefAuthority => chiefAuthority.safeParse(value).success;
 
 export function landingSubject(key: IssueKey, subject: string): boolean {
   return (
@@ -324,6 +366,10 @@ export function parseQueueAnswer(value: unknown): QueueAnswer {
 
 export function parseCoordinatorAnswer(value: unknown): CoordinatorAnswer {
   return checked(coordinatorAnswer, value, 'answer');
+}
+
+export function parseChiefStatusAnswer(value: unknown): ChiefStatusAnswer {
+  return checked(chiefStatusAnswer, value, 'answer');
 }
 
 export function parseScreenAnswer(value: unknown): ScreenAnswer {

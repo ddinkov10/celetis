@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-02
+2026-12-29
 
 ## Related
 
@@ -11,6 +11,7 @@
 - [ADR-0067](0067-local-agent-priority-and-usage-recovery.md): a usage observation comes from a native record, and a block belongs to the host. Both stay. This record narrows which OpenCode observation is a block.
 - [ADR-0088](0088-one-adapter-for-each-host-holds-the-host-differences.md) and [ADR-0104](0104-a-host-states-what-it-can-run.md): the adapter holds the host difference, so no consumer compares a host with `'opencode'`.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): Codex support was deferred when this change landed. The Codex and Claude Code start arguments kept their bytes, and no Codex host ran.
+- [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session is a tab of the daemon, and the daemon sends its first prompt.
 
 ## Context
 
@@ -25,9 +26,9 @@ The engine started an interactive OpenCode session (`assist`, `intake`, `visual`
 
 ## Decision
 
-1. **An interactive OpenCode session starts on the configured model.** `interactiveArguments` of the OpenCode adapter makes the session before the tab opens, as `stepArguments` does (ADR-0161, decisions 1 and 3). A short private server runs in the main checkout, the engine reads the configured model with `readOpenCodeModel`, and calls `session.create` with the announced ID, the model, and the main checkout as `location.directory`. The reply must be that session with that model and variant. The TUI attaches with `-s <id> --standalone --prompt <prompt>`. A failed model read or create refuses the start before the tab opens, with the exit and the lines of the step start. The create line says that the session can exist with no message. This holds for each interactive session: `assist`, `intake`, `visual`, the coordinator session, and the session of `run assist`. The adapter makes the session, so no consumer compares a host with `'opencode'`.
+1. **An interactive OpenCode session starts on the configured model.** `interactiveArguments` of the OpenCode adapter makes the session before the tab opens, as `stepArguments` does (ADR-0161, decisions 1 and 3). A short private server runs in the main checkout, the engine reads the configured model with `readOpenCodeModel`, and calls `session.create` with the announced ID, the model, and the main checkout as `location.directory`. The reply must be that session with that model and variant. The TUI attaches with `-s <id> --standalone --prompt <prompt>`. A failed model read or create refuses the start before the tab opens, with the exit and the lines of the step start. The create line says that the session can exist with no message. This holds for each interactive session: `assist`, `intake`, `visual`, the coordinator session, the chief session, and the session of `run assist`. The adapter makes the session, so no consumer compares a host with `'opencode'`.
 2. **The variant is the variant of the configuration.** The session gets the `variant` of the configuration entry that gave the model, when that entry names one. Otherwise `session.create` has no `variant` field, and OpenCode uses the default of the model. An interactive session gets no Celetis level, so a model with no variant of a Celetis level starts.
-3. **The prompt goes out by one Enter.** For a start from the CLI (`assist`, `intake`, `visual`, also in the tab that the board opens for each of them, because it runs the same command), the person presses Enter in the tab when the prompt waits in the input box. On some starts the TUI sends the prompt by itself. In a tab of the daemon (the coordinator session and the session of `run assist`), the daemon runs `submitPrompt` after the release of the start barrier: it presses Enter once, only while the session has no user message at or after the start, as ADR-0161 decision 4 does for a step. Its lines name the tab by the label `coordinator` or `#<n>`. A Resume, an adopted session, and a start from the CLI get no press.
+3. **The prompt goes out by one Enter.** For a start from the CLI (`assist`, `intake`, `visual`, also in the tab that the board opens for each of them, because it runs the same command), the person presses Enter in the tab when the prompt waits in the input box. On some starts the TUI sends the prompt by itself. In a tab of the daemon (the coordinator session and the session of `run assist`), the daemon runs `submitPrompt` after the release of the start barrier: it presses Enter once, only while the session has no user message at or after the start, as ADR-0161 decision 4 does for a step. Its lines name the tab by the label `coordinator` or `#<n>`. The chief session gets the same press, and its lines use the label `chief` (ADR-0224). A Resume, an adopted session, and a start from the CLI get no press.
 4. **A usage block needs the model of the session.** A usage attempt carries `model`, `<providerID>/<id>`, of the session that the engine made: for a step session, the model of `stepArguments`; for an interactive session, the model of the created session; for a Resume, `info.model` of the export of its session, read in `prepareUsage`. The OpenCode usage read records `blocked` for a `failed` turn of the quota set only when the last `assistant` message before its `idle` message ran on that model. A turn on another model, a turn with no such message, and an attempt with no model give `unknown`. A saved attempt with no `model` is read as no model, and no migration changes it.
 
 ## Constitution

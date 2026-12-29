@@ -22,6 +22,7 @@ import {
   parseStatus,
   requestPaths,
   type Selection,
+  type SessionRequest,
 } from './types.ts';
 
 export type Found =
@@ -92,15 +93,7 @@ export async function sendRequest(
   request: Exclude<
     DaemonRequest,
     {
-      kind:
-        | 'status'
-        | 'queue-action'
-        | 'queue-reconcile'
-        | 'land'
-        | 'coordinator-open'
-        | 'coordinator-read'
-        | 'coordinator-send'
-        | 'coordinator-end-assist';
+      kind: 'status' | 'queue-action' | 'queue-reconcile' | 'land' | SessionRequest['kind'];
     }
   >,
   signal?: AbortSignal,
@@ -158,7 +151,7 @@ export function requestSelection(explicit: string | undefined): Selection {
   };
 }
 
-type Prefix = 'run' | 'queue' | 'daemon' | 'land' | 'land: blocked' | 'coordinator';
+type Prefix = 'run' | 'queue' | 'daemon' | 'land' | 'land: blocked' | 'coordinator' | 'chief';
 
 export const unanswered = (prefix: Prefix, reason: string) =>
   `${prefix}: the daemon of this repository does not answer: ${reason}; read celetis daemon status`;
@@ -225,16 +218,7 @@ export async function askDaemon(
   request: Exclude<
     DaemonRequest,
     {
-      kind:
-        | 'status'
-        | 'stop'
-        | 'queue-action'
-        | 'queue-reconcile'
-        | 'land'
-        | 'coordinator-open'
-        | 'coordinator-read'
-        | 'coordinator-send'
-        | 'coordinator-end-assist';
+      kind: 'status' | 'stop' | 'queue-action' | 'queue-reconcile' | 'land' | SessionRequest['kind'];
     }
   >,
   prefix: Prefix,
@@ -248,27 +232,35 @@ export async function askDaemon(
   }
 }
 
-export async function askCoordinator<T>(
+// An open can wait for two start barriers, and a text for the sends before it on each tab that it uses.
+const sessionLimits: Partial<Record<SessionRequest['kind'], number>> = {
+  'chief-open': 240_000,
+  'chief-coordinator': 240_000,
+  'chief-order': 420_000,
+  'chief-answer': 420_000,
+  'coordinator-pass': 420_000,
+  'coordinator-deliver': 420_000,
+};
+
+export async function askDaemonSession<T>(
   common: string,
-  request: Extract<
-    DaemonRequest,
-    { kind: 'coordinator-open' | 'coordinator-read' | 'coordinator-send' | 'coordinator-end-assist' }
-  >,
+  request: SessionRequest,
   parse: (value: unknown) => T,
 ): Promise<Readonly<{ identity: DaemonIdentity; answer: T }>> {
-  const identity = await requireDaemon(common, 'coordinator');
   const { kind, ...fields } = request;
+  const prefix = kind.startsWith('chief') ? 'chief' : 'coordinator';
+  const identity = await requireDaemon(common, prefix);
   try {
     const response = await call(
       common,
       requestPaths[kind],
       { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(fields) },
-      AbortSignal.timeout(120_000),
+      AbortSignal.timeout(sessionLimits[kind] ?? 120_000),
     );
     return { identity, answer: parse(await json(response)) };
   } catch (error) {
     if (!(error instanceof HostError)) throw error;
-    throw unknownOutcome('coordinator', error.message);
+    throw unknownOutcome(prefix, error.message);
   }
 }
 

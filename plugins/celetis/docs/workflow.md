@@ -166,7 +166,16 @@ Code, the engine starts the session with
 `--disallowedTools AskUserQuestion`, so it has no question tool. On Codex and OpenCode, the engine closes no question tool.
 Their session gets the line and the step text, and it can still ask in plain text.
 The exception is `specify` on Codex: it gets no step text and no line. A session that a person starts by hand, a resume, and an
-assistance session get neither the line nor the limit.
+assistance session get neither the line nor the limit. The one exception is a resume of a session with a
+chief line, below.
+
+A step that starts while a [chief session](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-chief-session)
+lives has the header line `- chief: yes`. An unattended step and a step of `quick` never have it.
+The session asks each question in the text of its message and ends its turn, so the chief can read and
+answer it. On Claude Code, it has no question tool, and `specify` gets the step
+text. On Codex and OpenCode, the engine closes no question tool, and `specify` on Codex gets no line.
+On Claude Code, `celetis run resume` of such a session gives the line and the limit again. A resume line that the daemon
+prints gives the limit but no step text, so that session has no header line.
 
 The plugin root is the host-installed plugin folder that holds the loaded skills, not the version
 folder of the engine: `requireContract` of `engine/lib/contract/check.ts` returns the resolved
@@ -178,8 +187,10 @@ text (ADR-0032).
 says what it does "In a step session". A step session is a session that the daemon starts with the
 step text. The exit status of the host decides nothing: the resolver decides.
 
-The session of `specify` is the one session with no step text, so it is no step session. For
-`run /celetis:feature #402`:
+The session of `specify` can start without the step text, and then it is no step session. On
+OpenCode, it gets the step text. On Claude Code, it gets the step text only when the step is
+unattended or a chief session lives. On Codex, it gets none. An attended start on Claude Code with
+no chief session runs this command for `run /celetis:feature #402`:
 
 ```bash
 claude --permission-mode auto --model opus --effort medium -n '#402 specify' '/celetis:feature #402'
@@ -195,6 +206,10 @@ header line `- unattended: yes`, and no question tool. An unattended time has th
 is there to answer, so the session
 decides by the rule of the step text and records each decision on the issue. A Codex `specify`
 session still gets no step text there, so it can still ask. This is a limit of the unattended mode.
+
+With a live chief session, an attended `specify` step on Claude Code also gets the step text. It has
+the header line `- chief: yes` and no question tool. It asks for the approval of the design
+in the text of its message, and the chief can give it. The spec then says that the chief approved it.
 
 ### The step end
 
@@ -308,6 +323,10 @@ Coordinator panel of the board, and it asks you in the text of its message
 ([The coordinator session](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-coordinator-session)).
 On your request, the coordinator session starts an assist session for a held issue, brings you its
 question to allow the removal of the hold, and ends the assist session.
+With a chief session (`celetis --agent <host> chief`), you talk with the chief in its place. The
+coordinator passes each question to the chief. The chief answers each one for which no block holds.
+It brings you the others and tells you what it decided
+([The chief session](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-chief-session)).
 A step session hands a stop to the issue with the act `stopped`,
 `ready-for-human`, or `before-landing` of `celetis --agent <host> issue`. The act table of
 `docs/issue-tracker.md`, "Conventions", gives the effect of each act. After a hold, the resolver
@@ -317,7 +336,8 @@ resolver then gives the `human-step` stop: the absence of the label is no eviden
 step is done, so no step starts. Do the act that the comment names. The precondition comment
 preserves build completion even if a label write fails. A plain stop records no completion: after
 its clearance, an unfinished plan resumes the build without requiring the agent label. A `specify`
-session and a session that you start by hand have no step text (ADR-0011).
+session of Codex and a session that you start by hand have no step text. A `specify` session of Claude
+Code has none either, when its step is attended and no chief session lives (ADR-0011).
 
 In `implement` and `verify`, a session decides a small choice itself, unless an item of a closed list holds
 ([the rule](../references/procedures/stop/decide.md)). The comment `Decisions of the build of #<n>` on the issue holds each
@@ -363,7 +383,7 @@ In a product with an e2e runner, a bug that shows in the UI gets a red e2e test 
 step asks the device question itself. Its `## Root cause` report holds the test, and the fix task adds it to the product.
 "Answers before the build" records each answer and its source (your message in the plan session,
 or the message of the coordinator session that passes on your words with `authority: maintainer`,
-with its date). The build uses that answer and does not ask again. "During the build" holds only
+with its date). An answer of the chief with `authority: chief` is a source too. The build uses that answer and does not ask again. "During the build" holds only
 acts outside the session, never a consent. Do each act of "During the build" while the build runs,
 and report the acts in one `## Human steps done` comment. Assistance can record verified work and
 sourced human answers with that same heading; the heading denotes completed steps, not human

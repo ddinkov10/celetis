@@ -111,10 +111,12 @@ task.
 
 ### The step text of a run
 
-A step session that the daemon starts adds two more texts. The session of `specify` is the one
-session with no step text ([the workflow document](../../plugins/celetis/docs/workflow.md), "The
-session of `specify`"). The daemon puts a facts header before the step text: the issue, the step,
-the host, the main checkout, the plugin root, and the landing mechanism. Claude gets the text
+A step session that the daemon starts adds two more texts. The session of `specify` can start
+without the step text ([the workflow document](../../plugins/celetis/docs/workflow.md), "The
+session of `specify`"). On OpenCode, it gets the step text. On Claude Code, it gets the step text
+only when the step is unattended or a chief session lives. On Codex, it gets none. The daemon puts a facts header before the step text: the issue, the step,
+the host, the main checkout, the plugin root, and the landing mechanism. The header also has a line for an
+unattended step, for a step that a chief reads, and for a recovery. Claude gets the text
 through `--append-system-prompt`, and Codex through `developer_instructions`.
 `plugins/celetis/step-prompt.md` holds only what differs in a step session. It overrides no skill
 ([ADR-0047](../adr/0047-skills-load-shared-procedures-on-demand.md), "Decision", "A runner step gets
@@ -169,7 +171,8 @@ make this work.
    "Decision").
 
 The entry also has a host file for OpenCode, `entry/opencode.md`. On OpenCode, the workflow runs each step, the landing, the
-interactive sessions (assist, intake, visual, and the coordinator), the subagent dispatch, and setup (see
+interactive sessions, the subagent dispatch, and setup. The interactive sessions are assist, intake, visual, the
+coordinator, and the chief (see
 [the workflow document](../../plugins/celetis/docs/workflow.md)).
 
 ### Custom text and product facts

@@ -270,6 +270,8 @@ async function status(common: string): Promise<ExitCode> {
   if (typeof read.coordinatorRevision === 'string')
     console.log(`daemon: coordinator at ${shortRevision(read.coordinatorRevision)}`);
   else if (read.coordinator) console.log('daemon: coordinator');
+  if (typeof read.chiefRevision === 'string') console.log(`daemon: chief at ${shortRevision(read.chiefRevision)}`);
+  else if (read.chief) console.log('daemon: chief');
   for (const row of read.landings)
     console.log(`daemon: landing ${shownTarget(row)} ${row.state} since ${clock(row.changedMs)}`);
   return exits.done;

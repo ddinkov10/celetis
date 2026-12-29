@@ -30,7 +30,13 @@ const savedId = (record: { host: Host; session_id: string | null }) =>
   record.session_id === null || isSessionId(record.host, record.session_id);
 
 export const sessionRecord = z
-  .strictObject({ schema: z.literal(3), issue: issueKey, ...sessionFields, effort: z.enum(levels) })
+  .strictObject({
+    schema: z.literal(3),
+    issue: issueKey,
+    ...sessionFields,
+    effort: z.enum(levels),
+    chief: z.literal(true).optional(),
+  })
   .refine(savedId);
 export const sessionRecord1 = z
   .strictObject({ schema: z.literal(1), issue: z.int(), ...sessionFields })
@@ -54,6 +60,7 @@ type StepFacts = {
   pluginRoot: string;
   landing: Config['landing'];
   unattended?: boolean;
+  chief?: boolean;
   recovery?: boolean;
 };
 const holds =

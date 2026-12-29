@@ -183,7 +183,7 @@ entered a linked worktree with `EnterWorktree` and started one subagent:
 `stepArguments` of `engine/lib/host/claude/adapter.ts` starts a step as
 `claude --permission-mode auto --model <model> --effort <level> -n '#<n> <step>' --append-system-prompt <step text> '/celetis:<command> #<n>'`.
 The step text is the facts header (`stepHeader`) and `step-prompt.md` at the plugin root of the
-header. `specify` gets no step text. For each step, the daemon puts `--session-id <uuid>` first.
+header. A `specify` session gets the step text only when the step is unattended or a chief session lives. For each step, the daemon puts `--session-id <uuid>` first.
 That ID is the identity of the step. The session runs in a tab of its own, and the daemon ends
 the step with `hc send <terminal> /exit` from its own terminal, with no `HC_TERMINAL_ID` in the
 environment of that call (ADR-0058, ADR-0062). `<model>` and `<level>` are the start pair of the

@@ -57,6 +57,45 @@ describe('the body of /auto', () => {
   });
 });
 
+describe('the authorities of the sessions of the daemon', () => {
+  const token = '00000000-0000-4000-8000-000000000001';
+  const sent = { number: '7', text: 'yes', token };
+
+  test('coordinator-send refuses the authority chief', () => {
+    expect(parseRequest('POST', '/coordinator/send', { ...sent, authority: 'chief' })).toMatchObject({ status: 400 });
+  });
+
+  test('chief-answer and chief-order refuse the authority coordinator', () => {
+    for (const authority of ['maintainer', 'chief'] as const) {
+      expect(parseRequest('POST', '/chief/answer', { ...sent, authority })).toMatchObject({
+        kind: 'chief-answer',
+        ...sent,
+        authority,
+      });
+      expect(parseRequest('POST', '/chief/order', { text: 'yes', token, authority })).toMatchObject({
+        kind: 'chief-order',
+      });
+    }
+    expect(parseRequest('POST', '/chief/answer', { ...sent, authority: 'coordinator' })).toMatchObject({ status: 400 });
+    expect(parseRequest('POST', '/chief/order', { text: 'yes', token, authority: 'coordinator' })).toMatchObject({
+      status: 400,
+    });
+  });
+
+  test.each([
+    ['/chief/open', { selection: {} }],
+    ['/chief/status', {}],
+    ['/chief/told', { id: 1, token }],
+    ['/chief/unattended', { token }],
+    ['/chief/coordinator', { selection: {}, token }],
+    ['/coordinator/pass', { text: 'a', token }],
+    ['/coordinator/deliver', { number: '7', token }],
+  ])('%s takes its fields and no other', (path, body) => {
+    expect(parseRequest('POST', path, body)).toMatchObject(body);
+    expect(parseRequest('POST', path, { ...body, other: 1 })).toMatchObject({ status: 400 });
+  });
+});
+
 const status = (landings: unknown[]) => ({
   schema: 1,
   daemon: { schema: 1, pid: 1, start: 's', revision: 'a'.repeat(40), main: from, common: from, socket: from },
@@ -71,6 +110,13 @@ const status = (landings: unknown[]) => ({
 test('a status can say that the unattended time is on', () => {
   expect(parseStatus({ ...status([]), unattended: true }).unattended).toBe(true);
   expect(parseStatus(status([])).unattended).toBeUndefined();
+});
+
+test('a status can hold the chief session', () => {
+  const chief = { chief: true, chiefRevision: 'a'.repeat(40) };
+  expect(parseStatus({ ...status([]), ...chief })).toMatchObject(chief);
+  expect(parseStatus({ ...status([]), chief: false, chiefRevision: null }).chiefRevision).toBeNull();
+  expect(parseStatus(status([])).chief).toBeUndefined();
 });
 
 describe('the landing rows of the status', () => {
