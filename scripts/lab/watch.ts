@@ -82,7 +82,11 @@ async function watchPosix(record: LabRecord): Promise<void> {
 async function watchSeeds(record: LabRecord): Promise<void> {
   const env = labEnvironment(process.env, record);
   const exec: Exec = (file, args, options) =>
-    run(file === 'hc' ? (Bun.which('hc', { PATH: env.PATH }) ?? file) : file, args, { ...options, env });
+    run(file === 'hc' ? (Bun.which('hc', { PATH: env.PATH }) ?? file) : file, args, {
+      ...options,
+      env,
+      windowsHide: true,
+    });
   for (const seed of await readSeeds(root)) {
     if (endedSeeds.has(seed) || (await terminalState(seed, exec)) !== 'ended') continue;
     endedSeeds.add(seed);
