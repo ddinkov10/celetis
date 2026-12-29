@@ -1578,6 +1578,10 @@
     --tw-tracking: -0.012em;
     letter-spacing: -0.012em;
   }
+  .tracking-\[inherit\] {
+    --tw-tracking: inherit;
+    letter-spacing: inherit;
+  }
   .text-balance {
     text-wrap: balance;
   }
@@ -2095,6 +2099,9 @@
     }
     .hover\:underline:hover {
       text-decoration-line: underline;
+    }
+    .hover\:decoration-border-strong:hover {
+      text-decoration-color: var(--line-strong);
     }
     .hover\:underline-offset-\[3px\]:hover {
       text-underline-offset: 3px;
@@ -3204,15 +3211,6 @@
     .phone\:\[\&_a\]\:items-center a {
       align-items: center;
     }
-  }
-  .\[\&_a\:hover\]\:underline a:hover {
-    text-decoration-line: underline;
-  }
-  .\[\&_a\:hover\]\:decoration-border-strong a:hover {
-    text-decoration-color: var(--line-strong);
-  }
-  .\[\&_a\:hover\]\:underline-offset-3 a:hover {
-    text-underline-offset: 3px;
   }
   .\[\&_blockquote\]\:border-l-2 blockquote {
     border-left-style: var(--tw-border-style);

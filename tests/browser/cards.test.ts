@@ -38,6 +38,42 @@ const unknownFailure = {
   actions: ['resume', 'fresh'],
 } as unknown as NonNullable<Card['failure']>;
 
+test('a press on the title of a card opens its details', async ({ page, board }) => {
+  await emptyScene(page, board, (next) => {
+    next.columns.needs.push(card(A, { url: 'http://127.0.0.1/issue' }));
+    next.columns.idle.push(card(B, { url: null }), card(EPIC, { title: '' }));
+  });
+  const popups: Page[] = [];
+  page.context().on('page', (popup) => popups.push(popup));
+  await page.goto(board);
+  await go(page, 'Board');
+  const dialog = (key: IssueKey) => page.getByRole('dialog', { name: `title of ${key}` });
+  for (const tab of ['#tab-agents', '#tab-pipeline']) {
+    await page.locator(tab).click();
+    for (const key of [A, B]) {
+      const title = page
+        .locator(`#tp-board [data-key="k-${key}"]`)
+        .getByRole('button', { name: `title of ${key}`, exact: true });
+      await expect(title).toHaveText(`title of ${key}`);
+      await title.click();
+      await expect(dialog(key)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog(key)).toBeHidden();
+      await title.focus();
+      await page.keyboard.press('Enter');
+      await expect(dialog(key)).toBeVisible();
+      await page.keyboard.press('Escape');
+      await expect(dialog(key)).toBeHidden();
+    }
+  }
+  await page
+    .locator(`#tp-board [data-key="k-${EPIC}"]`)
+    .getByRole('button', { name: `Issue #${EPIC}` })
+    .click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  expect(popups).toHaveLength(0);
+});
+
 test('a card whose press is open has no actions', async ({ page, board }) => {
   await emptyScene(page, board, (next) =>
     next.columns.needs.push(
@@ -69,7 +105,7 @@ test('a card whose press is open has no actions', async ({ page, board }) => {
       .click();
   }
   await expect(node).toHaveAttribute('data-state', 'starts');
-  await expect(node.getByRole('button')).toHaveCount(1);
+  await expect(node.getByRole('button')).toHaveCount(2);
   await expect(node.getByRole('button', { name: 'More actions (m)' })).toHaveCount(1);
   await expect(node.getByRole('button', { name: /session of #/ })).toHaveCount(0);
 });
@@ -451,8 +487,8 @@ test('a running card shows the title, the facts line, and two buttons', async ({
   );
   const node = cardOf(A);
   await expect(node).toHaveText(new RegExp(`title of ${A}.*Works.*implement.*#${A}.*\\d+[smhd]`));
-  await expect(node.getByRole('button')).toHaveCount(2);
-  await expect(node.getByRole('button').first()).toHaveText('Go');
+  await expect(node.getByRole('button')).toHaveCount(3);
+  await expect(node.getByRole('button').nth(1)).toHaveText('Go');
   await expect(node.getByRole('button').last()).toHaveAccessibleName('More actions (m)');
   await expect(node.locator('img, [data-track]')).toHaveCount(0);
   await expect(node).not.toContainText('+12');
@@ -461,8 +497,8 @@ test('a running card shows the title, the facts line, and two buttons', async ({
 test('an idle card keeps the choice of the agent and the level in its menu', async ({ page, board }) => {
   const cardOf = await onBoard(page, board, (next) => next.columns.idle.push(card(A, { gate: 'auto', effort })));
   const node = cardOf(A);
-  await expect(node.getByRole('button')).toHaveCount(2);
-  await expect(node.getByRole('button').first()).toHaveText('Run');
+  await expect(node.getByRole('button')).toHaveCount(3);
+  await expect(node.getByRole('button').nth(1)).toHaveText('Run');
   await expect(node).not.toContainText(/auto|sonnet|high/);
   await node.getByRole('button', { name: 'More actions (m)' }).click();
   await expect(page.getByRole('menuitem', { name: /^Run with / }).first()).toBeVisible();
@@ -559,6 +595,17 @@ test('long texts stay inside the card and no line starts with a separator', asyn
   });
   await expect(cardOf(B)).toContainText(reason);
   expect(await page.evaluate('document.documentElement.scrollWidth <= innerWidth')).toBe(true);
+  expect((await cardOf(A).getByRole('heading').boundingBox())?.height).toBeLessThanOrEqual(40);
+  expect((await cardOf(B).getByRole('heading').boundingBox())?.height).toBeLessThanOrEqual(20);
+  const spacing = (node: Locator) =>
+    node.evaluate((element) => {
+      const view = element.ownerDocument.defaultView as unknown as {
+        getComputedStyle(node: unknown): { letterSpacing: string };
+      };
+      return view.getComputedStyle(element).letterSpacing;
+    });
+  const heading = cardOf(B).getByRole('heading');
+  expect(await spacing(heading.getByRole('button'))).toBe(await spacing(heading));
   const state = cardOf(B).locator(`[title="${reason}"]`);
   expect(await state.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
   for (const key of [A, B]) {
@@ -597,7 +644,7 @@ test('a failed card shows one sentence and one act', async ({ page, board }, tes
     if (view === 'Pipeline') await page.getByRole('tab', { name: 'Pipeline' }).click();
     await expect(node.getByText('The session stopped before the step was done.', { exact: true })).toBeVisible();
     await expect(node).not.toContainText('exit status');
-    await expect(node.getByRole('button')).toHaveCount(2);
+    await expect(node.getByRole('button')).toHaveCount(3);
     const resume = node.getByRole('button', { name: /^Resume the implement session of #/ });
     const more = node.getByRole('button', { name: 'More actions (m)' });
     await expect(resume.getByText('Resume', { exact: true })).toBeVisible();
@@ -686,7 +733,7 @@ test('a waiting retry shows Go', async ({ page, board }) => {
   const goButton = node.getByRole('button', { name: /^Go to the pane of/ });
   await expect(goButton.getByText('Go', { exact: true })).toBeVisible();
   await expect(goButton).toHaveClass(/\bbg-secondary\b/);
-  await expect(node.getByRole('button')).toHaveCount(2);
+  await expect(node.getByRole('button')).toHaveCount(3);
   await expect(node.getByRole('status')).toContainText('Automatic retry 1 of 2 at');
 });
 
@@ -720,7 +767,7 @@ test('a failed card with no failure act has Run again as its one act', async ({ 
   await expect(run).toHaveCount(1);
   await expect(run.getByText('Run again', { exact: true })).toBeVisible();
   await expect(run).toHaveClass(/\bbg-secondary\b/);
-  await expect(node.getByRole('button')).toHaveCount(2);
+  await expect(node.getByRole('button')).toHaveCount(3);
   await expect(node.getByRole('button', { name: 'Run with another agent' })).toHaveCount(0);
 });
 

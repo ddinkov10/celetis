@@ -52673,6 +52673,26 @@ function IssueList(props) {
     })
   });
 }
+function TitleButton({
+  children,
+  onOpen,
+  className,
+  textClassName,
+  historyKey,
+  control
+}) {
+  return /* @__PURE__ */ jsx_runtime22.jsx("button", {
+    type: "button",
+    className: cn(TAP, 'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]', "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none", className),
+    "data-history-key": historyKey,
+    "data-control": control,
+    onClick: onOpen,
+    children: /* @__PURE__ */ jsx_runtime22.jsx("span", {
+      className: cn("block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid", textClassName),
+      children
+    })
+  });
+}
 function IssueRow({
   size,
   lead,
@@ -52727,16 +52747,12 @@ function IssueRow({
                     className: cn("absolute -left-[11px] flex h-[1lh] items-center", SIZE2[size].title),
                     children: mark
                   }),
-                  onOpen ? /* @__PURE__ */ jsx_runtime22.jsx("button", {
-                    type: "button",
-                    className: cn(name, TAP, 'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]', "group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none"),
-                    "data-history-key": itemKey === undefined ? number : undefined,
-                    "data-control": control,
-                    onClick: onOpen,
-                    children: /* @__PURE__ */ jsx_runtime22.jsx("span", {
-                      className: "block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid",
-                      children: title
-                    })
+                  onOpen ? /* @__PURE__ */ jsx_runtime22.jsx(TitleButton, {
+                    className: name,
+                    historyKey: itemKey === undefined ? number : undefined,
+                    control,
+                    onOpen,
+                    children: title
                   }) : /* @__PURE__ */ jsx_runtime22.jsx("span", {
                     className: name,
                     children: title
@@ -56242,12 +56258,13 @@ var Card2 = import_react34.memo(function Card2({
               className: "absolute top-[7px] -left-[11px]"
             }),
             /* @__PURE__ */ jsx_runtime36.jsx(Heading, {
-              className: "m-0 line-clamp-2 min-w-0 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere] [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3",
+              className: "m-0 min-w-0 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere]",
               id: `t-${cardKey}`,
               title: text,
-              children: /* @__PURE__ */ jsx_runtime36.jsx(Link, {
-                className: "",
-                url: card.url,
+              children: /* @__PURE__ */ jsx_runtime36.jsx(TitleButton, {
+                className: "align-top tracking-[inherit] hover:decoration-border-strong",
+                textClassName: "line-clamp-2",
+                onOpen: () => openDetails(cardKey),
                 children: text
               })
             })

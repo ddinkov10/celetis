@@ -120,6 +120,46 @@ export function IssueList(props: ListProps) {
   );
 }
 
+export function TitleButton({
+  children,
+  onOpen,
+  className,
+  textClassName,
+  historyKey,
+  control,
+}: {
+  children: ReactNode;
+  onOpen: () => void;
+  className?: string;
+  textClassName?: string;
+  historyKey?: IssueKey;
+  control?: string;
+}) {
+  return (
+    <button
+      type="button"
+      className={cn(
+        TAP,
+        'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
+        'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
+        className,
+      )}
+      data-history-key={historyKey}
+      data-control={control}
+      onClick={onOpen}
+    >
+      <span
+        className={cn(
+          'block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid',
+          textClassName,
+        )}
+      >
+        {children}
+      </span>
+    </button>
+  );
+}
+
 export function IssueRow({
   size,
   lead,
@@ -185,22 +225,14 @@ export function IssueRow({
               <span className={cn('absolute -left-[11px] flex h-[1lh] items-center', SIZE[size].title)}>{mark}</span>
             )}
             {onOpen ? (
-              <button
-                type="button"
-                className={cn(
-                  name,
-                  TAP,
-                  'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
-                  'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
-                )}
-                data-history-key={itemKey === undefined ? number : undefined}
-                data-control={control}
-                onClick={onOpen}
+              <TitleButton
+                className={name}
+                historyKey={itemKey === undefined ? number : undefined}
+                control={control}
+                onOpen={onOpen}
               >
-                <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
-                  {title}
-                </span>
-              </button>
+                {title}
+              </TitleButton>
             ) : (
               <span className={name}>{title}</span>
             )}

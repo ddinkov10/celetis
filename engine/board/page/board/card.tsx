@@ -16,8 +16,9 @@ import { type Launch, SLOW_START, SLOW_START_TEXT } from './cards.ts';
 import { HeldPanel } from './held.tsx';
 import { columnId, columnStop, reachable } from './keys.ts';
 import { MetaLine, StateText } from './meta.tsx';
-import { ActionButton, IconButton, Link, PrChips, StateAge, UnreadDot, WARNING } from './parts.tsx';
-import { pressId, type ScreenState, screen, useScreen } from './state.ts';
+import { ActionButton, IconButton, PrChips, StateAge, UnreadDot, WARNING } from './parts.tsx';
+import { TitleButton } from './row.tsx';
+import { openDetails, pressId, type ScreenState, screen, useScreen } from './state.ts';
 
 export type Env = Readonly<{
   registry: Registry;
@@ -236,13 +237,17 @@ export const Card = memo(function Card({
         <div className="relative">
           {isUnread && <UnreadDot className="absolute top-[7px] -left-[11px]" />}
           <Heading
-            className="m-0 line-clamp-2 min-w-0 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere] [&_a:hover]:underline [&_a:hover]:decoration-border-strong [&_a:hover]:underline-offset-3"
+            className="m-0 min-w-0 font-sans text-base leading-5 font-semibold tracking-[-0.012em] text-pretty text-foreground [overflow-wrap:anywhere]"
             id={`t-${cardKey}`}
             title={text}
           >
-            <Link className="" url={card.url}>
+            <TitleButton
+              className="align-top tracking-[inherit] hover:decoration-border-strong"
+              textClassName="line-clamp-2"
+              onOpen={() => openDetails(cardKey)}
+            >
               {text}
-            </Link>
+            </TitleButton>
           </Heading>
         </div>
         {card.failure && (
