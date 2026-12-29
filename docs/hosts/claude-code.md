@@ -138,6 +138,46 @@ hook. The same file has a `PreToolUse` group with the matcher `Skill` for that c
   says that Claude Code then runs it in PowerShell, where it can fail, and that
   `"onFailure": "continue"` lets the call go ahead. This was not run.
 
+## The message router
+
+The hooks file has two more command hooks: one on `PostToolBatch` and one on `UserPromptSubmit`, with
+no matcher (https://code.claude.com/docs/en/hooks). Both run the same check. When mail waits for the
+session, `message-router check` of `engine/message-router.ts` gives it as the `additionalContext` of
+the event. So a note comes after a batch of tool calls and before the next model request, or with the
+next prompt of the person.
+
+- **The claim folder.** The check works only in a linked worktree. The files of a session are in
+  `celetis-message-router/<session id>/` in the Git folder of that worktree. The first check of a
+  session makes this folder and starts the engine one time. The folder is the claim: no later check
+  starts the engine again for the same purpose, also when the first start failed.
+- **No mail, no engine.** After that, the shell command runs one `git rev-parse` and looks for `mail.json`. It starts the engine
+  only when the file exists. The engine removes the file after it wrote the note. So a crash can
+  repeat a note, but it loses none.
+- **The registration.** That first start writes `session.json` one time, when the worktree has a lane
+  branch. The file holds the lane, the path of the transcript, and the start mark. The start mark is a
+  merge base. Its inputs are `HEAD` and the tip of `origin/<lane base>` at the first transcript row
+  with a time. The hook input can name a transcript that is not there. Then the engine looks
+  for its file name in the other project folders. The tip comes from the reflog. With
+  no such entry or time, the current tip counts. The engine writes no `session.json` with no lane base,
+  during a move of the lane to another base, or with no merge base.
+- **A mail that the engine cannot read** becomes `mail.refused.json`. No later check reads it.
+- **A subagent takes no mail.** Its hook input has `agent_id`, and the check stops there. The mail stays
+  for the main session. The shell looks for the text `"agent_id":` in the whole input. So a tool call of
+  the main session with an input field of that name also delays the mail to the next check.
+- **A failure is quiet.** The command drops the error text and exits 0. Each hook also has
+  `"onFailure": "continue"` and a `timeout` of 10 seconds. The engine waits at most 2 seconds for the
+  lock of the session folder.
+
+Observed on Claude Code 2.1.358 on 2026-12-28 (#563), in one `claude -p` session on macOS that
+entered a linked worktree with `EnterWorktree` and started one subagent:
+
+- The `additionalContext` of both events reached the model.
+- `CLAUDE_CODE_SESSION_ID` was equal to `session_id` in each hook run, also in the subagent.
+- From the batch of `EnterWorktree` on, `cwd` was the worktree, and `transcript_path` was in the project
+  folder of that worktree. The transcript file was then only there.
+- Only the batch of the subagent had `agent_id`. Its `session_id` and `transcript_path` were those of
+  the main session. The rows of the subagent were not in that transcript.
+
 ## The daemon
 
 `stepArguments` of `engine/lib/host/claude/adapter.ts` starts a step as

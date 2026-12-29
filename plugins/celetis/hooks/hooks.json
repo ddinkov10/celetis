@@ -60,6 +60,30 @@
           }
         ]
       }
+    ],
+    "PostToolBatch": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$(git rev-parse --absolute-git-dir 2>/dev/null); [ -f \"$d/commondir\" ] || exit 0; [ -n \"$CLAUDE_CODE_SESSION_ID\" ] || exit 0; r=$d/celetis-message-router; s=$r/$CLAUDE_CODE_SESSION_ID; [ ! -d \"$s\" ] || [ -e \"$s/mail.json\" ] || exit 0; i=$(cat); case $i in *'\"agent_id\":'*) exit 0 ;; esac; umask 077; [ -d \"$s\" ] || { mkdir -p \"$r\" && mkdir \"$s\"; } 2>/dev/null || exit 0; printf '%s' \"$i\" | celetis --agent claude message-router check 2>/dev/null || exit 0",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=$(git rev-parse --absolute-git-dir 2>/dev/null); [ -f \"$d/commondir\" ] || exit 0; [ -n \"$CLAUDE_CODE_SESSION_ID\" ] || exit 0; r=$d/celetis-message-router; s=$r/$CLAUDE_CODE_SESSION_ID; [ ! -d \"$s\" ] || [ -e \"$s/mail.json\" ] || exit 0; i=$(cat); case $i in *'\"agent_id\":'*) exit 0 ;; esac; umask 077; [ -d \"$s\" ] || { mkdir -p \"$r\" && mkdir \"$s\"; } 2>/dev/null || exit 0; printf '%s' \"$i\" | celetis --agent claude message-router check 2>/dev/null || exit 0",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
     ]
   }
 }

@@ -1051,6 +1051,78 @@ cards](board/README.md#the-cards)). Its one place on the board is the header con
 **Limit.** The daemon records no usage observation of the coordinator session, and a usage limit of
 its host stops it as it stops an `assist` session.
 
+## The message router
+
+The message router tells a running session of a lane about each landed change that touches its work.
+The daemon writes the mail (`engine/lib/message-router/message-router.ts`). A check in the session
+delivers it. The section "The message router" of the
+[Claude Code](../docs/hosts/claude-code.md#the-message-router) document and of the
+[OpenCode](../docs/hosts/opencode.md#the-message-router) document gives the check and the registration
+of that host.
+
+**The session folder.** Each registered session has the private folder
+`celetis-message-router/<session id>/` in the Git folder of its lane worktree:
+
+| File | Writer | Content |
+| --- | --- | --- |
+| `session.json` | The first check | The host, the session, the lane, the start mark, and the path of the session record |
+| `mail.json` | The daemon; a delivery removes it | The entries that wait for the session |
+| `told.json` | The daemon | The commits that got an entry (`told`), and the closed commits (`closed`) |
+| `mail.refused.json` | The check | A mail that the engine could not read |
+| `record.jsonl` | The OpenCode plugin | The tool calls and the tool results of an OpenCode session, with mode 0600. It is the session record of that host |
+| `write.lock` | The daemon and the check | The lock of the mail and of `told.json` |
+
+**The pass.** The daemon starts the first pass at its start, and each next pass 2 seconds after the end
+of the last one. A stop of the daemon aborts a pass. Each pass looks at each folder with a
+`session.json`. A session is due when one of these values is new since its last compare:
+
+- the tip of `origin/<lane base>`
+- the head of the lane
+- the file or the size of the session record
+
+Each compare reads the lane base again. A new daemon has no last compare, so each session is due in its first pass.
+The router fetches nothing: it sees a change when `origin/<lane base>` moves in this repository. It skips a
+session with no session record, no lane branch, or no lane base, and closes no change for it.
+
+**The compare.** The router reads each commit from the start mark to the tip of the lane base, with no
+merge commit. So on an epic base, each landing counts alone. It leaves out each commit of `told.json`,
+and each generated file (`linguist-generated`). It also leaves out each landing of the issue of the lane
+itself. It writes nothing for such a landing, because the landing can remove the session folder at the
+same time. It compares the rest with the tool calls and the tool results of the session record
+(`engine/lib/message-router/compare.ts`). An entry has one of two levels:
+
+- **Full.** The change replaced a line that a tool result showed, and the record names its file. The
+  line has 30 or more characters. The compare ignores quotes, backslashes, backticks, and the width of
+  white space. The entry gives the place, the old lines, and the new lines.
+- **One line.** The change touched a file that a tool input names, or it is of an issue that the
+  session viewed. The entry gives the names only.
+
+The files `AGENTS.md` and `CLAUDE.md` in the root count as read and used by each session.
+
+**The closed changes.** A closed change gives no later entry. The router closes a change with no link that
+the lane already has. While the last row of the record is half written, it closes no such change. A change
+that the lane does not have stays open, and the router compares it with each later row. So a later read of
+the old text still gives an entry.
+
+**The log lines.** Each line starts with `daemon: message router:` and holds no text of a session:
+
+| Line after the start | When |
+| --- | --- |
+| `<session> <lane>: #<issue> <commit> full` (or `line`) | One time for each entry that goes into the mail. A commit with no issue has no `#<issue>` |
+| `<session> <lane>: no tool call in the <n> rows of the session record` | One time, when a change is open and 10 or more rows hold no tool call that the router can read |
+| `<commit>: cannot read the whole change` | One time for a commit whose change Git could not return |
+| `<session>: <error>` | A failed compare of one session, one time until a compare of that session passes |
+| `<error>` | A pass that failed whole |
+
+**Limits.**
+
+- The folder of an ended session stays until its worktree goes. Until then, the router still writes
+  mail into it.
+- The text of a merge commit gives no note.
+- A line that a tool cut does not match.
+- A change whose patch Git cannot return gives at most a one-line entry, and the log names its commit.
+  The router does not close such a change as a change with no link, so a new daemon reads it again.
+
 ## A stop of a run
 
 A `run` or `queue` form has nothing to stop ([Start the

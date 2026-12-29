@@ -269,6 +269,39 @@ The commands `assist`, `intake`, and `visual`, the coordinator session, and the 
   `coordinator: OpenCode gives no chat record; read the tab Coordinator` in place of the chat. The
   daemon ends the session with `/exit` (`exitKeys` of the adapter), as it ends a step ("The end").
 
+## The message router
+
+The `execute.after` hook of the plugin file is the check of
+[the message router](../../engine/README.md#the-message-router) on OpenCode. It runs for each tool
+call of a main session. A child session (its session info has a `parentID`) gets no folder, no row,
+and no note.
+
+- **The lane.** A session stays in the main checkout and names its lane in its calls. The working
+  directory of the session and a call input give it. The first name counts while the session folder of that lane
+  exists. A landing removes it, and the next name then counts. The name is a path under
+  `.claude/worktrees/<folder>` of the working directory of the session, or of one of its parents. The `.git` file of
+  that path points to a linked Git folder. For the lane name, the plugin skips the input fields
+  `content`, `oldString`, `newString`, and `prompt`. The record keeps the whole input.
+- **The record.** The plugin writes one row `{at, tool, input, result?}` for each call to
+  `record.jsonl` in the session folder, with mode 0600. A failed call has no `result`. Before the
+  lane, the rows stay in memory, at most 64 MiB with the newest rows. The plugin claims the session
+  folder with mode 0700.
+- **The registration.** The plugin runs `celetis --agent opencode message-router check` one time at registration. It gives
+  `{sessionID, directory, startedAt}` on stdin. `directory` is the lane worktree. `startedAt` is the time in ms when the plugin first saw the session.
+  A folder with no `session.json` is a failed registration. The plugin then writes no more rows of
+  that lane and starts no engine for it.
+- **The note.** When `mail.json` waits after a completed call, the plugin runs the same command. The
+  command prints `{"note": "<text>"}`, and the plugin adds the note as a last text item of the result
+  of that call. The record holds the result without the note.
+- **After a question.** OpenCode has no hook for a prompt here, so a note comes after the first action
+  that follows the answer of the person.
+- **A failure is quiet.** An error of the check never changes the call.
+- **A product project** gets the new plugin file at its next `/celetis:setup`.
+
+No live OpenCode session was checked. The test
+`tests/integration/message-router-opencode.test.ts` uses a fake plugin context. The shape of the
+result comes from the source of opencode 2.5.1.
+
 ## The capability
 
 The `capability` of the adapter is `{ steps: 'all', interactive: true, dispatch: true, landing: true,

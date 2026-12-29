@@ -14,6 +14,7 @@
     { "contract": 36, "digest": "c7c0b59167314c8b9dcd460ea14fd5728965cf993754f92dee2da7b5adcb5574" },
     { "contract": 37, "digest": "6f3c6f882fb7ba3b50ae2c15ea01bdc83e2c73e69f16d7ca902bd2c62a15656c" },
     { "contract": 38, "digest": "de01df1fcc4bf08c06c6882f9421552728d32601fd3eae80bff9106a7e2d4159" },
-    { "contract": 39, "digest": "7b2a08a07f270f5eec45a98779d2826d5381ff608321ce939db1d7358ffa68d6" }
+    { "contract": 39, "digest": "7b2a08a07f270f5eec45a98779d2826d5381ff608321ce939db1d7358ffa68d6" },
+    { "contract": 40, "digest": "e4d0d5e9dc2e5ccc5dc581b857b771b0a28e84d51e8bae51ebdb5f805dd7b2a8" }
   ]
 }

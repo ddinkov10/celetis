@@ -12641,7 +12641,8 @@ var commands = [
       passThrough: sessionCode
     })
   ], "The waiting session of a daemon run.", [], true),
-  entry("daemon", false, [form("daemon --prepare-state queue"), form("daemon --prepare-state session <n>")], "The state preparation of the daemon.", ["done"], true)
+  entry("daemon", false, [form("daemon --prepare-state queue"), form("daemon --prepare-state session <n>")], "The state preparation of the daemon.", ["done"], true),
+  entry("message-router", false, [form("message-router check")], "Gives the waiting mail of the message router to the hooks of the Claude Code plugin or to the OpenCode project plugin. The caller writes its input on stdin.", ["done"], true)
 ];
 var launcherForms = [
   form([]),

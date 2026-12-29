@@ -32,7 +32,8 @@ export type LockName =
   | 'lessonCapture'
   | 'install'
   | 'lessonCheck'
-  | 'trunk';
+  | 'trunk'
+  | 'messageRouter';
 export type Lock = Readonly<{ name: LockName; path: string; folders: readonly Folder[] }>;
 export type LockCheck = (stage: 'opened' | 'locked', file: BigIntStats) => void;
 
@@ -84,6 +85,11 @@ const policies: Readonly<Record<LockName, Readonly<{ wait: number; line: (path: 
   // The wait blocks the whole process, and engine/README.md states 2 s.
   event: { wait: 2_000, line: () => 'celetis: the record lock is busy after 2 seconds' },
   lifecycle: { wait: 2_000, line: () => 'daemon: the lifecycle log lock is busy after 2 seconds' },
+  // The hook of the check stops after 10 s.
+  messageRouter: {
+    wait: 2_000,
+    line: (path) => `message-router: ${path}: the write lock is busy after 2 seconds; try again`,
+  },
   // A second install must refuse at once.
   install: {
     wait: 0,
@@ -269,6 +275,21 @@ export function laneFolder(main: string): string {
 
 export function setupMarker(gitDir: string) {
   return join(gitDir, 'celetis-setup-done');
+}
+
+export function routerSession(gitDir: string, session: string) {
+  const root = owned(join(gitDir, 'celetis-message-router'));
+  const folder = owned(join(root.path, session));
+  return Object.freeze({
+    root,
+    folder,
+    session: join(folder.path, 'session.json'),
+    mail: join(folder.path, 'mail.json'),
+    told: join(folder.path, 'told.json'),
+    refused: join(folder.path, 'mail.refused.json'),
+    record: join(folder.path, 'record.jsonl'),
+    lock: lockAt('messageRouter', join(folder.path, 'write.lock'), [root, folder]),
+  });
 }
 
 export function privateMode(stat: { uid: number; mode: number }): boolean {

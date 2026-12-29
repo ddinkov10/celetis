@@ -10,6 +10,7 @@ import { daemonIdentity } from '../daemon/types.ts';
 import { taskState } from '../handoff/state.ts';
 import { attemptFile, eventsFile, failuresFile, retriesFile } from '../host/claude/usage.ts';
 import { sequenceRecord } from '../host/codex/usage.ts';
+import { mailFile, sessionFile, toldFile } from '../message-router/mail.ts';
 import { recordShape } from '../package/package.ts';
 import { historicalSchemas } from '../queue/queue.ts';
 import { queueRecord, queueRecordSchema3, queueRecordSchema4 } from '../queue/types.ts';
@@ -58,5 +59,8 @@ export const records: Readonly<Record<string, z.ZodType>> = {
   'trend-issue': issueLine,
   'start-barrier': barrierFile,
   'installed-package': recordShape,
+  'router-session 1': sessionFile,
+  'router-mail 1': mailFile,
+  'router-told 1': toldFile,
   'local-order': localOrder,
 };

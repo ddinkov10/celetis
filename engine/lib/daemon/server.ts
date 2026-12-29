@@ -18,6 +18,7 @@ import { type Engine, engineBranch, enginePaths } from '../install/installation.
 import { versionFolderGone } from '../install/version-folder.ts';
 import { landingResult, type PressAnswer, type PressIo, pressDiscard, pressLand } from '../landing/press.ts';
 import { shownTarget, targetOf, targetTag } from '../landing/target.ts';
+import { createMessageRouter } from '../message-router/message-router.ts';
 import { daemonState, type ProcessState, processStart, processState } from '../process/identity.ts';
 import { childEnv } from '../process/process.ts';
 import { sameStart } from '../process/start.ts';
@@ -446,6 +447,7 @@ async function serve(
       outcome,
     })),
   );
+  const messageRouter = createMessageRouter({ main, common });
   const loops = new Set<Loop>();
   let staged: Engine | null = null;
   const landings = createLandings({
@@ -1244,6 +1246,7 @@ async function serve(
     }
     await queue.work(true);
     coordinator.watch();
+    messageRouter.watch();
     taking = false;
     slots.nudge();
     rmSync(paths.socket, { force: true });
@@ -1280,6 +1283,7 @@ async function serve(
         console.error(`daemon: cannot record the restart: ${described(error)}`),
       );
     await coordinator.close();
+    await messageRouter.close();
     clearInterval(poll);
     for (const { handle } of entries.values()) handle.detach();
     for (const loop of loops) {

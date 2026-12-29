@@ -80,7 +80,8 @@ The plugin is the folder `plugins/celetis/`. It holds the agent text, in four la
 
 The plugin also holds two entry hooks. The file `plugins/celetis/hooks/hooks.json` lists them. The
 native hook is the built file `plugins/celetis/hooks/entry.js`. The other is a command hook on the
-`Skill` tool.
+`Skill` tool. The same file lists the other command hooks, for example the two that give a session the
+waiting mail of the message router.
 
 The plugin also holds the manifests of the two hosts, `plugins/celetis/.claude-plugin/plugin.json`
 and `plugins/celetis/.codex-plugin/plugin.json`. It holds `plugins/celetis/contract.json`. It holds

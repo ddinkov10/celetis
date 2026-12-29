@@ -124,6 +124,7 @@ export type CommandName =
   | 'land'
   | 'lesson-store'
   | 'mcp'
+  | 'message-router'
   | 'next-step'
   | 'queue'
   | 'root'
@@ -1179,6 +1180,14 @@ export const commands: readonly Entry[] = [
     false,
     [form('daemon --prepare-state queue'), form('daemon --prepare-state session <n>')],
     'The state preparation of the daemon.',
+    ['done'],
+    true,
+  ),
+  entry(
+    'message-router',
+    false,
+    [form('message-router check')],
+    'Gives the waiting mail of the message router to the hooks of the Claude Code plugin or to the OpenCode project plugin. The caller writes its input on stdin.',
     ['done'],
     true,
   ),

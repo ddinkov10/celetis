@@ -1,5 +1,6 @@
-import { readdir, readFile } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { existsSync } from 'node:fs';
+import { appendFile, mkdir, readdir, readFile } from 'node:fs/promises';
+import { isAbsolute, join, resolve, sep } from 'node:path';
 
 export type SkillInfo = { id: string; name: string; description?: string; path: string; content: string };
 
@@ -10,7 +11,18 @@ type ToolHook = {
   (name: 'execute.before', handler: (event: ToolCall) => Promise<void>): unknown;
   (name: 'execute.after', handler: (event: ToolResult) => Promise<void>): unknown;
 };
+type SessionInfo = { parentID?: string; location: { directory: string } };
+type Routed = {
+  queue: Promise<void>;
+  startedAt: number;
+  rows: string[];
+  bytes: number;
+  directory?: string;
+  lane?: { root: string; folder: string };
+  off?: boolean;
+};
 type PluginContext = {
+  session?: { get?: (input: { sessionID: string }) => Promise<SessionInfo> };
   skill?: { transform?: (edit: (draft: SkillDraft) => void) => Promise<unknown> };
   tool?: { hook?: ToolHook };
 };
@@ -158,10 +170,127 @@ async function after(event: ToolResult): Promise<void> {
   }
 }
 
+const recordLimit = 64 * 1024 * 1024;
+const openCodeSession = /^ses_[0-9A-Za-z]{26}$/;
+const laneName = /\.claude[\\/]worktrees[\\/]([^\\/\s'"`;|&()<>]+)/g;
+// The text that a call writes can name a lane that the session does not work in.
+const writtenKeys = new Set(['content', 'oldString', 'newString', 'prompt']);
+
+function strings(value: unknown): string[] {
+  if (typeof value === 'string') return [value];
+  if (typeof value !== 'object' || value === null) return [];
+  return Object.entries(value).flatMap(([key, item]) => (writtenKeys.has(key) ? [] : strings(item)));
+}
+
+async function laneGitDir(root: string): Promise<string | null> {
+  const link = await readFile(join(root, '.git'), 'utf8').catch(() => '');
+  const path = /^gitdir: (.+?)\s*$/.exec(link)?.[1];
+  if (path === undefined) return null;
+  const gitDir = resolve(root, path);
+  return existsSync(join(gitDir, 'commondir')) ? gitDir : null;
+}
+
+async function namedLane(directory: string, input: unknown): Promise<{ root: string; gitDir: string } | null> {
+  for (const text of [directory, ...strings(input)])
+    for (const found of text.matchAll(laneName)) {
+      const before = text.slice(0, found.index);
+      // A whole path can hold spaces; a path in a command starts after the last one.
+      for (const prefix of [before, /[^\s'"`=]*$/.exec(before)?.[0] ?? '']) {
+        const main = resolve(directory, prefix);
+        if (!`${directory}${sep}`.startsWith(`${main}${sep}`)) continue;
+        const root = join(main, '.claude', 'worktrees', found[1] as string);
+        const gitDir = await laneGitDir(root);
+        if (gitDir !== null) return { root, gitDir };
+      }
+    }
+  return null;
+}
+
+function resultContent(event: ToolResult): { result: object; content: { type: string; text?: string }[] } | null {
+  if (event.status !== 'completed' || typeof event.result !== 'object' || event.result === null) return null;
+  const { result } = event;
+  return 'content' in result && Array.isArray(result.content) ? { result, content: result.content } : null;
+}
+
+async function take(ctx: PluginContext, session: Routed, event: ToolResult): Promise<void> {
+  const { sessionID, tool, input } = event;
+  if (session.off || !openCodeSession.test(sessionID)) return;
+  const output = resultContent(event);
+  const result = output?.content.flatMap((item) => (item.type === 'text' ? (item.text ?? []) : [])).join('\n');
+  const row = `${JSON.stringify({ at: Date.now(), tool, input, result })}\n`;
+  if (session.directory === undefined) {
+    const info = await ctx.session?.get?.({ sessionID });
+    if (!info) return;
+    if (info.parentID !== undefined) {
+      session.off = true;
+      return;
+    }
+    session.directory = info.location.directory;
+  }
+  session.rows.push(row);
+  session.bytes += Buffer.byteLength(row);
+  let claimed = false;
+  // A landing removes its lane, and the session can then work in another one.
+  if (session.lane && !existsSync(session.lane.folder)) session.lane = undefined;
+  if (!session.lane) {
+    const lane = await namedLane(session.directory, input);
+    if (!lane) {
+      while (session.bytes > recordLimit) session.bytes -= Buffer.byteLength(session.rows.shift() as string);
+      return;
+    }
+    const root = join(lane.gitDir, 'celetis-message-router');
+    const folder = join(root, sessionID);
+    await mkdir(root, { recursive: true, mode: 0o700 });
+    claimed = await mkdir(folder, { mode: 0o700 }).then(
+      () => true,
+      (error: NodeJS.ErrnoException) => {
+        if (error.code === 'EEXIST') return false;
+        throw error;
+      },
+    );
+    session.lane = { root: lane.root, folder };
+  }
+  const { root, folder } = session.lane;
+  // The folder is the claim: with no session.json, its one registration failed.
+  if (!claimed && !existsSync(join(folder, 'session.json'))) {
+    session.rows = [];
+    session.bytes = 0;
+    return;
+  }
+  while (session.bytes > recordLimit) session.bytes -= Buffer.byteLength(session.rows.shift() as string);
+  await appendFile(join(folder, 'record.jsonl'), session.rows.join(''), { mode: 0o600 });
+  session.rows = [];
+  session.bytes = 0;
+  if (!claimed && !(output && existsSync(join(folder, 'mail.json')))) return;
+  const printed = await engine(['message-router', 'check'], {
+    sessionID,
+    directory: root,
+    startedAt: session.startedAt,
+  });
+  if (printed === '' || !output) return;
+  const { note } = JSON.parse(printed) as { note: string };
+  (event as { result: unknown }).result = {
+    ...output.result,
+    content: [...output.content, { type: 'text', text: note }],
+  };
+}
+
 async function setup(ctx: PluginContext): Promise<void> {
   await loadSkills(ctx);
+  const sessions = new Map<string, Routed>();
   ctx.tool?.hook?.('execute.before', before);
-  ctx.tool?.hook?.('execute.after', after);
+  ctx.tool?.hook?.('execute.after', async (event) => {
+    await after(event);
+    let session = sessions.get(event.sessionID);
+    if (!session) {
+      session = { queue: Promise.resolve(), startedAt: Date.now(), rows: [], bytes: 0 };
+      sessions.set(event.sessionID, session);
+    }
+    const state = session;
+    // A failure of the router never reaches the session.
+    state.queue = state.queue.then(() => take(ctx, state, event)).catch(() => {});
+    await state.queue;
+  });
 }
 
 export default { id: 'celetis', setup };
