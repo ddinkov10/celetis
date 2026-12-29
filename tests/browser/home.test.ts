@@ -312,7 +312,7 @@ test('the slots follow the read', async ({ page, board }) => {
   const needs = await page.evaluate(
     "(() => { const i = document.createElement('i'); i.style.color = 'var(--needs)'; document.body.append(i); const c = getComputedStyle(i).color; i.remove(); return c; })()",
   );
-  await expect(over).toHaveCSS('color', needs as string);
+  await expect(over).not.toHaveCSS('color', needs as string);
   await expect(aside.locator('i')).toHaveCount(3);
   scene = { slots: { max: 13 } };
   await page.reload();

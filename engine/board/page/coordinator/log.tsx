@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef } from 'react';
 import { useStickToBottom } from 'use-stick-to-bottom';
+import { readingOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { Button } from '../ui/button.tsx';
 import { coordinator, useCoordinator } from './coordinator.ts';
@@ -13,6 +14,7 @@ export const CoordinatorLog = memo(function CoordinatorLog() {
   const shown = useCoordinator((state) => state.shown);
   const view = useCoordinator((state) => state.view);
   const scrollAsks = useCoordinator((state) => state.scrollAsks);
+  const isUnread = useCoordinator((state) => state.isUnread);
   const sessionId = useCoordinator((state) => state.view.sessionId);
   const { scrollRef, contentRef, scrollToBottom, stopScroll, isAtBottom, state } = useStickToBottom({
     initial: 'instant',
@@ -164,6 +166,7 @@ export const CoordinatorLog = memo(function CoordinatorLog() {
         aria-label="Conversation with the coordinator"
       >
         <ol ref={contentRef} className="m-0 flex min-h-full list-none flex-col gap-3.5 p-0">
+          {isUnread && <li className="text-muted-foreground">{readingOf('conversation')}</li>}
           <Entries items={items} onToggle={onToggle} />
         </ol>
       </div>
@@ -172,7 +175,7 @@ export const CoordinatorLog = memo(function CoordinatorLog() {
         type="button"
         variant="secondary"
         size="action"
-        className="absolute bottom-2.5 left-1/2 border-border-strong bg-card shadow-raise [&:hover:not([aria-disabled=true])]:bg-card [transform:translateX(-50%)] active:scale-100 active:[transform:translateX(-50%)_scale(0.97)] phone:absolute phone:min-h-11 [&_.icon]:[transform:rotate(90deg)]"
+        className="absolute bottom-2.5 left-1/2 bg-card shadow-raise [&:hover:not([aria-disabled=true])]:bg-(--card-veil) [transform:translateX(-50%)] active:scale-100 active:[transform:translateX(-50%)_scale(0.97)] phone:absolute phone:min-h-11 [&_.icon]:[transform:rotate(90deg)]"
         id="coordinator-to-end"
         hidden={isAtBottom}
         onClick={goToEnd}

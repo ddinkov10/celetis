@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
+import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef, useState } from 'react';
 import { agentOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { ScreenHeader } from '../app/screen.tsx';
@@ -52,6 +52,7 @@ export function CoordinatorPanel() {
     host,
     chatAt,
     chatError,
+    isUnread,
     linesAt,
     linesError,
     text,
@@ -61,7 +62,15 @@ export function CoordinatorPanel() {
   } = state;
   const registry = useScreen((each) => each.read?.registry);
   const agent = registry ? agentOf({ agent: host }, registry) : null;
+  const agentName = agent?.name ?? host;
   const root = useRef<HTMLElement>(null);
+  const [isGoing, setIsGoing] = useState(false);
+  const go = async () => {
+    if (isGoing) return;
+    setIsGoing(true);
+    await coordinator.go();
+    setIsGoing(false);
+  };
   const hadFocus = root.current?.contains(document.activeElement) === true;
   useLayoutEffect(() => {
     if (focusAsks > 0) focusEntry();
@@ -85,7 +94,7 @@ export function CoordinatorPanel() {
   const block = sendBlock({ busy, state: shown, canSay: can('say'), text });
   const [hint, tone] = hintOf({ text, busy, line, state: shown });
   const startLine = line?.act === 'open' ? line.text : null;
-  const empty = emptyOf({ entries, answers, state: shown });
+  const empty = isUnread ? null : emptyOf({ entries, answers, state: shown });
   const startButton = absent && view.actions.includes('open') && (
     <Button
       type="button"
@@ -114,31 +123,30 @@ export function CoordinatorPanel() {
         id="coordinator-title"
         title="Coordinator"
         meta={
-          <>
-            <span className="text-xs leading-none font-normal text-muted-foreground phone:hidden" id="coordinator-host">
-              {agent?.name ?? host}
-            </span>
-            <span id="coordinator-head-state" className="inline-flex min-w-0 phone:[&_span:has(>.time)]:hidden">
-              <MetaLine
-                parts={[
-                  {
-                    key: 'state',
-                    content: <StateText sign={SIGNS[shown]} note={null} isTurning={shown === 'starting'} />,
-                  },
-                  ...(age
-                    ? [
-                        {
-                          key: 'age',
-                          content: (
-                            <Timed iso={age} isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'} />
-                          ),
-                        },
-                      ]
-                    : []),
-                ]}
-              />
-            </span>
-          </>
+          <span
+            id="coordinator-head-state"
+            className="inline-flex min-w-0 phone:[&_span:has(>.time)]:hidden phone:[&_span:has(>#coordinator-host)]:hidden"
+          >
+            <MetaLine
+              parts={[
+                ...(agentName ? [{ key: 'host', content: <span id="coordinator-host">{agentName}</span> }] : []),
+                {
+                  key: 'state',
+                  content: <StateText sign={SIGNS[shown]} note={null} isTurning={shown === 'starting'} />,
+                },
+                ...(age
+                  ? [
+                      {
+                        key: 'age',
+                        content: (
+                          <Timed iso={age} isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'} />
+                        ),
+                      },
+                    ]
+                  : []),
+              ]}
+            />
+          </span>
         }
         acts={
           <>
@@ -149,7 +157,7 @@ export function CoordinatorPanel() {
               className="phone:min-h-11 phone:px-2"
               id="coordinator-interrupt"
               hidden={!can('interrupt')}
-              aria-busy={busy === 'interrupt'}
+              isBusy={busy === 'interrupt'}
               {...gate(busy && busy !== 'interrupt' ? wait : null, 'Press the stop key in the session')}
               onClick={() => coordinator.interrupt()}
             >
@@ -162,7 +170,7 @@ export function CoordinatorPanel() {
               className="phone:min-h-11 phone:px-2"
               id="coordinator-end"
               hidden={!can('end')}
-              aria-busy={busy === 'end'}
+              isBusy={busy === 'end'}
               {...gate(busy && busy !== 'end' ? wait : null, 'Send the exit request of the host to the session')}
               onClick={() => coordinator.end()}
             >
@@ -174,13 +182,14 @@ export function CoordinatorPanel() {
               size="action"
               className="phone:min-h-11 phone:w-11 phone:px-0 phone:[&_.label]:hidden"
               id="coordinator-go"
-              aria-label="Go"
+              aria-label={isGoing ? 'Focusing' : 'Go'}
+              aria-busy={isGoing}
               title="Show the tab of the session in the Herdr app"
               hidden={!can('go') || !view.sessionId}
-              onClick={() => coordinator.go()}
+              onClick={go}
             >
               <Icon name="go" />
-              <span className="label">Go</span>
+              <span className="label">{isGoing ? 'Focusing' : 'Go'}</span>
             </Button>
           </>
         }
@@ -229,7 +238,7 @@ export function CoordinatorPanel() {
           <CoordinatorLog />
         </div>
       </div>
-      <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-94ch)/2-14px))] pb-3.5 text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
+      <div className="flex flex-none flex-col gap-2 px-[max(14px,calc((100%-94ch)/2))] pb-3.5 text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5">
         <form
           className="flex flex-col overflow-hidden rounded-xl border border-border-strong bg-card font-sans text-[0.8125rem] leading-[1.5] shadow-raise has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-ring has-[textarea[aria-invalid=true]]:border-[color-mix(in_srgb,var(--danger)_55%,transparent)]"
           id="coordinator-form"
@@ -263,7 +272,7 @@ export function CoordinatorPanel() {
               size="action"
               className="phone:min-h-11"
               id="coordinator-send"
-              aria-busy={busy === 'say'}
+              isBusy={busy === 'say'}
               {...gate(block, 'Send the message (Enter)')}
             >
               <span className="label">{busy === 'say' ? 'Sending' : 'Send'}</span>

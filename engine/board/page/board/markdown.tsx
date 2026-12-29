@@ -16,7 +16,7 @@ const BODY = cn(
   '[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold',
   '[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm',
   '[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-2',
-  '[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground',
+  '[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px]',
   '[&_:not(pre)>code]:inline-code',
   '[&_strong]:font-semibold',
   '[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border',

@@ -30,7 +30,7 @@ import { Home } from './home.tsx';
 import { Icon } from './icon.tsx';
 
 const SKIP =
-  'absolute -top-[60px] left-2 z-[200] inline-flex min-h-8 items-center rounded-lg border border-border-strong bg-card px-3 text-[0.78125rem] leading-none font-medium text-foreground focus:top-2 focus:shadow-float phone:min-h-11';
+  'absolute -top-[60px] left-2 z-[200] inline-flex min-h-8 items-center rounded-lg border border-border bg-card px-3 text-[0.78125rem] leading-none font-medium text-foreground focus:top-2 focus:shadow-float phone:min-h-11';
 
 const BADGES: Partial<Record<Area, { id: string; count: 'home' | 'board' }>> = {
   home: { id: 'home-badge', count: 'home' },
@@ -214,7 +214,7 @@ function Sidebar() {
         onClick={openPalette}
         aria-label="Search or run a step: the cards, history, and commands"
         aria-keyshortcuts="Control+K Meta+K /"
-        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-secondary [&:hover:not([aria-disabled=true])]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
+        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-secondary [&:hover:not([aria-disabled=true])]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
       >
         <Icon name="search" />
         <span className="min-w-0 flex-1 truncate rail:flex-none rail:text-card-foreground phone:hidden">Search</span>
@@ -276,7 +276,7 @@ function Work() {
       data-area={area}
     >
       {isPhone ? (
-        <IntakeReason className="mx-3 mt-1.5 max-w-[calc(100%-24px)] flex-none self-end rounded-sm border border-border bg-card px-2 py-1 text-xs text-card-foreground [overflow-wrap:anywhere]" />
+        <IntakeReason className="mx-3 mt-1.5 max-w-[calc(100%-24px)] flex-none self-end rounded-lg border border-border bg-card px-2 py-1 text-xs text-card-foreground [overflow-wrap:anywhere]" />
       ) : null}
       <div className="flex flex-none flex-col gap-2 px-4 py-2.5 not-has-[.banner:not([hidden])]:hidden phone:px-3">
         <p className={cn('banner', WARNING)} id="dirty" role="alert" hidden={!data?.noRun}>

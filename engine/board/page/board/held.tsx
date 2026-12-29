@@ -16,14 +16,14 @@ function Moved({ card, held, id }: { card: Card; held: HeldView; id: string }) {
   if (held.state !== 'held' || held.tip === held.head) return null;
   if (held.tip === null)
     return (
-      <p id={id} className={WARNING}>
+      <p id={id} className={WARNING} role="status">
         {`The board cannot read the branch tip of #${card.number}, so Land is off. Check the lane branch.`}
       </p>
     );
   const host = commandHost(screen.read() as Board);
   return (
     <div className="flex flex-col gap-2.5">
-      <p id={id} className={WARNING}>
+      <p id={id} className={WARNING} role="status">
         {`The lane branch moved from head ${short(held.head)} to ${short(held.tip)}. Land takes it only while it still carries the held change.`}
       </p>
       <Command command={diffCommand(held.head, held.tip)} />
@@ -88,7 +88,7 @@ export function HeldPanel({ card }: { card: Card }) {
                       type="button"
                       aria-label={`Copy the full head SHA ${short(held.head)}`}
                       title="Copy the full head SHA"
-                      className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
+                      className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-lg border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring`}
                       onClick={() => void copy(held.head, 'head SHA')}
                     >
                       {short(held.head)}
@@ -107,7 +107,7 @@ export function HeldPanel({ card }: { card: Card }) {
               size="action"
               aria-disabled={isOff || isBusy ? 'true' : undefined}
               aria-describedby={held.state === 'held' && held.tip !== held.head ? noteId : undefined}
-              aria-busy={isLanding ? 'true' : undefined}
+              isBusy={isLanding}
               onClick={land}
             >
               {isLanding ? 'Landing' : 'Land'}
@@ -117,7 +117,7 @@ export function HeldPanel({ card }: { card: Card }) {
             variant="quiet"
             size="action"
             aria-disabled={isBusy ? 'true' : undefined}
-            aria-busy={isDiscarding ? 'true' : undefined}
+            isBusy={isDiscarding}
             onClick={() => {
               if (!isBusy) setOpen(true);
             }}

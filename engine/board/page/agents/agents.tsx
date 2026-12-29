@@ -20,7 +20,7 @@ import { agentStore, useAgents } from './state.ts';
 const ROOT =
   'group/order relative font-sans text-[0.8125rem] leading-normal font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing';
 const HANDLE =
-  'grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-sm border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 transition-colors duration-150 [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground';
+  'grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-lg border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 transition-colors duration-150 [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground';
 const LIST_ROW = cn(
   SETTINGS_ROW,
   'flex min-h-12 items-center gap-2.5 py-2.5 select-none transition-colors duration-150 hover:bg-secondary [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3',
@@ -86,10 +86,10 @@ function WaitLine({ wait, isBusy }: { wait: QuotaWait; isBusy: boolean }) {
       <Button
         variant="secondary"
         size="action"
-        className="phone:min-h-11 active:scale-none active:[transform:scale(0.97)]"
+        className="phone:min-h-11"
         data-wait={wait.waitId}
         aria-label={`${label} #${wait.number}`}
-        aria-busy={isBusy ? 'true' : undefined}
+        isBusy={isBusy}
         onClick={() => void agentStore.retry(wait)}
       >
         {label}

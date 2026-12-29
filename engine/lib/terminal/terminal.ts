@@ -337,7 +337,7 @@ async function readSpaces(exec: Exec): Promise<Space[]> {
   const result = await call(exec, 'herdr-app', ['ls']);
   if (result.code !== 0) throw new TerminalError(failure('herdr-app', result));
   const list = herdrList.safeParse(parse(result.stdout));
-  if (!list.success) throw new TerminalError('herdr gave no list of spaces');
+  if (!list.success) throw new TerminalError('Herdr gave no list of spaces');
   return list.data.spaces;
 }
 

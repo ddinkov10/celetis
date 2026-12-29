@@ -14,10 +14,12 @@ import {
   clock,
   clockAt,
   diffText,
+  failedRead,
   keyOf,
   LIVE,
   laneTrack,
   prFacts,
+  readingOf,
   retryLead,
   shortPath,
 } from '../../view.ts';
@@ -396,14 +398,22 @@ function IssueTitle({ number }: { number: IssueKey }) {
 }
 
 function IssueStatus({ number }: { number: IssueKey }) {
-  const { data } = useIssue(number);
-  if (!data) return null;
-  return (
-    <p className={TEXT}>
-      {data.state === 'open'
-        ? 'This issue has no card on the board. No run belongs to it.'
-        : 'This issue is closed. No run belongs to it.'}
+  const { data, error } = useIssue(number);
+  const failure = error && (
+    <p className={WARNING} role="status">
+      {failedRead('issue', error.message, data ? true : undefined)}
     </p>
+  );
+  if (!data) return failure || <p className="m-0 text-sm text-muted-foreground">{readingOf('issue')}</p>;
+  return (
+    <>
+      {failure}
+      <p className={TEXT}>
+        {data.state === 'open'
+          ? 'This issue has no card on the board. No run belongs to it.'
+          : 'This issue is closed. No run belongs to it.'}
+      </p>
+    </>
   );
 }
 
@@ -468,7 +478,7 @@ function Details({ source }: { source: Source }) {
   return (
     <>
       <div className="relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14">
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
+        <div className="-my-1 -ml-1 flex min-w-0 flex-1 items-center gap-2 overflow-hidden py-1 pl-1 text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center">
           {head}
         </div>
         <Place number={number} />

@@ -530,7 +530,7 @@ export const createPresses = ({
       sessionId !== adapter.coordinator()?.terminal &&
       !(await readSessions()).some((session) => session.sessionId === sessionId)
     )
-      throw new Refusal(404, 'no herdr agent of this repository has that id');
+      throw new Refusal(404, 'no Herdr agent of this repository has that id');
     await focusTerminal(sessionId, exec).catch(refused);
   };
 

@@ -197,6 +197,9 @@
   .mx-auto {
     margin-inline: auto;
   }
+  .-my-1 {
+    margin-block: calc(var(--spacing) * -1);
+  }
   .my-1\.5 {
     margin-block: calc(var(--spacing) * 1.5);
   }
@@ -233,6 +236,9 @@
   .mt-3 {
     margin-top: calc(var(--spacing) * 3);
   }
+  .mt-4 {
+    margin-top: calc(var(--spacing) * 4);
+  }
   .mt-\[max\(0px\,calc\(18vh-64px\)\)\] {
     margin-top: max(0px, calc(18vh - 64px));
   }
@@ -242,8 +248,8 @@
   .mt-px {
     margin-top: 1px;
   }
-  .-mr-2 {
-    margin-right: calc(var(--spacing) * -2);
+  .-mr-\[11px\] {
+    margin-right: calc(11px * -1);
   }
   .mr-0\.5 {
     margin-right: calc(var(--spacing) * 0.5);
@@ -265,6 +271,9 @@
   }
   .mb-4 {
     margin-bottom: calc(var(--spacing) * 4);
+  }
+  .-ml-1 {
+    margin-left: calc(var(--spacing) * -1);
   }
   .-ml-3 {
     margin-left: calc(var(--spacing) * -3);
@@ -1251,8 +1260,8 @@
   .px-\[11px\] {
     padding-inline: 11px;
   }
-  .px-\[max\(14px\,calc\(\(100\%-94ch\)\/2-14px\)\)\] {
-    padding-inline: max(14px, calc((100% - 94ch) / 2 - 14px));
+  .px-\[max\(14px\,calc\(\(100\%-94ch\)\/2\)\)\] {
+    padding-inline: max(14px, calc((100% - 94ch) / 2));
   }
   .px-\[max\(20px\,calc\(\(100\%-72ch\)\/2\)\)\] {
     padding-inline: max(20px, calc((100% - 72ch) / 2));
@@ -1356,9 +1365,6 @@
   .pr-\[3px\] {
     padding-right: 3px;
   }
-  .pb-0 {
-    padding-bottom: 0px;
-  }
   .pb-1 {
     padding-bottom: var(--spacing);
   }
@@ -1391,6 +1397,9 @@
   }
   .pb-px {
     padding-bottom: 1px;
+  }
+  .pl-1 {
+    padding-left: var(--spacing);
   }
   .pl-1\.5 {
     padding-left: calc(var(--spacing) * 1.5);
@@ -1515,10 +1524,6 @@
   .leading-\[1\.55\] {
     --tw-leading: 1.55;
     line-height: 1.55;
-  }
-  .leading-\[1\.125rem\] {
-    --tw-leading: 1.125rem;
-    line-height: 1.125rem;
   }
   .leading-\[18px\] {
     --tw-leading: 18px;
@@ -1707,8 +1712,8 @@
   .\[box-shadow\:0_0_0_2px_transparent\] {
     box-shadow: 0 0 0 2px transparent;
   }
-  .\[box-shadow\:inset_0_0_0_1px_var\(--line-strong\)\] {
-    box-shadow: inset 0 0 0 1px var(--line-strong);
+  .\[box-shadow\:inset_0_0_0_1px_var\(--line\)\] {
+    box-shadow: inset 0 0 0 1px var(--line);
   }
   .\[box-shadow\:none\] {
     box-shadow: none;
@@ -1851,8 +1856,11 @@
   .\[stroke-linejoin\:round\] {
     stroke-linejoin: round;
   }
-  .\[transition\:background-color_\.15s\,border-color_\.15s\,color_\.15s\,opacity_\.15s\,transform_\.1s\] {
-    transition: background-color .15s,border-color .15s,color .15s,opacity .15s,transform .1s;
+  .\[transition\:background-color_\.15s\,border-color_\.15s\,color_\.15s\,opacity_\.15s\,scale_\.1s\,transform_\.1s\] {
+    transition: background-color .15s,border-color .15s,color .15s,opacity .15s,scale .1s,transform .1s;
+  }
+  .\[transition\:background-color_\.15s\,border-color_\.15s\,color_\.15s\,scale_\.1s\] {
+    transition: background-color .15s,border-color .15s,color .15s,scale .1s;
   }
   .\[transition\:background-color_0\.15s\,transform_0\.1s\] {
     transition: background-color 0.15s,transform 0.1s;
@@ -2098,9 +2106,6 @@
   .focus-visible\:-outline-offset-2:focus-visible {
     outline-offset: calc(2px * -1);
   }
-  .focus-visible\:outline-offset-1:focus-visible {
-    outline-offset: 1px;
-  }
   .focus-visible\:outline-offset-2:focus-visible {
     outline-offset: 2px;
   }
@@ -2126,9 +2131,6 @@
   }
   .active\:scale-\[0\.97\]:active {
     scale: 0.97;
-  }
-  .active\:scale-none:active {
-    scale: none;
   }
   .active\:\[transform\:scale\(0\.97\)\]:active {
     transform: scale(0.97);
@@ -2798,6 +2800,9 @@
     .phone\:pt-4 {
       padding-top: calc(var(--spacing) * 4);
     }
+    .phone\:pb-0 {
+      padding-bottom: 0px;
+    }
     .phone\:pb-2\.5 {
       padding-bottom: calc(var(--spacing) * 2.5);
     }
@@ -3127,6 +3132,9 @@
       animation: var(--animate-turn);
     }
   }
+  .\[\&_\.inline-code\]\:inline-block .inline-code {
+    display: inline-block;
+  }
   @media (max-width: 719px) {
     .phone\:\[\&_\.label\]\:hidden .label {
       display: none;
@@ -3188,9 +3196,6 @@
   }
   .\[\&_blockquote\]\:pl-\[18px\] blockquote {
     padding-left: 18px;
-  }
-  .\[\&_blockquote\]\:text-card-foreground blockquote {
-    color: var(--fg2);
   }
   .\[\&_button\]\:min-h-8 button {
     min-height: calc(var(--spacing) * 8);
@@ -3258,6 +3263,9 @@
     gap: calc(var(--spacing) * 1.5);
   }
   @media (max-width: 719px) {
+    .phone\:\[\&_span\:has\(\>\#coordinator-host\)\]\:hidden span:has( > #coordinator-host) {
+      display: none;
+    }
     .phone\:\[\&_span\:has\(\>\.time\)\]\:hidden span:has( > .time) {
       display: none;
     }
@@ -3265,6 +3273,9 @@
   .\[\&_strong\]\:font-semibold strong {
     --tw-font-weight: var(--font-weight-semibold);
     font-weight: var(--font-weight-semibold);
+  }
+  .\[\&_summary\]\:focus-visible\:-outline-offset-2 summary:focus-visible {
+    outline-offset: calc(2px * -1);
   }
   .\[\&_svg\]\:pointer-events-none svg {
     pointer-events: none;
@@ -3305,6 +3316,9 @@
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:border-border-strong:hover:not([aria-disabled=true]) {
     border-color: var(--line-strong);
   }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-\(--card-veil\):hover:not([aria-disabled=true]) {
+    background-color: var(--card-veil);
+  }
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_13\%\,transparent\)\]:hover:not([aria-disabled=true]) {
     background-color: var(--needs-tint);
     @supports (color: color-mix(in lab, red, red)) {
@@ -3313,9 +3327,6 @@
   }
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-accent:hover:not([aria-disabled=true]) {
     background-color: var(--fill-strong);
-  }
-  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-card:hover:not([aria-disabled=true]) {
-    background-color: var(--card);
   }
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-secondary:hover:not([aria-disabled=true]) {
     background-color: var(--fill);
@@ -3328,9 +3339,6 @@
   }
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:text-foreground:hover:not([aria-disabled=true]) {
     color: var(--fg);
-  }
-  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:text-needs:hover:not([aria-disabled=true]) {
-    color: var(--needs);
   }
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:opacity-\[0\.88\]:hover:not([aria-disabled=true]) {
     opacity: 0.88;
@@ -3557,6 +3565,10 @@
   --card-hover: #1d1d22;
   --fill: rgba(255, 255, 255, 0.05);
   --fill-strong: rgba(255, 255, 255, 0.085);
+  --card-veil: #fff;
+  @supports (color: color-mix(in lab, red, red)) {
+    --card-veil: color-mix(in srgb, #fff 8.5%, var(--card));
+  }
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.13);
   --fg: #ededf0;
@@ -3583,6 +3595,10 @@
   --card-hover: #fcfcfd;
   --fill: rgba(0, 0, 0, 0.04);
   --fill-strong: rgba(0, 0, 0, 0.07);
+  --card-veil: #000;
+  @supports (color: color-mix(in lab, red, red)) {
+    --card-veil: color-mix(in srgb, #000 7%, var(--card));
+  }
   --line: rgba(0, 0, 0, 0.08);
   --line-strong: rgba(0, 0, 0, 0.15);
   --fg: #17171a;
@@ -3658,7 +3674,7 @@
   :focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
-    border-radius: 6px;
+    border-radius: 8px;
   }
   [hidden] {
     display: none !important;

@@ -1,5 +1,13 @@
 import { cn } from 'cn';
-import { type FocusEvent, type MouseEvent, type ReactNode, useEffect, useLayoutEffect, useRef } from 'react';
+import {
+  type ComponentProps,
+  type FocusEvent,
+  type MouseEvent,
+  type ReactNode,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+} from 'react';
 import type { Registry } from '../../../lib/host/names.ts';
 import type { Pull } from '../../../lib/resolver/types.ts';
 import type { Action, Card } from '../../types.ts';
@@ -18,7 +26,7 @@ export const WARNING =
 
 const MARK = 'grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs';
 const LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
-const BOXED = 'bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]';
+const BOXED = 'bg-accent [box-shadow:inset_0_0_0_1px_var(--line)]';
 const NUM = 'whitespace-nowrap text-xs text-card-foreground tabular-nums';
 const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center transition-colors duration-150 [&:hover]:text-foreground ${TAP}`;
 const CHIP =
@@ -51,19 +59,12 @@ export function UnreadDot({ className }: { className?: string }) {
 
 export function SectionLabel({
   level: Level,
-  id,
-  title,
   className,
   children,
-}: {
-  level: 'h2' | 'h3' | 'h4';
-  id?: string;
-  title?: string;
-  className?: string;
-  children: ReactNode;
-}) {
+  ...rest
+}: ComponentProps<'h2'> & { level: 'h2' | 'h3' | 'h4' }) {
   return (
-    <Level id={id} title={title} className={cn('m-0 text-xs font-semibold text-card-foreground', className)}>
+    <Level {...rest} className={cn('m-0 text-xs font-semibold text-card-foreground', className)}>
       {children}
     </Level>
   );
@@ -296,8 +297,10 @@ export function IconButton({
   className = '',
   title = label,
   id,
+  isBusy = false,
 }: {
   id?: string;
+  isBusy?: boolean;
   name: string;
   label: string;
   press: (event: MouseEvent<HTMLButtonElement>) => unknown;
@@ -312,6 +315,7 @@ export function IconButton({
       className={className}
       aria-label={label}
       title={title}
+      aria-busy={isBusy || undefined}
       onClick={(event) => {
         event.stopPropagation();
         press(event);
@@ -366,7 +370,7 @@ export function ActionButton({
       size="action"
       className={extra}
       {...shared}
-      aria-busy={isBusy ? 'true' : undefined}
+      aria-busy={isBusy || action.isBusy ? 'true' : undefined}
       onClick={(event) => {
         event.stopPropagation();
         void screen.press(card, action);

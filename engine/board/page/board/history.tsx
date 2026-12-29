@@ -135,7 +135,7 @@ function Landed({
         )}
         {history?.url && (
           <Link
-            className="mt-3 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]"
+            className="mt-4 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]"
             anchorClassName={TARGET}
             url={history.url}
           >{`View ${history.trunk}`}</Link>

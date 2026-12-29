@@ -52,7 +52,17 @@ import {
   UnreadDot,
   useKeptScroll,
 } from './parts.tsx';
-import { areaStop, closeDetails, openDetails, type ScreenState, screen, stageStop, useScreen, view } from './state.ts';
+import {
+  areaStop,
+  closeDetails,
+  openDetails,
+  pressId,
+  type ScreenState,
+  screen,
+  stageStop,
+  useScreen,
+  view,
+} from './state.ts';
 
 type Held = {
   node: HTMLElement;
@@ -289,6 +299,7 @@ function HumanPill({
 }) {
   const isTurn = isYourTurn(card, screen.seenTurn);
   const [go] = actionsOf(card) as [Action | undefined];
+  const isGoing = useScreen((state) => go !== undefined && state.pressing.has(pressId(card, go)));
   const isDialog = card.waitFor === 'dialog';
   const isAlert = isTurn || isDialog;
   return (
@@ -319,7 +330,7 @@ function HumanPill({
         <Mark card={card} registry={registry} />
         <span
           className={cn(
-            'max-w-[14em] shrink-0 overflow-hidden leading-[1.3] text-ellipsis text-foreground phone:min-w-0 phone:shrink',
+            'max-w-[14em] shrink-0 overflow-hidden py-0.5 text-ellipsis text-foreground phone:min-w-0 phone:shrink',
             isTurn && 'font-semibold',
           )}
         >
@@ -328,7 +339,7 @@ function HumanPill({
         <i
           className={cn(
             'size-1.5 flex-none rounded-[50%]',
-            isAlert ? 'bg-needs' : card.state === 'works' ? 'bg-working' : 'bg-muted-foreground',
+            isAlert ? 'bg-needs' : card.state === 'works' ? 'bg-working' : 'bg-card-foreground',
           )}
         />
         <span
@@ -349,7 +360,8 @@ function HumanPill({
         <IconButton
           name="go"
           label={go.name}
-          press={() => go.run?.()}
+          isBusy={isGoing}
+          press={() => screen.press(card, go)}
           className="human-go mr-0.5 min-h-[26px] phone:min-h-11 phone:w-11"
         />
       )}
@@ -639,7 +651,7 @@ export function Board() {
       <div key={id} className="epic-group flex flex-none flex-col gap-2 @container" data-epic={epic.number}>
         <button
           type="button"
-          className="epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent"
+          className="epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-none font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent"
           tabIndex={group === stop ? 0 : -1}
           id={`${id}-row`}
           data-epic={epic.number}
@@ -650,8 +662,8 @@ export function Board() {
           onClick={() => screen.setEpicOpen(epic.number, !isOpen)}
         >
           <FoldChevron isOpen={isOpen} />
-          <span className="min-w-0 flex-1 truncate">{epic.title}</span>
-          <span className="flex-none text-xs leading-[1.125rem] font-normal text-card-foreground tabular-nums @max-[260px]:hidden">{`#${epic.number}`}</span>
+          <span className="min-w-0 flex-1 truncate py-0.5">{epic.title}</span>
+          <span className="flex-none text-xs leading-none font-normal text-card-foreground tabular-nums @max-[260px]:hidden">{`#${epic.number}`}</span>
           <IssueCount count={cards.length} />
           <UnreadDot className={hasHiddenUnread ? undefined : 'hidden'} />
         </button>
@@ -777,7 +789,7 @@ export function Board() {
             >
               <button
                 type="button"
-                className="tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise transition-colors duration-150 [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90"
+                className="tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise [transition:background-color_.15s,border-color_.15s,color_.15s,scale_.1s] active:scale-[0.97] [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90"
                 aria-label={measure.text}
                 onClick={() => {
                   const first = [...document.querySelectorAll<HTMLElement>('.col-needs .card[data-key]')].find((node) =>
@@ -818,7 +830,10 @@ export function Board() {
       hold.length > 0 && (shownKey === null || shownKey === 'hold') && (
         <section
           key="hold"
-          className={cn('col col-span-full min-w-0', isPhone && 'flex min-h-0 w-full flex-none flex-col gap-3 py-2')}
+          className={cn(
+            'col col-span-full min-w-0 [&_summary]:focus-visible:-outline-offset-2',
+            isPhone && 'flex min-h-0 w-full flex-none flex-col gap-3 py-2',
+          )}
           aria-labelledby="hold-title"
         >
           {isPhone ? (
@@ -842,7 +857,7 @@ export function Board() {
               isOpen={holdOpen}
               onOpen={screen.setHoldOpen}
             >
-              <div className="grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 scroll-cue-y overflow-y-auto pt-1 pb-2">
+              <div className="-mx-1 grid max-h-[40vh] px-1 grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 scroll-cue-y overflow-y-auto pt-1 pb-2">
                 {holdItems.map((item) => itemOf(item, holdStop))}
               </div>
             </Fold>

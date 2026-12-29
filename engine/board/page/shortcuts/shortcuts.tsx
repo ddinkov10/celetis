@@ -92,7 +92,7 @@ export function Shortcuts() {
             </section>
           ))}
         </DialogBody>
-        <div className="flex flex-none border-t border-border px-4 py-3">
+        <div className="flex flex-none border-t border-border px-4 py-2.5">
           <SettingsRow
             id="keys-dialog"
             label="Single-key shortcuts"

@@ -29,7 +29,7 @@ export function ScreenHeader({
       </div>
       {views && (
         <>
-          <span className="h-4 w-px flex-none bg-border-strong" aria-hidden="true" />
+          <span className="h-4 w-px flex-none bg-border" aria-hidden="true" />
           <div className="flex min-w-0 flex-none items-center phone:flex-1 rail:flex-initial">{views}</div>
         </>
       )}

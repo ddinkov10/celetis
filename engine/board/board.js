@@ -12699,22 +12699,6 @@ var require_extend = __commonJS(function(exports, module) {
   };
 });
 
-// engine/node_modules/@base-ui/react/alert-dialog/index.parts.mjs
-var exports_index_parts = {};
-__export(exports_index_parts, {
-  Backdrop: () => DialogBackdrop,
-  Close: () => DialogClose,
-  Description: () => DialogDescription,
-  Handle: () => AlertDialogHandle,
-  Popup: () => DialogPopup,
-  Portal: () => DialogPortal,
-  Root: () => AlertDialogRoot,
-  Title: () => DialogTitle,
-  Trigger: () => AlertDialogTrigger,
-  Viewport: () => DialogViewport,
-  createHandle: () => createAlertDialogHandle
-});
-
 // engine/node_modules/@base-ui/utils/platform/os.mjs
 var exports_os = {};
 __export(exports_os, {
@@ -12746,9 +12730,25 @@ __export(exports_env, {
   jsdom: () => jsdom
 });
 
-// engine/node_modules/@base-ui/react/dialog/index.parts.mjs
+// engine/node_modules/@base-ui/react/alert-dialog/index.parts.mjs
 var exports_index_parts2 = {};
 __export(exports_index_parts2, {
+  Backdrop: () => DialogBackdrop,
+  Close: () => DialogClose,
+  Description: () => DialogDescription,
+  Handle: () => AlertDialogHandle,
+  Popup: () => DialogPopup,
+  Portal: () => DialogPortal,
+  Root: () => AlertDialogRoot,
+  Title: () => DialogTitle,
+  Trigger: () => AlertDialogTrigger,
+  Viewport: () => DialogViewport,
+  createHandle: () => createAlertDialogHandle
+});
+
+// engine/node_modules/@base-ui/react/dialog/index.parts.mjs
+var exports_index_parts3 = {};
+__export(exports_index_parts3, {
   Backdrop: () => DialogBackdrop,
   Close: () => DialogClose,
   Description: () => DialogDescription,
@@ -15126,7 +15126,7 @@ function useQuery(options, queryClient) {
   return useBaseQuery(options, QueryObserver, queryClient);
 }
 // engine/board/page/app/app.tsx
-var import_react45 = __toESM(require_react());
+var import_react46 = __toESM(require_react());
 
 // engine/board/page/board/stop.tsx
 var import_react8 = __toESM(require_react());
@@ -17385,46 +17385,680 @@ var instance = /* @__PURE__ */ createEngine(tables_generated_default);
 var cn = /* @__PURE__ */ wrapClsx(instance.mergeString, instance);
 var twMerge = instance.merge;
 
-// engine/board/page/ui/button.tsx
-var jsx_runtime = __toESM(require_jsx_runtime());
-var TAP = 'phone:relative phone:before:absolute phone:before:top-1/2 phone:before:left-1/2 phone:before:h-[max(100%,44px)] phone:before:w-[max(100%,44px)] phone:before:content-[""] phone:before:[transform:translate(-50%,-50%)]';
-var LABEL = "text-sm leading-none font-medium whitespace-nowrap";
-var FADE = "[transition:background-color_.15s,border-color_.15s,color_.15s,opacity_.15s,transform_.1s]";
-var variants = cva("group/button inline-flex shrink-0 select-none items-center justify-center rounded-lg border border-transparent py-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] aria-busy:cursor-progress aria-busy:opacity-70 motion-safe:aria-busy:[&_.icon]:animate-turn aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] aria-disabled:active:scale-100 aria-busy:aria-disabled:cursor-progress aria-busy:aria-disabled:opacity-70 [&_svg]:shrink-0", {
-  variants: {
-    variant: {
-      primary: `${TAP} select-auto ${FADE} bg-primary text-primary-foreground [&:hover:not([aria-disabled=true])]:opacity-[0.88]`,
-      secondary: `${TAP} select-auto ${FADE} border-border bg-secondary text-foreground [&:hover:not([aria-disabled=true])]:border-border-strong [&:hover:not([aria-disabled=true])]:bg-accent`,
-      quiet: `${TAP} select-auto ${FADE} bg-transparent text-card-foreground [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground`,
-      icon: `${TAP} grid select-auto justify-normal place-items-center ${FADE} border-0 bg-transparent text-muted-foreground active:scale-100 [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground`
-    },
-    size: {
-      default: `h-7 gap-1.5 px-[11px] ${LABEL} [&_svg]:pointer-events-none [&_.icon]:size-[13px]`,
-      action: `min-h-7 gap-1.5 px-[11px] ${LABEL} [&_.icon]:size-[13px]`,
-      icon: "size-[26px] rounded-[7px] p-0 [&_.icon]:size-3.5"
-    }
-  },
-  defaultVariants: { variant: "primary", size: "default" }
-});
-var buttonVariants = (props) => cn(variants(props));
-function Button2({
-  className,
-  variant = "primary",
-  size = "default",
-  ...props
-}) {
-  return /* @__PURE__ */ jsx_runtime.jsx(Button, {
-    "data-slot": "button",
-    className: buttonVariants({ variant, size, className }),
-    ...props
-  });
+// engine/board/page/app/icon.tsx
+var import_react3 = __toESM(require_react());
+
+// engine/lib/tracker/grammar.ts
+var github = {
+  kind: "github",
+  tracker: "GitHub",
+  pattern: "[1-9][0-9]*",
+  query: "[0-9]+",
+  accepts: (text) => Number.isSafeInteger(Number(text)),
+  compare: (a, b) => Number(a) - Number(b)
+};
+var local = {
+  kind: "local",
+  tracker: "the local tracker",
+  pattern: "[0-9a-f]{7}",
+  query: "[0-9a-f]{1,7}",
+  accepts: () => true,
+  compare: (a, b) => a < b ? -1 : a > b ? 1 : 0
+};
+var plane = { ...github, kind: "plane", tracker: "Plane" };
+var current = github;
+function useGrammar(kind) {
+  current = kind === "local" ? local : kind === "plane" ? plane : github;
+}
+function grammar() {
+  return current;
 }
 
-// engine/node_modules/@base-ui/react/dialog/root/useRenderDialogRoot.mjs
-var React46 = __toESM(require_react(), 1);
+// engine/lib/tracker/key.ts
+var envelope = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?$/;
+function parseKey(text) {
+  const { pattern, accepts } = grammar();
+  return envelope.test(text) && new RegExp(`^(?:${pattern})$`).test(text) && accepts(text) ? text : null;
+}
+function parseHandle(text) {
+  return parseKey(text.startsWith("#") ? text.slice(1) : text);
+}
+function isKey(value) {
+  return typeof value === "string" && parseKey(value) !== null;
+}
+function compareKeys(a, b) {
+  return grammar().compare(a, b);
+}
 
-// engine/node_modules/@base-ui/react/dialog/root/useDialogRoot.mjs
-var React43 = __toESM(require_react(), 1);
+// engine/board/view.ts
+var COLUMNS = [
+  {
+    key: "needs",
+    name: "Needs you",
+    note: "Answer, unblock, or run the next step",
+    empty: ["No issue needs you"]
+  },
+  {
+    key: "running",
+    name: "Running",
+    note: "Agents at work",
+    empty: ["No agent runs", "Run starts the next step of an issue."]
+  },
+  {
+    key: "idle",
+    name: "Idle",
+    note: "Next steps not started yet",
+    empty: ["No issue waits", "Open issues show here until their first step runs."]
+  }
+];
+var GROUPS = [
+  { key: "answer", label: "Waits for your answer", short: "waiting", states: ["waits"] },
+  { key: "stuck", label: "Stuck", short: "stuck", states: ["failed", "no-progress", "dirty-tree"] },
+  {
+    key: "input",
+    label: "Your input on the issue",
+    short: "need your input on the issue",
+    states: ["blocked"]
+  },
+  { key: "paused", label: "Paused by usage limits", short: "paused", states: ["quota-wait"] },
+  { key: "held", label: "Held for landing", short: "held", states: ["held"] },
+  { key: "ready", label: "Ready to run", short: "ready to run", states: null }
+];
+var STATES = {
+  works: "works",
+  held: "held",
+  waits: "waits for you",
+  starts: "Starting",
+  "checks-step": "checks step",
+  "dirty-tree": "dirty tree",
+  "no-progress": "no progress",
+  failed: "failed",
+  "quota-wait": "waits for a usage limit",
+  "slot-wait": "waits for a free slot",
+  "set-aside": "set aside",
+  stopping: "stopping"
+};
+var WAITS = { dialog: "waits for your answer", turn: "turn ended" };
+var gateOf = (flow, lane, step) => step === null ? null : flow?.gates?.[lane === null || step === "triage" ? "triage" : lane]?.[step] ?? null;
+var sourceText = (source, by) => source === "decided" ? `decided by ${by}` : source === "pinned" ? "pinned by the config" : "default";
+var modelSource = (pair) => sourceText(pair.source.model, pair.decision?.by ?? null);
+var levelSource = (pair) => sourceText(pair.source.level, pair.decision?.by ?? null);
+var startTitle = (step, pair, level = pair.level) => `Start the ${step} step on ${pair.model} at ${level}, ${level === pair.level ? levelSource(pair) : "this start only"}`;
+var runTitle = (step, flow, effort) => {
+  const hint = flow?.steps?.[step]?.hint;
+  const start = effort ? `Start the ${step} step on ${effort.model} (${modelSource(effort)}) at ${effort.level} (${levelSource(effort)})` : `Start the ${step} step`;
+  return `${start}${hint ? `. ${hint}` : ""} (Enter)`;
+};
+var cleanCause = (cause) => {
+  const line = String(cause ?? "").split(`
+`).map((part) => part.trim()).find(Boolean) ?? "";
+  return line.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 200);
+};
+var groupNeeds = (cards) => {
+  const left = new Set(cards);
+  return GROUPS.map((group) => {
+    const members = cards.filter((card) => left.has(card) && (group.states === null || group.states.includes(card.state)));
+    for (const card of members)
+      left.delete(card);
+    return { ...group, cards: members };
+  }).filter((group) => group.cards.length > 0);
+};
+var groupEpics = (cards, canGroup) => {
+  const groups = new Map;
+  const items = [];
+  for (const card of cards) {
+    if (!card.epic || !canGroup(card)) {
+      items.push({ kind: "card", card });
+      continue;
+    }
+    const known = groups.get(card.epic.number);
+    if (known) {
+      known.cards.push(card);
+      continue;
+    }
+    const group = { kind: "group", epic: card.epic, cards: [card] };
+    groups.set(card.epic.number, group);
+    items.push(group);
+  }
+  return items;
+};
+var firstRef = (group) => group.blockers[0]?.ref ?? null;
+var compareRefs = (a, b) => {
+  if (a === b)
+    return 0;
+  if (a === null)
+    return 1;
+  if (b === null)
+    return -1;
+  const x = parseHandle(a);
+  const y = parseHandle(b);
+  if (x !== null && y !== null)
+    return compareKeys(x, y);
+  if (x !== null)
+    return -1;
+  if (y !== null)
+    return 1;
+  return a < b ? -1 : 1;
+};
+var waitGroups = (cards) => {
+  const groups = new Map;
+  for (const card of cards) {
+    if (card.rowHold?.place !== "waiting")
+      continue;
+    const known = groups.get(card.rowHold.group);
+    if (known)
+      known.cards.push(card);
+    else
+      groups.set(card.rowHold.group, { key: card.rowHold.group, blockers: card.rowHold.open, cards: [card] });
+  }
+  return [...groups.values()].sort((a, b) => compareRefs(firstRef(a), firstRef(b)));
+};
+var parseOpenEpics = (value) => {
+  try {
+    const parsed = JSON.parse(value);
+    if (Array.isArray(parsed) && parsed.every(isKey))
+      return new Set(parsed);
+  } catch {}
+  return new Set;
+};
+var laneTrack = (card, flow) => {
+  const steps = card.type && flow?.lanes?.[card.type];
+  const at = steps ? steps.indexOf(card.step) : -1;
+  if (at < 0)
+    return null;
+  return steps.map((name, index) => ({
+    name,
+    state: index < at ? "done" : index === at ? "now" : "next"
+  }));
+};
+var knownAgent = (registry, agent) => agent !== null && Object.hasOwn(registry, agent);
+var agentOf = (card, registry) => {
+  if (!card.agent)
+    return null;
+  const name = knownAgent(registry, card.agent) ? registry[card.agent].name : card.agent;
+  return { name, letter: card.agent[0].toUpperCase() };
+};
+var isDeferred = (card) => card.state === "blocked" && card.rowHold?.group === "deferred";
+var stateLabel = (card) => {
+  if (card.state === "waits" && WAITS[card.waitFor])
+    return WAITS[card.waitFor];
+  if (card.state === "blocked")
+    return card.reason;
+  return STATES[card.state] ?? card.state;
+};
+var LIVE = new Set(["works", "waits"]);
+var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+var two = (value) => String(value).padStart(2, "0");
+var clock = (iso, withDate = false) => {
+  const date = new Date(iso);
+  const time = `${two(date.getHours())}:${two(date.getMinutes())}`;
+  return withDate ? `${MONTHS[date.getMonth()]} ${date.getDate()} ${time}` : time;
+};
+var age = (iso, now, isFine = false) => {
+  const seconds = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
+  const minutes = Math.floor(seconds / 60);
+  const hours = Math.floor(minutes / 60);
+  if (Number.isNaN(seconds))
+    return "";
+  if (minutes < 1)
+    return `${seconds}s`;
+  if (hours < 1)
+    return isFine ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s` : `${minutes}m`;
+  if (hours < 24)
+    return isFine ? `${hours}h ${String(minutes % 60).padStart(2, "0")}m` : `${hours}h`;
+  return `${Math.floor(hours / 24)}d`;
+};
+var keyOf = (card) => `k-${String(card.number ?? card.sessionId).replace(/[^\w-]/g, "-")}`;
+var pageTitle = (repo, needs) => `${needs > 0 ? `(${needs}) ` : ""}${repo} · Agent board`;
+var parseSeenTurn = (value) => value !== null && /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
+var isYourTurn = (card, seen) => card.number === null && card.state === "waits" && card.waitFor === "turn" && card.sessionId !== null && typeof card.turn === "number" && seen(card.sessionId) !== card.turn;
+var turnLine = (card) => card.title ? `Human session "${card.title}": your turn` : "A human session: your turn";
+var needsYou = ({ columns, coordinator }, seen, isCounted) => [
+  ...coordinator.state === "dialog" ? [coordinator] : [],
+  ...columns.human.filter((card) => card.waitFor === "dialog" || isYourTurn(card, seen)),
+  ...columns.needs.filter((card) => card.number === null || isCounted(card.number))
+];
+var isCard = (entry) => !("actions" in entry);
+var tone = (board, seen, isCounted) => {
+  if (needsYou(board, seen, isCounted).length > 0)
+    return "needs";
+  return board.columns.running.some((card) => card.state === "works") ? "works" : "calm";
+};
+var LOGO_PATH = "M.5 8.25V3.5L6.5 0H13L16 4H8Z M.5 10.5 5.5 7.6V10.5L8.25 12H16L13 16H6.5L.5 12.5Z";
+var favicon = (badge, colors) => {
+  const fill = badge === "needs" || badge === "works" ? colors[badge] : null;
+  const dot = fill ? `<circle cx="24" cy="16" r="4" fill="${fill}"/>` : "";
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><path d="${LOGO_PATH}" transform="translate(6 6) scale(1.25)" fill="${colors.mark}"/>${dot}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+};
+var who = (card) => card.number === null ? card.title ? `Human session "${card.title}"` : "A human session" : `#${card.number}`;
+var clockAt = (at) => clock(new Date(at).toISOString());
+var retryLead = ({ index }) => `Automatic retry ${index} of 2 at `;
+var failureText = ({ failure }) => failure ? `failed: ${failure.label}` : "failed";
+var NOTICES = {
+  waits: (card) => card.waitFor === "turn" ? "ended its turn" : "waits for your answer",
+  "no-progress": () => "made no progress",
+  failed: failureText,
+  "dirty-tree": () => "has a dirty worktree",
+  blocked: (card) => card.reason,
+  held: () => "is held for landing",
+  "quota-wait": () => "waits for a usage limit"
+};
+var notice = (card) => ({
+  title: `${who(card)} ${(NOTICES[card.state] ?? (() => `is ready to run ${card.step}`))(card)}`,
+  body: card.title || ""
+});
+var arrival = (card) => {
+  const { title } = notice(card);
+  const retry = card.failure?.retry;
+  return retry ? `${title}. ${retryLead(retry)}${clockAt(retry.at)}` : title;
+};
+var tail = (groups) => {
+  const parts = groups.filter((group) => group.count > 0).map((group) => `${group.count} ${group.short}`);
+  const total = groups.reduce((sum, group) => sum + group.count, 0);
+  return total > 0 ? `${total} more below: ${parts.join(", ")}` : "";
+};
+var diffText = (diff) => diff ? `+${diff.added} −${diff.removed}` : "";
+var failedRead = (thing, cause, last) => `Cannot read the ${thing}: ${cause.replace(/\.$/, "")}${last ? `. This is the last good read${last === true ? "" : `, from ${last}`}.` : ""}`;
+var readingOf = (thing) => `Reading the ${thing}`;
+var shortPath = (path) => path.includes("/.claude/worktrees/") ? path.slice(path.indexOf(".claude/worktrees/")) : path;
+var CHECKS = { pass: "CI passed", fail: "CI failed", pending: "CI running" };
+var REVIEWS = {
+  approved: "Approved",
+  changes: "Changes requested",
+  required: "Review required"
+};
+var prFacts = (pr) => pr ? [
+  { kind: "pr", text: `${pr.draft ? "Draft " : ""}PR #${pr.number}`, url: pr.url },
+  ...CHECKS[pr.checks] ? [{ kind: `checks-${pr.checks}`, text: CHECKS[pr.checks] }] : [],
+  ...REVIEWS[pr.review] ? [{ kind: `review-${pr.review}`, text: REVIEWS[pr.review] }] : []
+] : [];
+var pipeline = (cards, flow) => {
+  const stages = (flow?.stages ?? []).map((stage, index) => ({
+    ...stage,
+    key: index,
+    cards: cards.filter((card) => stage.steps.includes(card.step))
+  }));
+  const placed = new Set(stages.flatMap((stage) => stage.cards));
+  return { stages, hold: cards.filter((card) => !placed.has(card)) };
+};
+var exactNumber = (query) => new RegExp(`^#?(${grammar().query})$`).exec(query.trim().toLowerCase())?.[1];
+var wordRows = (items, text) => {
+  const isMain = (item) => !item.isGoTo && !item.isAlternate;
+  const words = text.split(/\s+/);
+  const rowOf = (item) => `${item.group}\x00${item.number}`;
+  const mains = new Map;
+  for (const item of items)
+    if (isMain(item) && !mains.has(rowOf(item)))
+      mains.set(rowOf(item), item);
+  return items.filter((item) => {
+    if (item.isGoTo || !words.every((word) => `${item.label} ${item.context ?? ""}`.toLowerCase().includes(word)))
+      return false;
+    if (!item.isAlternate)
+      return true;
+    const label = item.label.toLowerCase();
+    const main = mains.get(rowOf(item))?.label.toLowerCase() ?? "";
+    return words.some((word) => label.includes(word) && !main.includes(word));
+  });
+};
+var filterItems = (items, query) => {
+  const text = query.trim().toLowerCase();
+  const isMain = (item) => !item.isGoTo && !item.isAlternate;
+  if (text === "")
+    return items.filter(isMain);
+  const number = exactNumber(text);
+  if (number) {
+    const exact = items.filter((item) => item.number === number);
+    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
+    const onlyRow = ({ number: key }) => others.find((item) => item.number === key && item.isGoTo) ?? others.find((item) => item.number === key && isMain(item));
+    const keyRows = [
+      ...exact.filter((item) => item.isGoTo),
+      ...exact.filter((item) => !item.isGoTo),
+      ...items.filter((item) => item.number === null && item.context === text),
+      ...others.filter((item) => item === onlyRow(item))
+    ];
+    if (text.includes("#") || !/[a-z]/.test(text))
+      return keyRows;
+    const shown = new Set(keyRows);
+    return [...keyRows, ...wordRows(items, text).filter((item) => !shown.has(item))];
+  }
+  return wordRows(items, text);
+};
+
+// engine/node_modules/@base-ui/react/toast/provider/ToastProvider.mjs
+var React26 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/useOnMount.mjs
+var React20 = __toESM(require_react(), 1);
+"use client";
+function useOnMount(fn) {
+  React20.useEffect(fn, EMPTY_ARRAY);
+}
+
+// engine/node_modules/@base-ui/react/toast/provider/ToastProviderContext.mjs
+var React21 = __toESM(require_react(), 1);
+"use client";
+var ToastContext = /* @__PURE__ */ React21.createContext(undefined);
+if (false)
+  ;
+function useToastProviderContext() {
+  const context = React21.useContext(ToastContext);
+  if (!context) {
+    throw new Error(formatErrorMessage_default(73));
+  }
+  return context;
+}
+
+// engine/node_modules/@base-ui/utils/store/useStore.mjs
+var React23 = __toESM(require_react(), 1);
+var import_shim = __toESM(require_shim(), 1);
+var import_with_selector = __toESM(require_with_selector(), 1);
+
+// engine/node_modules/@base-ui/utils/fastHooks.mjs
+var React22 = __toESM(require_react(), 1);
+var hooks = [];
+var currentInstance = undefined;
+function getInstance() {
+  return currentInstance;
+}
+function register(hook) {
+  hooks.push(hook);
+}
+function fastComponent(fn) {
+  const FastComponent = (props, forwardedRef) => {
+    const instance = useRefWithInit(createInstance).current;
+    let result;
+    try {
+      currentInstance = instance;
+      for (const hook of hooks) {
+        hook.before(instance);
+      }
+      result = fn(props, forwardedRef);
+      for (const hook of hooks) {
+        hook.after(instance);
+      }
+      instance.didInitialize = true;
+    } finally {
+      currentInstance = undefined;
+    }
+    return result;
+  };
+  FastComponent.displayName = fn.displayName || fn.name;
+  return FastComponent;
+}
+function fastComponentRef(fn) {
+  return /* @__PURE__ */ React22.forwardRef(fastComponent(fn));
+}
+function createInstance() {
+  return {
+    didInitialize: false
+  };
+}
+
+// engine/node_modules/@base-ui/utils/store/useStore.mjs
+var canUseRawUseSyncExternalStore = isReactVersionAtLeast(19);
+var useStoreImplementation = canUseRawUseSyncExternalStore ? useStoreFast : useStoreLegacy;
+function useStore(store, selector, a1, a2, a3) {
+  return useStoreImplementation(store, selector, a1, a2, a3);
+}
+function useStoreR19(store, selector, a1, a2, a3) {
+  const getSelection = React23.useCallback(() => selector(store.getSnapshot(), a1, a2, a3), [store, selector, a1, a2, a3]);
+  return import_shim.useSyncExternalStore(store.subscribe, getSelection, getSelection);
+}
+register({
+  before(instance) {
+    instance.syncIndex = 0;
+    if (!instance.didInitialize) {
+      instance.syncTick = 1;
+      instance.syncHooks = [];
+      instance.didChangeStore = true;
+      instance.getSnapshot = () => {
+        let didChange = false;
+        for (let i = 0;i < instance.syncHooks.length; i += 1) {
+          const hook = instance.syncHooks[i];
+          const value = hook.selector(hook.store.state, hook.a1, hook.a2, hook.a3);
+          if (!Object.is(hook.value, value)) {
+            didChange = true;
+            hook.value = value;
+          }
+        }
+        if (didChange) {
+          instance.syncTick += 1;
+        }
+        return instance.syncTick;
+      };
+    }
+  },
+  after(instance) {
+    if (instance.syncHooks.length > 0) {
+      if (instance.didChangeStore) {
+        instance.didChangeStore = false;
+        instance.subscribe = (onStoreChange) => {
+          const stores = new Set;
+          for (const hook of instance.syncHooks) {
+            stores.add(hook.store);
+          }
+          const unsubscribes = [];
+          for (const store of stores) {
+            unsubscribes.push(store.subscribe(onStoreChange));
+          }
+          return () => {
+            for (const unsubscribe of unsubscribes) {
+              unsubscribe();
+            }
+          };
+        };
+      }
+      import_shim.useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot);
+    }
+  }
+});
+function useStoreFast(store, selector, a1, a2, a3) {
+  const instance = getInstance();
+  if (!instance) {
+    return useStoreR19(store, selector, a1, a2, a3);
+  }
+  const index = instance.syncIndex;
+  instance.syncIndex += 1;
+  let hook;
+  if (!instance.didInitialize) {
+    hook = {
+      store,
+      selector,
+      a1,
+      a2,
+      a3,
+      value: selector(store.getSnapshot(), a1, a2, a3)
+    };
+    instance.syncHooks.push(hook);
+  } else {
+    hook = instance.syncHooks[index];
+    if (hook.store !== store || hook.selector !== selector || !Object.is(hook.a1, a1) || !Object.is(hook.a2, a2) || !Object.is(hook.a3, a3)) {
+      if (hook.store !== store) {
+        instance.didChangeStore = true;
+      }
+      hook.store = store;
+      hook.selector = selector;
+      hook.a1 = a1;
+      hook.a2 = a2;
+      hook.a3 = a3;
+      hook.value = selector(store.getSnapshot(), a1, a2, a3);
+    }
+  }
+  return hook.value;
+}
+function useStoreLegacy(store, selector, a1, a2, a3) {
+  return import_with_selector.useSyncExternalStoreWithSelector(store.subscribe, store.getSnapshot, store.getSnapshot, (state) => selector(state, a1, a2, a3));
+}
+
+// engine/node_modules/@base-ui/utils/store/Store.mjs
+class Store {
+  static create(state) {
+    return new this(state);
+  }
+  constructor(state) {
+    this.state = state;
+    this.listeners = new Set;
+    this.updateTick = 0;
+  }
+  subscribe = (fn) => {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  };
+  getSnapshot = () => {
+    return this.state;
+  };
+  setState(newState) {
+    if (this.state === newState) {
+      return;
+    }
+    this.state = newState;
+    this.updateTick += 1;
+    const currentTick = this.updateTick;
+    for (const listener of this.listeners) {
+      if (currentTick !== this.updateTick) {
+        return;
+      }
+      listener(newState);
+    }
+  }
+  update(changes) {
+    for (const key in changes) {
+      if (!Object.is(this.state[key], changes[key])) {
+        this.setState({
+          ...this.state,
+          ...changes
+        });
+        return;
+      }
+    }
+  }
+  set(key, value) {
+    if (!Object.is(this.state[key], value)) {
+      this.setState({
+        ...this.state,
+        [key]: value
+      });
+    }
+  }
+  notifyAll() {
+    const newState = {
+      ...this.state
+    };
+    this.setState(newState);
+  }
+  use(selector, a1, a2, a3) {
+    return useStore(this, selector, a1, a2, a3);
+  }
+}
+
+// engine/node_modules/@base-ui/utils/store/ReactStore.mjs
+var React24 = __toESM(require_react(), 1);
+"use client";
+
+class ReactStore extends Store {
+  constructor(state, context = {}, selectors) {
+    super(state);
+    this.context = context;
+    this.selectors = selectors;
+  }
+  useSyncedValue(key, value) {
+    React24.useDebugValue(key);
+    const store = this;
+    useIsoLayoutEffect(() => {
+      if (store.state[key] !== value) {
+        store.set(key, value);
+      }
+    }, [store, key, value]);
+  }
+  useSyncedValueWithCleanup(key, value) {
+    const store = this;
+    useIsoLayoutEffect(() => {
+      if (store.state[key] !== value) {
+        store.set(key, value);
+      }
+      return () => {
+        store.set(key, undefined);
+      };
+    }, [store, key, value]);
+  }
+  useSyncedValues(statePart) {
+    const store = this;
+    if (false) {}
+    const dependencies = Object.values(statePart);
+    useIsoLayoutEffect(() => {
+      store.update(statePart);
+    }, [store, ...dependencies]);
+  }
+  useControlledProp(key, controlled) {
+    React24.useDebugValue(key);
+    const store = this;
+    const isControlled = controlled !== undefined;
+    useIsoLayoutEffect(() => {
+      if (isControlled && !Object.is(store.state[key], controlled)) {
+        store.setState({
+          ...store.state,
+          [key]: controlled
+        });
+      }
+    }, [store, key, controlled, isControlled]);
+    if (false) {}
+  }
+  select(key, a1, a2, a3) {
+    const selector = this.selectors[key];
+    return selector(this.state, a1, a2, a3);
+  }
+  useState(key, a1, a2, a3) {
+    React24.useDebugValue(key);
+    return useStore(this, this.selectors[key], a1, a2, a3);
+  }
+  useContextCallback(key, fn) {
+    React24.useDebugValue(key);
+    const stableFunction = useStableCallback(fn ?? NOOP);
+    this.context[key] = stableFunction;
+  }
+  useStateSetter(key) {
+    const ref = React24.useRef(undefined);
+    if (ref.current === undefined) {
+      ref.current = (value) => {
+        this.set(key, value);
+      };
+    }
+    return ref.current;
+  }
+  observe(selector, listener) {
+    let selectFn;
+    if (typeof selector === "function") {
+      selectFn = selector;
+    } else {
+      selectFn = this.selectors[selector];
+    }
+    let prevValue = selectFn(this.state);
+    listener(prevValue, prevValue, this);
+    return this.subscribe((nextState) => {
+      const nextValue = selectFn(nextState);
+      if (!Object.is(prevValue, nextValue)) {
+        const oldValue = prevValue;
+        prevValue = nextValue;
+        listener(nextValue, oldValue, this);
+      }
+    });
+  }
+}
+
+// engine/node_modules/@base-ui/utils/mergeCleanups.mjs
+function mergeCleanups(...cleanups) {
+  return () => {
+    for (let i = 0;i < cleanups.length; i += 1) {
+      const cleanup = cleanups[i];
+      if (cleanup) {
+        cleanup();
+      }
+    }
+  };
+}
 
 // engine/node_modules/@base-ui/utils/addEventListener.mjs
 function addEventListener2(target, type, listener, options) {
@@ -17434,91 +18068,19 @@ function addEventListener2(target, type, listener, options) {
   };
 }
 
-// engine/node_modules/@base-ui/utils/platform/shared.mjs
-function readRawData() {
-  if (typeof navigator === "undefined") {
-    return {
-      userAgent: "",
-      platform: "",
-      maxTouchPoints: 0
-    };
-  }
-  if (false) {}
-  return {
-    userAgent: navigator.userAgent,
-    platform: navigator.platform ?? "",
-    maxTouchPoints: navigator.maxTouchPoints ?? 0
-  };
-}
-var {
-  userAgent,
-  platform,
-  maxTouchPoints
-} = readRawData();
-var lowerUserAgent = userAgent.toLowerCase();
-var lowerPlatform = platform.toLowerCase();
-
-// engine/node_modules/@base-ui/utils/platform/os.mjs
-var ios = /^i(os$|p)/.test(lowerPlatform) || lowerPlatform === "macintel" && maxTouchPoints > 1;
-var ANDROID_STRING = "android";
-var android = lowerPlatform === ANDROID_STRING || lowerUserAgent.includes(ANDROID_STRING);
-var mac = !ios && lowerPlatform.startsWith("mac");
-var windows = lowerPlatform.startsWith("win");
-var linux = !android && /^(linux|chrome os)/.test(lowerPlatform);
-var apple = mac || ios;
-// engine/node_modules/@base-ui/utils/platform/engine.mjs
-var webkit = typeof CSS !== "undefined" && !!CSS.supports?.("-webkit-backdrop-filter:none");
-var gecko = !webkit && lowerUserAgent.includes("firefox");
-var blink = !webkit && lowerUserAgent.includes("chrom");
-// engine/node_modules/@base-ui/utils/platform/screen-reader.mjs
-var voiceOver = apple;
-// engine/node_modules/@base-ui/utils/platform/env.mjs
-var jsdom = /jsdom|happydom/.test(lowerUserAgent);
-// engine/node_modules/@base-ui/utils/useOnMount.mjs
-var React20 = __toESM(require_react(), 1);
+// engine/node_modules/@base-ui/utils/useForcedRerendering.mjs
+var React25 = __toESM(require_react(), 1);
 "use client";
-function useOnMount(fn) {
-  React20.useEffect(fn, EMPTY_ARRAY);
-}
-
-// engine/node_modules/@base-ui/utils/useTimeout.mjs
-"use client";
-var EMPTY = 0;
-
-class Timeout {
-  static create() {
-    return new Timeout;
-  }
-  currentId = EMPTY;
-  start(delay, fn) {
-    this.clear();
-    this.currentId = setTimeout(() => {
-      this.currentId = EMPTY;
-      fn();
-    }, delay);
-  }
-  isStarted() {
-    return this.currentId !== EMPTY;
-  }
-  clear = () => {
-    if (this.currentId !== EMPTY) {
-      clearTimeout(this.currentId);
-      this.currentId = EMPTY;
-    }
-  };
-  disposeEffect = () => {
-    return this.clear;
-  };
-}
-function useTimeout() {
-  const timeout = useRefWithInit(Timeout.create).current;
-  useOnMount(timeout.disposeEffect);
-  return timeout;
+function useForcedRerendering() {
+  const [, setState] = React25.useState({});
+  return React25.useCallback(() => {
+    setState({});
+  }, []);
 }
 
 // engine/node_modules/@base-ui/utils/useAnimationFrame.mjs
 "use client";
-var EMPTY2 = null;
+var EMPTY = null;
 var LAST_RAF = globalThis.requestAnimationFrame;
 
 class Scheduler2 {
@@ -17575,18 +18137,18 @@ class AnimationFrame {
   static cancel(id) {
     return scheduler.cancel(id);
   }
-  currentId = EMPTY2;
+  currentId = EMPTY;
   request(fn) {
     this.cancel();
     this.currentId = scheduler.request(() => {
-      this.currentId = EMPTY2;
+      this.currentId = EMPTY;
       fn();
     });
   }
   cancel = () => {
-    if (this.currentId !== EMPTY2) {
+    if (this.currentId !== EMPTY) {
       scheduler.cancel(this.currentId);
-      this.currentId = EMPTY2;
+      this.currentId = EMPTY;
     }
   };
   disposeEffect = () => {
@@ -17599,311 +18161,104 @@ function useAnimationFrame() {
   return timeout;
 }
 
-// engine/node_modules/@base-ui/utils/useScrollLock.mjs
+// engine/node_modules/@base-ui/utils/useTimeout.mjs
 "use client";
-var originalHtmlStyles = {};
-var originalBodyStyles = {};
-var originalHtmlScrollBehavior = "";
-function getViewportScroller(html, body) {
-  return isOverflowElement(html) ? html : body;
-}
-function isPageScrollLocked(win, html, body) {
-  return /hidden|clip/.test(win.getComputedStyle(getViewportScroller(html, body)).overflowY);
-}
-function hasInsetScrollbars(referenceElement) {
-  if (typeof document === "undefined") {
-    return false;
+var EMPTY2 = 0;
+
+class Timeout {
+  static create() {
+    return new Timeout;
   }
-  const doc = ownerDocument(referenceElement);
-  const win = getWindow(doc);
-  return win.innerWidth - doc.documentElement.clientWidth > 0;
-}
-function supportsStableScrollbarGutter(referenceElement) {
-  const supported = typeof CSS !== "undefined" && CSS.supports && CSS.supports("scrollbar-gutter", "stable");
-  if (!supported || typeof document === "undefined") {
-    return false;
+  currentId = EMPTY2;
+  start(delay, fn) {
+    this.clear();
+    this.currentId = setTimeout(() => {
+      this.currentId = EMPTY2;
+      fn();
+    }, delay);
   }
-  const doc = ownerDocument(referenceElement);
-  const html = doc.documentElement;
-  const body = doc.body;
-  const scrollContainer = getViewportScroller(html, body);
-  const originalScrollContainerOverflowY = scrollContainer.style.overflowY;
-  const originalHtmlStyleGutter = html.style.scrollbarGutter;
-  html.style.scrollbarGutter = "stable";
-  scrollContainer.style.overflowY = "scroll";
-  const before = scrollContainer.offsetWidth;
-  scrollContainer.style.overflowY = "hidden";
-  const after = scrollContainer.offsetWidth;
-  scrollContainer.style.overflowY = originalScrollContainerOverflowY;
-  html.style.scrollbarGutter = originalHtmlStyleGutter;
-  return before === after;
-}
-function preventScrollOverlayScrollbars(referenceElement) {
-  const doc = ownerDocument(referenceElement);
-  const html = doc.documentElement;
-  const body = doc.body;
-  const elementToLock = getViewportScroller(html, body);
-  const originalElementToLockStyles = {
-    overflowY: elementToLock.style.overflowY,
-    overflowX: elementToLock.style.overflowX
+  isStarted() {
+    return this.currentId !== EMPTY2;
+  }
+  clear = () => {
+    if (this.currentId !== EMPTY2) {
+      clearTimeout(this.currentId);
+      this.currentId = EMPTY2;
+    }
   };
-  Object.assign(elementToLock.style, {
-    overflowY: "hidden",
-    overflowX: "hidden"
-  });
-  return () => {
-    Object.assign(elementToLock.style, originalElementToLockStyles);
+  disposeEffect = () => {
+    return this.clear;
   };
 }
-function preventScrollInsetScrollbars(referenceElement) {
-  const doc = ownerDocument(referenceElement);
-  const html = doc.documentElement;
-  const body = doc.body;
-  const win = getWindow(html);
-  let scrollTop = 0;
-  let scrollLeft = 0;
-  let updateGutterOnly = false;
-  const resizeFrame = AnimationFrame.create();
-  if (exports_engine.webkit && (win.visualViewport?.scale ?? 1) !== 1) {
-    return () => {};
-  }
-  function lockScroll() {
-    const htmlStyles = win.getComputedStyle(html);
-    const bodyStyles = win.getComputedStyle(body);
-    const htmlScrollbarGutterValue = htmlStyles.scrollbarGutter || "";
-    const hasBothEdges = htmlScrollbarGutterValue.includes("both-edges");
-    const scrollbarGutterValue = hasBothEdges ? "stable both-edges" : "stable";
-    scrollTop = html.scrollTop;
-    scrollLeft = html.scrollLeft;
-    originalHtmlStyles = {
-      scrollbarGutter: html.style.scrollbarGutter,
-      overflowY: html.style.overflowY,
-      overflowX: html.style.overflowX
+function useTimeout() {
+  const timeout = useRefWithInit(Timeout.create).current;
+  useOnMount(timeout.disposeEffect);
+  return timeout;
+}
+
+// engine/node_modules/@base-ui/utils/generateId.mjs
+var counter = 0;
+function generateId(prefix) {
+  counter += 1;
+  return `${prefix}-${Math.random().toString(36).slice(2, 6)}-${counter}`;
+}
+
+// engine/node_modules/@base-ui/react/toast/utils/resolvePromiseOptions.mjs
+function resolvePromiseOptions(options, result) {
+  if (typeof options === "string") {
+    return {
+      description: options
     };
-    originalHtmlScrollBehavior = html.style.scrollBehavior;
-    originalBodyStyles = {
-      position: body.style.position,
-      height: body.style.height,
-      width: body.style.width,
-      boxSizing: body.style.boxSizing,
-      overflowY: body.style.overflowY,
-      overflowX: body.style.overflowX,
-      scrollBehavior: body.style.scrollBehavior
+  }
+  if (typeof options === "function") {
+    const resolvedOptions = options(result);
+    return typeof resolvedOptions === "string" ? {
+      description: resolvedOptions
+    } : resolvedOptions;
+  }
+  return options;
+}
+
+// engine/node_modules/@base-ui/utils/platform/shared.mjs
+function readRawData() {
+  if (typeof navigator === "undefined") {
+    return {
+      userAgent: "",
+      platform: "",
+      maxTouchPoints: 0
     };
-    const isScrollableY = html.scrollHeight > html.clientHeight;
-    const isScrollableX = html.scrollWidth > html.clientWidth;
-    const hasConstantOverflowY = htmlStyles.overflowY === "scroll" || bodyStyles.overflowY === "scroll";
-    const hasConstantOverflowX = htmlStyles.overflowX === "scroll" || bodyStyles.overflowX === "scroll";
-    const scrollbarWidth = Math.max(0, win.innerWidth - body.clientWidth);
-    const scrollbarHeight = Math.max(0, win.innerHeight - body.clientHeight);
-    const marginY = parseFloat(bodyStyles.marginTop) + parseFloat(bodyStyles.marginBottom);
-    const marginX = parseFloat(bodyStyles.marginLeft) + parseFloat(bodyStyles.marginRight);
-    const elementToLock = getViewportScroller(html, body);
-    updateGutterOnly = supportsStableScrollbarGutter(referenceElement);
-    if (updateGutterOnly) {
-      html.style.scrollbarGutter = scrollbarGutterValue;
-      elementToLock.style.overflowY = "hidden";
-      elementToLock.style.overflowX = "hidden";
-      return;
-    }
-    Object.assign(html.style, {
-      scrollbarGutter: scrollbarGutterValue,
-      overflowY: "hidden",
-      overflowX: "hidden"
-    });
-    if (isScrollableY || hasConstantOverflowY) {
-      html.style.overflowY = "scroll";
-    }
-    if (isScrollableX || hasConstantOverflowX) {
-      html.style.overflowX = "scroll";
-    }
-    Object.assign(body.style, {
-      position: "relative",
-      height: marginY || scrollbarHeight ? `calc(100dvh - ${marginY + scrollbarHeight}px)` : "100dvh",
-      width: marginX || scrollbarWidth ? `calc(100vw - ${marginX + scrollbarWidth}px)` : "100vw",
-      boxSizing: "border-box",
-      overflowY: "hidden",
-      overflowX: "hidden",
-      scrollBehavior: "unset"
-    });
-    body.scrollTop = scrollTop;
-    body.scrollLeft = scrollLeft;
-    html.setAttribute("data-base-ui-scroll-locked", "");
-    html.style.scrollBehavior = "unset";
   }
-  function cleanup() {
-    Object.assign(html.style, originalHtmlStyles);
-    Object.assign(body.style, originalBodyStyles);
-    if (!updateGutterOnly) {
-      html.scrollTop = scrollTop;
-      html.scrollLeft = scrollLeft;
-      html.removeAttribute("data-base-ui-scroll-locked");
-      html.style.scrollBehavior = originalHtmlScrollBehavior;
-    }
-  }
-  function handleResize() {
-    cleanup();
-    resizeFrame.request(lockScroll);
-  }
-  lockScroll();
-  const unsubscribeResize = addEventListener2(win, "resize", handleResize);
-  return () => {
-    resizeFrame.cancel();
-    cleanup();
-    if (typeof win.removeEventListener === "function") {
-      unsubscribeResize();
-    }
+  if (false) {}
+  return {
+    userAgent: navigator.userAgent,
+    platform: navigator.platform ?? "",
+    maxTouchPoints: navigator.maxTouchPoints ?? 0
   };
 }
+var {
+  userAgent,
+  platform,
+  maxTouchPoints
+} = readRawData();
+var lowerUserAgent = userAgent.toLowerCase();
+var lowerPlatform = platform.toLowerCase();
 
-class ScrollLocker {
-  lockCount = 0;
-  restore = null;
-  timeoutLock = Timeout.create();
-  timeoutUnlock = Timeout.create();
-  acquire(referenceElement) {
-    this.lockCount += 1;
-    if (this.lockCount === 1 && this.restore === null) {
-      this.timeoutLock.start(0, () => this.lock(referenceElement));
-    }
-    return this.release;
-  }
-  release = () => {
-    this.lockCount -= 1;
-    if (this.lockCount === 0 && this.restore) {
-      this.timeoutUnlock.start(0, this.unlock);
-    }
-  };
-  unlock = () => {
-    if (this.lockCount === 0 && this.restore) {
-      this.restore?.();
-      this.restore = null;
-    }
-  };
-  lock(referenceElement) {
-    if (this.lockCount === 0 || this.restore !== null) {
-      return;
-    }
-    const doc = ownerDocument(referenceElement);
-    const html = doc.documentElement;
-    const body = doc.body;
-    const win = getWindow(html);
-    if (isPageScrollLocked(win, html, body)) {
-      const observer = new win.MutationObserver(() => {
-        if (isPageScrollLocked(win, html, body)) {
-          return;
-        }
-        observer.disconnect();
-        this.restore = null;
-        this.lock(referenceElement);
-      });
-      const options = {
-        attributes: true
-      };
-      observer.observe(html, options);
-      observer.observe(body, options);
-      this.restore = () => observer.disconnect();
-      return;
-    }
-    const hasOverlayScrollbars = exports_os.ios || !hasInsetScrollbars(referenceElement);
-    this.restore = hasOverlayScrollbars ? preventScrollOverlayScrollbars(referenceElement) : preventScrollInsetScrollbars(referenceElement);
-  }
-}
-var SCROLL_LOCKER = new ScrollLocker;
-function useScrollLock(enabled = true, referenceElement = null) {
-  useIsoLayoutEffect(() => {
-    if (!enabled) {
-      return;
-    }
-    return SCROLL_LOCKER.acquire(referenceElement);
-  }, [enabled, referenceElement]);
-}
-// engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingFocusManager.mjs
-var React26 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/utils/mergeCleanups.mjs
-function mergeCleanups(...cleanups) {
-  return () => {
-    for (let i = 0;i < cleanups.length; i += 1) {
-      const cleanup = cleanups[i];
-      if (cleanup) {
-        cleanup();
-      }
-    }
-  };
-}
-
-// engine/node_modules/@base-ui/utils/useValueAsRef.mjs
-"use client";
-function useValueAsRef(value) {
-  const latest = useRefWithInit(createLatestRef, value).current;
-  latest.next = value;
-  useIsoLayoutEffect(latest.effect);
-  return latest;
-}
-function createLatestRef(value) {
-  const latest = {
-    current: value,
-    next: value,
-    effect: () => {
-      latest.current = latest.next;
-    }
-  };
-  return latest;
-}
-
-// engine/node_modules/@base-ui/react/utils/FocusGuard.mjs
-var React21 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/utils/visuallyHidden.mjs
-var visuallyHiddenBase = {
-  clipPath: "inset(50%)",
-  overflow: "hidden",
-  whiteSpace: "nowrap",
-  border: 0,
-  padding: 0,
-  width: 1,
-  height: 1,
-  margin: -1
-};
-var visuallyHidden = {
-  ...visuallyHiddenBase,
-  position: "fixed",
-  margin: 0,
-  top: 0,
-  left: 0
-};
-var visuallyHiddenInput = {
-  ...visuallyHiddenBase,
-  position: "absolute"
-};
-
-// engine/node_modules/@base-ui/react/utils/FocusGuard.mjs
-var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var FocusGuard = /* @__PURE__ */ React21.forwardRef(function FocusGuard(props, ref) {
-  const [role, setRole] = React21.useState();
-  useIsoLayoutEffect(() => {
-    if (exports_screen_reader.voiceOver && exports_engine.webkit) {
-      setRole("button");
-    }
-  }, []);
-  const restProps = {
-    tabIndex: 0,
-    role
-  };
-  return /* @__PURE__ */ import_jsx_runtime4.jsx("span", {
-    ...props,
-    ref,
-    style: visuallyHidden,
-    "aria-hidden": role ? undefined : true,
-    ...restProps,
-    "data-base-ui-focus-guard": ""
-  });
-});
-if (false)
-  ;
-
+// engine/node_modules/@base-ui/utils/platform/os.mjs
+var ios = /^i(os$|p)/.test(lowerPlatform) || lowerPlatform === "macintel" && maxTouchPoints > 1;
+var ANDROID_STRING = "android";
+var android = lowerPlatform === ANDROID_STRING || lowerUserAgent.includes(ANDROID_STRING);
+var mac = !ios && lowerPlatform.startsWith("mac");
+var windows = lowerPlatform.startsWith("win");
+var linux = !android && /^(linux|chrome os)/.test(lowerPlatform);
+var apple = mac || ios;
+// engine/node_modules/@base-ui/utils/platform/engine.mjs
+var webkit = typeof CSS !== "undefined" && !!CSS.supports?.("-webkit-backdrop-filter:none");
+var gecko = !webkit && lowerUserAgent.includes("firefox");
+var blink = !webkit && lowerUserAgent.includes("chrom");
+// engine/node_modules/@base-ui/utils/platform/screen-reader.mjs
+var voiceOver = apple;
+// engine/node_modules/@base-ui/utils/platform/env.mjs
+var jsdom = /jsdom|happydom/.test(lowerUserAgent);
 // engine/node_modules/@base-ui/utils/shadowDom.mjs
 function activeElement2(doc) {
   let element = doc.activeElement;
@@ -18102,6 +18457,24 @@ function getFloatingFocusElement(floatingElement) {
     return null;
   }
   return floatingElement.hasAttribute(FOCUSABLE_ATTRIBUTE) ? floatingElement : floatingElement.querySelector(`[${FOCUSABLE_ATTRIBUTE}]`) || floatingElement;
+}
+
+// engine/node_modules/@base-ui/react/floating-ui-react/utils/nodes.mjs
+function getNodeChildren(nodes, id, onlyOpenChildren = true) {
+  const directChildren = nodes.filter((node) => node.parentId === id);
+  return directChildren.flatMap((child) => [...!onlyOpenChildren || child.context?.open ? [child] : [], ...getNodeChildren(nodes, child.id, onlyOpenChildren)]);
+}
+function getNodeAncestors(nodes, id) {
+  let allAncestors = [];
+  let currentParentId = nodes.find((node) => node.id === id)?.parentId;
+  while (currentParentId) {
+    const currentNode = nodes.find((node) => node.id === currentParentId);
+    currentParentId = currentNode?.parentId;
+    if (currentNode) {
+      allAncestors = allAncestors.concat(currentNode);
+    }
+  }
+  return allAncestors;
 }
 
 // engine/node_modules/@base-ui/react/floating-ui-react/utils/event.mjs
@@ -18799,24 +19172,1581 @@ function enableFocusInside(container) {
     }
   });
 }
-
-// engine/node_modules/@base-ui/react/floating-ui-react/utils/nodes.mjs
-function getNodeChildren(nodes, id, onlyOpenChildren = true) {
-  const directChildren = nodes.filter((node) => node.parentId === id);
-  return directChildren.flatMap((child) => [...!onlyOpenChildren || child.context?.open ? [child] : [], ...getNodeChildren(nodes, child.id, onlyOpenChildren)]);
+// engine/node_modules/@base-ui/react/toast/store.mjs
+function createToastMetadata(toasts) {
+  const metadata = new Map;
+  let visibleIndex = 0;
+  let offsetY = 0;
+  toasts.forEach((toast, toastIndex) => {
+    const isEnding = toast.transitionStatus === "ending";
+    metadata.set(toast.id, {
+      value: toast,
+      domIndex: toastIndex,
+      visibleIndex: isEnding ? -1 : visibleIndex,
+      offsetY
+    });
+    offsetY += toast.height || 0;
+    if (!isEnding) {
+      visibleIndex += 1;
+    }
+  });
+  return metadata;
 }
-function getNodeAncestors(nodes, id) {
-  let allAncestors = [];
-  let currentParentId = nodes.find((node) => node.id === id)?.parentId;
-  while (currentParentId) {
-    const currentNode = nodes.find((node) => node.id === currentParentId);
-    currentParentId = currentNode?.parentId;
-    if (currentNode) {
-      allAncestors = allAncestors.concat(currentNode);
+function applyLimited(toasts, limit) {
+  let activeIndex = 0;
+  return toasts.map((toast) => {
+    if (toast.transitionStatus === "ending") {
+      return toast;
+    }
+    const limited = activeIndex >= limit;
+    activeIndex += 1;
+    return toast.limited === limited ? toast : {
+      ...toast,
+      limited
+    };
+  });
+}
+var selectors = {
+  toasts: (state) => state.toasts,
+  isEmpty: (state) => state.toasts.length === 0,
+  toast: (state, id) => state.toastMetadata.get(id)?.value,
+  toastIndex: (state, id) => state.toastMetadata.get(id)?.domIndex ?? -1,
+  toastOffsetY: (state, id) => state.toastMetadata.get(id)?.offsetY ?? 0,
+  toastVisibleIndex: (state, id) => state.toastMetadata.get(id)?.visibleIndex ?? -1,
+  focused: (state) => state.focused,
+  expanded: (state) => state.hovering || state.focused,
+  expandedOrOutOfFocus: (state) => state.hovering || state.focused || !state.isWindowFocused,
+  prevFocusElement: (state) => state.prevFocusElement
+};
+
+class ToastStore extends ReactStore {
+  timers = new Map;
+  areTimersPaused = false;
+  constructor(initialState) {
+    super({
+      ...initialState,
+      toastMetadata: createToastMetadata(initialState.toasts)
+    }, {}, selectors);
+  }
+  setViewport = (viewport) => {
+    this.set("viewport", viewport);
+  };
+  syncProviderProps(timeout, limit) {
+    const limitChanged = this.state.limit !== limit;
+    if (this.state.timeout === timeout && !limitChanged) {
+      return;
+    }
+    const updates = {
+      timeout,
+      limit
+    };
+    if (limitChanged) {
+      const newToasts = applyLimited(this.state.toasts, limit);
+      updates.toasts = newToasts;
+      updates.toastMetadata = createToastMetadata(newToasts);
+    }
+    this.update(updates);
+  }
+  disposeEffect = () => {
+    return () => {
+      this.timers.forEach((timer) => {
+        timer.timeout?.clear();
+      });
+      this.timers.clear();
+    };
+  };
+  removeToast(toastId, skipOnRemove = false) {
+    const index = selectors.toastIndex(this.state, toastId);
+    if (index === -1) {
+      return;
+    }
+    const toast = this.state.toasts[index];
+    if (!skipOnRemove) {
+      toast?.onRemove?.();
+    }
+    const newToasts = [...this.state.toasts];
+    newToasts.splice(index, 1);
+    this.setToasts(newToasts);
+  }
+  addToast = (toast) => {
+    const {
+      timeout,
+      limit
+    } = this.state;
+    const id = toast.id || generateId("toast");
+    if (toast.id) {
+      const existingToast = selectors.toast(this.state, toast.id);
+      if (existingToast) {
+        if (existingToast.transitionStatus === "ending") {
+          this.removeToast(toast.id, true);
+        } else {
+          const {
+            id: ignoredId,
+            transitionStatus: ignoredTransitionStatus,
+            ...updates
+          } = toast;
+          this.updateToastInternal(toast.id, updates, true, true);
+          return toast.id;
+        }
+      }
+    }
+    const toastToAdd = {
+      ...toast,
+      id,
+      updateKey: 0,
+      transitionStatus: "starting"
+    };
+    const updatedToasts = [toastToAdd, ...this.state.toasts];
+    this.setToasts(applyLimited(updatedToasts, limit));
+    const duration = toastToAdd.timeout ?? timeout;
+    if (toastToAdd.type !== "loading" && duration > 0) {
+      this.scheduleTimer(id, duration, () => this.closeToast(id));
+    }
+    if (selectors.expandedOrOutOfFocus(this.state)) {
+      this.pauseTimers();
+    }
+    return id;
+  };
+  updateToast = (id, updates) => {
+    const prevToast = selectors.toast(this.state, id);
+    if (!prevToast || prevToast.transitionStatus === "ending") {
+      return;
+    }
+    this.updateToastInternal(id, typeof updates === "function" ? updates(prevToast) : updates, false, true);
+  };
+  updateToastInternal = (id, updates, resetTimer = false, markUpdated = false) => {
+    const {
+      timeout,
+      toasts
+    } = this.state;
+    const prevToast = selectors.toast(this.state, id);
+    if (!prevToast) {
+      return;
+    }
+    if (prevToast.transitionStatus === "ending") {
+      return;
+    }
+    const nextToast = {
+      ...prevToast,
+      ...updates,
+      ...markUpdated && {
+        updateKey: prevToast.updateKey + 1
+      }
+    };
+    this.setToasts(toasts.map((toast) => toast.id === id ? nextToast : toast));
+    const nextTimeout = nextToast.timeout ?? timeout;
+    const prevTimeout = prevToast.timeout ?? timeout;
+    const timeoutUpdated = Object.hasOwn(updates, "timeout");
+    const shouldHaveTimer = nextToast.transitionStatus !== "ending" && nextToast.type !== "loading" && nextTimeout > 0;
+    const hasTimer = this.timers.has(id);
+    const timeoutChanged = prevTimeout !== nextTimeout;
+    const wasLoading = prevToast.type === "loading";
+    if (!shouldHaveTimer && hasTimer) {
+      this.clearTimer(id);
+      return;
+    }
+    if (shouldHaveTimer && (!hasTimer || timeoutChanged || timeoutUpdated || wasLoading || resetTimer)) {
+      this.clearTimer(id);
+      this.scheduleTimer(id, nextTimeout, () => this.closeToast(id));
+      if (selectors.expandedOrOutOfFocus(this.state)) {
+        this.pauseTimers();
+      }
+    }
+  };
+  closeToast = (toastId) => {
+    const closeAll = toastId === undefined;
+    const {
+      limit,
+      toasts
+    } = this.state;
+    let toastsToClose;
+    if (closeAll) {
+      toastsToClose = toasts;
+      this.clearTimers();
+    } else {
+      const toast = selectors.toast(this.state, toastId);
+      if (!toast) {
+        return;
+      }
+      toastsToClose = [toast];
+      this.clearTimer(toastId);
+    }
+    const endingToasts = toasts.map((item) => closeAll || item.id === toastId ? {
+      ...item,
+      transitionStatus: "ending",
+      height: 0
+    } : item);
+    const newToasts = applyLimited(endingToasts, limit);
+    this.setToasts(newToasts, !newToasts.some((toast) => toast.transitionStatus !== "ending"));
+    toastsToClose.forEach((toast) => {
+      if (toast.transitionStatus !== "ending") {
+        toast.onClose?.();
+      }
+    });
+    this.handleFocusManagement(toastId);
+  };
+  promiseToast = (promiseValue, options) => {
+    const loadingOptions = resolvePromiseOptions(options.loading);
+    const id = this.addToast({
+      ...loadingOptions,
+      type: "loading"
+    });
+    const handledPromise = promiseValue.then((result) => {
+      const successOptions = resolvePromiseOptions(options.success, result);
+      this.updateToast(id, {
+        ...successOptions,
+        type: "success",
+        timeout: successOptions.timeout
+      });
+      return result;
+    }).catch((error) => {
+      const errorOptions = resolvePromiseOptions(options.error, error);
+      this.updateToast(id, {
+        ...errorOptions,
+        type: "error",
+        timeout: errorOptions.timeout
+      });
+      return Promise.reject(error);
+    });
+    if ({}.hasOwnProperty.call(options, "setPromise")) {
+      options.setPromise(handledPromise);
+    }
+    return handledPromise;
+  };
+  pauseTimers() {
+    if (this.areTimersPaused) {
+      return;
+    }
+    this.areTimersPaused = true;
+    this.timers.forEach((timer) => {
+      if (timer.timeout) {
+        timer.timeout.clear();
+        timer.remaining = Math.max(timer.remaining - (Date.now() - timer.start), 0);
+      }
+    });
+  }
+  resumeTimers() {
+    if (!this.areTimersPaused) {
+      return;
+    }
+    this.areTimersPaused = false;
+    this.timers.forEach((timer, id) => {
+      timer.remaining = timer.remaining > 0 ? timer.remaining : timer.delay;
+      timer.timeout ??= Timeout.create();
+      timer.timeout.start(timer.remaining, () => {
+        this.handleTimerFired(id);
+        timer.callback();
+      });
+      timer.start = Date.now();
+    });
+  }
+  restoreFocusToPrevElement() {
+    this.state.prevFocusElement?.focus({
+      preventScroll: true
+    });
+  }
+  handleDocumentPointerDown = (event) => {
+    if (event.pointerType !== "touch") {
+      return;
+    }
+    const target = getTarget(event);
+    if (contains(this.state.viewport, target)) {
+      return;
+    }
+    this.resumeTimers();
+    this.update({
+      hovering: false,
+      focused: false
+    });
+  };
+  scheduleTimer(id, delay, callback) {
+    const start = Date.now();
+    const shouldStartActive = !selectors.expandedOrOutOfFocus(this.state);
+    const currentTimeout = shouldStartActive ? Timeout.create() : undefined;
+    currentTimeout?.start(delay, () => {
+      this.handleTimerFired(id);
+      callback();
+    });
+    this.timers.set(id, {
+      timeout: currentTimeout,
+      start,
+      delay,
+      remaining: delay,
+      callback
+    });
+  }
+  clearTimers() {
+    this.timers.forEach((timer) => {
+      timer.timeout?.clear();
+    });
+    this.timers.clear();
+    this.areTimersPaused = false;
+  }
+  clearTimer(id) {
+    const timer = this.timers.get(id);
+    timer?.timeout?.clear();
+    this.timers.delete(id);
+    this.resetPausedStateIfNoTimersRemain();
+  }
+  handleTimerFired(id) {
+    this.timers.delete(id);
+    this.resetPausedStateIfNoTimersRemain();
+  }
+  resetPausedStateIfNoTimersRemain() {
+    if (this.timers.size === 0) {
+      this.areTimersPaused = false;
     }
   }
-  return allAncestors;
+  setToasts(newToasts, clearInteraction = newToasts.length === 0) {
+    const updates = {
+      toasts: newToasts,
+      toastMetadata: createToastMetadata(newToasts)
+    };
+    if (clearInteraction) {
+      updates.hovering = false;
+      updates.focused = false;
+    }
+    this.update(updates);
+  }
+  handleFocusManagement(toastId) {
+    const activeEl = activeElement2(ownerDocument(this.state.viewport));
+    if (!this.state.viewport || !contains(this.state.viewport, activeEl) || !matchesFocusVisible(activeEl)) {
+      return;
+    }
+    if (toastId === undefined) {
+      this.restoreFocusToPrevElement();
+      return;
+    }
+    const toasts = selectors.toasts(this.state);
+    const currentIndex = selectors.toastIndex(this.state, toastId);
+    const scan = (from, step) => {
+      for (let index = from;index >= 0 && index < toasts.length; index += step) {
+        if (toasts[index].transitionStatus !== "ending") {
+          return toasts[index];
+        }
+      }
+      return null;
+    };
+    const nextToast = scan(currentIndex + 1, 1) ?? scan(currentIndex - 1, -1);
+    if (nextToast) {
+      nextToast.ref?.current?.focus();
+    } else {
+      this.restoreFocusToPrevElement();
+    }
+  }
 }
+
+// engine/node_modules/@base-ui/react/toast/provider/ToastProvider.mjs
+var import_jsx_runtime4 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var ToastProvider = function ToastProvider(props) {
+  const {
+    children,
+    timeout = 5000,
+    limit = 3,
+    toastManager
+  } = props;
+  const store = useRefWithInit(() => new ToastStore({
+    timeout,
+    limit,
+    viewport: null,
+    toasts: [],
+    hovering: false,
+    focused: false,
+    isWindowFocused: true,
+    prevFocusElement: null
+  })).current;
+  useOnMount(store.disposeEffect);
+  React26.useEffect(function subscribeToToastManager() {
+    if (!toastManager) {
+      return;
+    }
+    const unsubscribe = toastManager[" subscribe"](({
+      action,
+      options
+    }) => {
+      const id = options.id;
+      if (action === "promise" && options.promise) {
+        store.promiseToast(options.promise, options);
+      } else if (action === "update" && id) {
+        store.updateToast(id, options.updates);
+      } else if (action === "close") {
+        store.closeToast(id);
+      } else {
+        store.addToast(options);
+      }
+    });
+    return unsubscribe;
+  }, [store, toastManager]);
+  return /* @__PURE__ */ import_jsx_runtime4.jsxs(ToastContext.Provider, {
+    value: store,
+    children: [/* @__PURE__ */ import_jsx_runtime4.jsx(ToastProviderPropsSynchronizer, {
+      store,
+      timeout,
+      limit
+    }), children]
+  });
+};
+if (false)
+  ;
+function ToastProviderPropsSynchronizer(props) {
+  const {
+    store,
+    timeout,
+    limit
+  } = props;
+  useIsoLayoutEffect(() => {
+    store.syncProviderProps(timeout, limit);
+  }, [store, timeout, limit]);
+  return null;
+}
+// engine/node_modules/@base-ui/react/toast/viewport/ToastViewport.mjs
+var React28 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/visuallyHidden.mjs
+var visuallyHiddenBase = {
+  clipPath: "inset(50%)",
+  overflow: "hidden",
+  whiteSpace: "nowrap",
+  border: 0,
+  padding: 0,
+  width: 1,
+  height: 1,
+  margin: -1
+};
+var visuallyHidden = {
+  ...visuallyHiddenBase,
+  position: "fixed",
+  margin: 0,
+  top: 0,
+  left: 0
+};
+var visuallyHiddenInput = {
+  ...visuallyHiddenBase,
+  position: "absolute"
+};
+
+// engine/node_modules/@base-ui/react/utils/FocusGuard.mjs
+var React27 = __toESM(require_react(), 1);
+var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var FocusGuard = /* @__PURE__ */ React27.forwardRef(function FocusGuard(props, ref) {
+  const [role, setRole] = React27.useState();
+  useIsoLayoutEffect(() => {
+    if (exports_screen_reader.voiceOver && exports_engine.webkit) {
+      setRole("button");
+    }
+  }, []);
+  const restProps = {
+    tabIndex: 0,
+    role
+  };
+  return /* @__PURE__ */ import_jsx_runtime5.jsx("span", {
+    ...props,
+    ref,
+    style: visuallyHidden,
+    "aria-hidden": role ? undefined : true,
+    ...restProps,
+    "data-base-ui-focus-guard": ""
+  });
+});
+if (false)
+  ;
+
+// engine/node_modules/@base-ui/react/toast/viewport/ToastViewportCssVars.mjs
+var frontmostHeight = "--toast-frontmost-height";
+
+// engine/node_modules/@base-ui/react/toast/viewport/ToastViewport.mjs
+var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var ToastViewport = /* @__PURE__ */ React28.forwardRef(function ToastViewport(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    children,
+    ...elementProps
+  } = componentProps;
+  const store = useToastProviderContext();
+  const windowFocusTimeout = useTimeout();
+  const handlingFocusGuardRef = React28.useRef(false);
+  const markedReadyForMouseLeaveRef = React28.useRef(false);
+  const touchActiveRef = React28.useRef(false);
+  const isEmpty = store.useState("isEmpty");
+  const toasts = store.useState("toasts");
+  const focused = store.useState("focused");
+  const expanded = store.useState("expanded");
+  const prevFocusElement = store.useState("prevFocusElement");
+  const frontmostHeight2 = toasts[0]?.height;
+  const hasTransitioningToasts = toasts.some((toast) => toast.transitionStatus === "ending");
+  const highPriorityToasts = toasts.filter((toast) => toast.priority === "high");
+  React28.useEffect(() => {
+    const viewport = store.state.viewport;
+    if (!viewport || isEmpty) {
+      return;
+    }
+    const win = getWindow(viewport);
+    const doc = ownerDocument(viewport);
+    function handleGlobalKeyDown(event) {
+      if (event.key === "F6" && getTarget(event) !== viewport) {
+        event.preventDefault();
+        store.set("prevFocusElement", activeElement2(doc));
+        viewport?.focus({
+          preventScroll: true
+        });
+        store.pauseTimers();
+        store.set("focused", true);
+      }
+    }
+    function handleWindowBlur(event) {
+      if (getTarget(event) !== win) {
+        return;
+      }
+      store.set("isWindowFocused", false);
+      store.pauseTimers();
+    }
+    function handleWindowFocus(event) {
+      if (event.relatedTarget) {
+        return;
+      }
+      const target = getTarget(event);
+      const activeEl = activeElement2(ownerDocument(viewport));
+      if (target === win || !contains(viewport, target) || !matchesFocusVisible(activeEl)) {
+        store.resumeTimers();
+      }
+      windowFocusTimeout.start(0, () => store.set("isWindowFocused", true));
+    }
+    return mergeCleanups(addEventListener2(win, "keydown", handleGlobalKeyDown), addEventListener2(win, "blur", handleWindowBlur, true), addEventListener2(win, "focus", handleWindowFocus, true), addEventListener2(doc, "pointerdown", store.handleDocumentPointerDown, true));
+  }, [store, windowFocusTimeout, isEmpty]);
+  function handleFocusGuard(event) {
+    handlingFocusGuardRef.current = true;
+    const firstFocusableToast = event.relatedTarget === store.state.viewport ? toasts.find((toast) => toast.transitionStatus !== "ending" && !toast.limited) : undefined;
+    if (firstFocusableToast) {
+      firstFocusableToast.ref?.current?.focus();
+    } else {
+      store.restoreFocusToPrevElement();
+    }
+  }
+  function handleKeyDown(event) {
+    if (event.key === "Tab" && event.shiftKey && getTarget(event.nativeEvent) === store.state.viewport) {
+      event.preventDefault();
+      store.restoreFocusToPrevElement();
+    }
+  }
+  function flushMouseLeave() {
+    const hasEndingToasts = store.state.toasts.some((toast) => toast.transitionStatus === "ending");
+    if (hasEndingToasts || touchActiveRef.current || !markedReadyForMouseLeaveRef.current) {
+      return;
+    }
+    store.set("hovering", false);
+    if (!store.select("expandedOrOutOfFocus")) {
+      store.resumeTimers();
+    }
+    markedReadyForMouseLeaveRef.current = false;
+  }
+  React28.useEffect(flushMouseLeave, [hasTransitioningToasts, store]);
+  function handleMouseEnter() {
+    store.pauseTimers();
+    store.set("hovering", true);
+    markedReadyForMouseLeaveRef.current = false;
+  }
+  function handleMouseLeave() {
+    markedReadyForMouseLeaveRef.current = true;
+    flushMouseLeave();
+  }
+  function handlePointerDown(event) {
+    if (event.pointerType === "touch") {
+      touchActiveRef.current = true;
+    }
+  }
+  function handlePointerEnd(event) {
+    if (event.pointerType !== "touch") {
+      return;
+    }
+    touchActiveRef.current = false;
+    flushMouseLeave();
+  }
+  function handleFocus() {
+    if (handlingFocusGuardRef.current) {
+      handlingFocusGuardRef.current = false;
+      return;
+    }
+    if (focused) {
+      return;
+    }
+    if (matchesFocusVisible(activeElement2(ownerDocument(store.state.viewport)))) {
+      store.set("focused", true);
+      store.pauseTimers();
+    }
+  }
+  function handleBlur(event) {
+    if (!focused || contains(store.state.viewport, event.relatedTarget)) {
+      return;
+    }
+    store.set("focused", false);
+    if (!store.select("expandedOrOutOfFocus")) {
+      store.resumeTimers();
+    }
+  }
+  const defaultProps = {
+    tabIndex: -1,
+    role: "region",
+    "aria-live": "polite",
+    "aria-atomic": false,
+    "aria-relevant": "additions text",
+    "aria-label": "Notifications",
+    onMouseEnter: handleMouseEnter,
+    onMouseMove: handleMouseEnter,
+    onMouseLeave: handleMouseLeave,
+    onFocus: handleFocus,
+    onBlur: handleBlur,
+    onKeyDown: handleKeyDown,
+    onClick: handleFocus,
+    onPointerDown: handlePointerDown,
+    onPointerUp: handlePointerEnd,
+    onPointerCancel: handlePointerEnd,
+    style: {
+      [frontmostHeight]: frontmostHeight2 ? `${frontmostHeight2}px` : undefined
+    }
+  };
+  const state = {
+    expanded
+  };
+  const focusGuard = !isEmpty && prevFocusElement && /* @__PURE__ */ import_jsx_runtime6.jsx(FocusGuard, {
+    onFocus: handleFocusGuard
+  });
+  const element = useRenderElement("div", componentProps, {
+    ref: [forwardedRef, store.setViewport],
+    state,
+    props: [defaultProps, elementProps, {
+      children: /* @__PURE__ */ import_jsx_runtime6.jsxs(React28.Fragment, {
+        children: [focusGuard, children, focusGuard]
+      })
+    }]
+  });
+  return /* @__PURE__ */ import_jsx_runtime6.jsxs(React28.Fragment, {
+    children: [focusGuard, element, !focused && highPriorityToasts.length > 0 && /* @__PURE__ */ import_jsx_runtime6.jsx("div", {
+      style: visuallyHidden,
+      children: highPriorityToasts.map((toast) => /* @__PURE__ */ import_jsx_runtime6.jsxs("div", {
+        role: "alert",
+        "aria-atomic": true,
+        children: [/* @__PURE__ */ import_jsx_runtime6.jsx("div", {
+          children: toast.title
+        }), /* @__PURE__ */ import_jsx_runtime6.jsx("div", {
+          children: toast.description
+        })]
+      }, toast.id))
+    })]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/toast/root/ToastRoot.mjs
+var React32 = __toESM(require_react(), 1);
+var ReactDOM3 = __toESM(require_react_dom(), 1);
+
+// engine/node_modules/@base-ui/utils/inertValue.mjs
+function inertValue(value) {
+  if (isReactVersionAtLeast(19)) {
+    return value;
+  }
+  return value ? "true" : undefined;
+}
+
+// engine/node_modules/@base-ui/react/toast/root/ToastRootContext.mjs
+var React29 = __toESM(require_react(), 1);
+"use client";
+var ToastRootContext = /* @__PURE__ */ React29.createContext(undefined);
+if (false)
+  ;
+function useToastRootContext() {
+  const context = React29.useContext(ToastRootContext);
+  if (!context) {
+    throw new Error(formatErrorMessage_default(66));
+  }
+  return context;
+}
+
+// engine/node_modules/@base-ui/react/internals/useOpenChangeComplete.mjs
+var React30 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/internals/useAnimationsFinished.mjs
+var ReactDOM2 = __toESM(require_react_dom(), 1);
+
+// engine/node_modules/@base-ui/react/utils/resolveRef.mjs
+function resolveRef(maybeRef) {
+  if (maybeRef == null) {
+    return maybeRef;
+  }
+  return "current" in maybeRef ? maybeRef.current : maybeRef;
+}
+
+// engine/node_modules/@base-ui/react/utils/getFiniteAnimations.mjs
+function getFiniteAnimations(element, options) {
+  return element.getAnimations(options).filter((animation) => {
+    const timing = animation.effect?.getTiming();
+    return timing?.duration !== Infinity && timing?.iterations !== Infinity;
+  });
+}
+
+// engine/node_modules/@base-ui/react/internals/useAnimationsFinished.mjs
+"use client";
+var pendingCallbacks = null;
+function flushBeforePaint(fn) {
+  if (!pendingCallbacks) {
+    const callbacks = [];
+    pendingCallbacks = callbacks;
+    queueMicrotask(() => {
+      pendingCallbacks = null;
+      ReactDOM2.flushSync(() => {
+        for (const callback of callbacks) {
+          callback();
+        }
+      });
+    });
+  }
+  pendingCallbacks.push(fn);
+}
+function useAnimationsFinished(elementOrRef, waitForStartingStyleRemoved = false, batch = false) {
+  const frame = useAnimationFrame();
+  return useStableCallback((fnToExecute, signal = null) => {
+    frame.cancel();
+    const element = resolveRef(elementOrRef);
+    if (element == null) {
+      return;
+    }
+    const resolvedElement = element;
+    const done = () => {
+      if (!batch) {
+        ReactDOM2.flushSync(fnToExecute);
+        return;
+      }
+      flushBeforePaint(() => {
+        if (!signal?.aborted) {
+          fnToExecute();
+        }
+      });
+    };
+    if (typeof resolvedElement.getAnimations !== "function" || globalThis.BASE_UI_ANIMATIONS_DISABLED) {
+      fnToExecute();
+      return;
+    }
+    function exec() {
+      Promise.all(getFiniteAnimations(resolvedElement).map((animation) => animation.finished.then(NOOP))).then(() => {
+        if (!signal?.aborted) {
+          done();
+        }
+      }, () => {
+        if (signal?.aborted) {
+          return;
+        }
+        const currentAnimations = getFiniteAnimations(resolvedElement);
+        if (currentAnimations.some((animation) => animation.pending || animation.playState !== "finished")) {
+          exec();
+          return;
+        }
+        done();
+      });
+    }
+    if (waitForStartingStyleRemoved) {
+      const startingStyleAttribute = startingStyle;
+      if (!resolvedElement.hasAttribute(startingStyleAttribute)) {
+        frame.request(exec);
+        return;
+      }
+      const attributeObserver = new MutationObserver(() => {
+        if (!resolvedElement.hasAttribute(startingStyleAttribute)) {
+          attributeObserver.disconnect();
+          exec();
+        }
+      });
+      attributeObserver.observe(resolvedElement, {
+        attributes: true,
+        attributeFilter: [startingStyleAttribute]
+      });
+      signal?.addEventListener("abort", () => attributeObserver.disconnect(), {
+        once: true
+      });
+      return;
+    }
+    frame.request(exec);
+  });
+}
+
+// engine/node_modules/@base-ui/react/internals/useOpenChangeComplete.mjs
+"use client";
+function useOpenChangeComplete(parameters) {
+  const {
+    enabled = true,
+    open,
+    ref,
+    batch = false,
+    onComplete: onCompleteParam
+  } = parameters;
+  const onComplete = useStableCallback(onCompleteParam);
+  const runOnceAnimationsFinish = useAnimationsFinished(ref, open, batch);
+  React30.useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    const abortController = new AbortController;
+    runOnceAnimationsFinish(onComplete, abortController.signal);
+    return () => {
+      abortController.abort();
+    };
+  }, [enabled, open, onComplete, runOnceAnimationsFinish]);
+}
+
+// engine/node_modules/@base-ui/react/internals/constants.mjs
+var TYPEAHEAD_RESET_MS = 500;
+var PATIENT_CLICK_THRESHOLD = 500;
+var DISABLED_TRANSITIONS_STYLE = {
+  style: {
+    transition: "none"
+  }
+};
+var CLICK_TRIGGER_IDENTIFIER = "data-base-ui-click-trigger";
+var BASE_UI_SWIPE_IGNORE_ATTRIBUTE = "data-base-ui-swipe-ignore";
+var LEGACY_SWIPE_IGNORE_ATTRIBUTE = "data-swipe-ignore";
+var BASE_UI_SWIPE_IGNORE_SELECTOR = `[${BASE_UI_SWIPE_IGNORE_ATTRIBUTE}]`;
+var LEGACY_SWIPE_IGNORE_SELECTOR = `[${LEGACY_SWIPE_IGNORE_ATTRIBUTE}]`;
+var DROPDOWN_COLLISION_AVOIDANCE = {
+  fallbackAxisSide: "none"
+};
+var POPUP_COLLISION_AVOIDANCE = {
+  fallbackAxisSide: "end"
+};
+var ownerVisuallyHidden = {
+  clipPath: "inset(50%)",
+  position: "fixed",
+  top: 0,
+  left: 0
+};
+
+// engine/node_modules/@base-ui/react/utils/useSwipeDismiss.mjs
+var React31 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/utils/scrollable.mjs
+function isScrollableY(element, allowOverflowIntent = false) {
+  const {
+    overflowY
+  } = getComputedStyle2(element);
+  if (overflowY !== "auto" && overflowY !== "scroll") {
+    return false;
+  }
+  return allowOverflowIntent ? element.clientHeight > 0 : element.scrollHeight > element.clientHeight;
+}
+
+// engine/node_modules/@base-ui/react/utils/getElementTransform.mjs
+function getElementTransform(element, computedStyle) {
+  const transform = (computedStyle ?? getWindow(element).getComputedStyle(element)).transform;
+  let translateX = 0;
+  let translateY = 0;
+  let scale = 1;
+  if (transform && transform !== "none") {
+    const matrix = transform.match(/matrix(?:3d)?\(([^)]+)\)/);
+    if (matrix) {
+      const values = matrix[1].split(", ").map(parseFloat);
+      if (values.length === 6) {
+        translateX = values[4];
+        translateY = values[5];
+        scale = Math.sqrt(values[0] * values[0] + values[1] * values[1]);
+      } else if (values.length === 16) {
+        translateX = values[12];
+        translateY = values[13];
+        scale = values[0];
+      }
+    }
+  }
+  return {
+    x: translateX,
+    y: translateY,
+    scale
+  };
+}
+
+// engine/node_modules/@base-ui/react/utils/useSwipeDismiss.mjs
+"use client";
+function getDisplacement(direction, deltaX, deltaY) {
+  switch (direction) {
+    case "up":
+      return -deltaY;
+    case "down":
+      return deltaY;
+    case "left":
+      return -deltaX;
+    case "right":
+      return deltaX;
+    default:
+      return 0;
+  }
+}
+
+// engine/node_modules/@base-ui/react/toast/root/ToastRootCssVars.mjs
+var index2 = "--toast-index";
+var offsetY = "--toast-offset-y";
+var height = "--toast-height";
+var swipeMovementX = "--toast-swipe-movement-x";
+var swipeMovementY = "--toast-swipe-movement-y";
+
+// engine/node_modules/@base-ui/react/toast/root/ToastRootDataAttributes.mjs
+var swipeDirection = "data-swipe-direction";
+var startingStyle3 = startingStyle;
+var endingStyle3 = endingStyle;
+
+// engine/node_modules/@base-ui/react/toast/root/ToastRoot.mjs
+var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var toastRootStateAttributesMapping = {
+  ...transitionStatusMapping,
+  swipeDirection(value) {
+    return value ? {
+      [swipeDirection]: value
+    } : null;
+  }
+};
+var SWIPE_THRESHOLD = 40;
+var REVERSE_CANCEL_THRESHOLD = 10;
+var OPPOSITE_DIRECTION_DAMPING_FACTOR = 0.5;
+var MIN_DRAG_THRESHOLD = 1;
+var TOAST_SWIPE_IGNORE_SELECTOR = `${BASE_UI_SWIPE_IGNORE_SELECTOR},${LEGACY_SWIPE_IGNORE_SELECTOR}`;
+var ToastRoot = /* @__PURE__ */ React32.forwardRef(function ToastRoot(componentProps, forwardedRef) {
+  const {
+    toast,
+    render,
+    className,
+    swipeDirection = ["down", "right"],
+    style,
+    ...elementProps
+  } = componentProps;
+  const isAnchored = toast.positionerProps?.anchor !== undefined;
+  let swipeDirections = [];
+  if (!isAnchored) {
+    swipeDirections = Array.isArray(swipeDirection) ? swipeDirection : [swipeDirection];
+  }
+  const swipeEnabled = swipeDirections.length > 0;
+  const store = useToastProviderContext();
+  const [currentSwipeDirection, setCurrentSwipeDirection] = React32.useState(undefined);
+  const [isSwiping, setIsSwiping] = React32.useState(false);
+  const [isRealSwipe, setIsRealSwipe] = React32.useState(false);
+  const [dragOffset, setDragOffset] = React32.useState({
+    x: 0,
+    y: 0
+  });
+  const [initialTransform, setInitialTransform] = React32.useState({
+    x: 0,
+    y: 0,
+    scale: 1
+  });
+  const [titleId, setTitleId] = React32.useState();
+  const [descriptionId, setDescriptionId] = React32.useState();
+  const [lockedDirection, setLockedDirection] = React32.useState(null);
+  const rootRef = React32.useRef(null);
+  const lastToastIdRef = React32.useRef(undefined);
+  const dragStartPosRef = React32.useRef({
+    x: 0,
+    y: 0
+  });
+  const initialTransformRef = React32.useRef({
+    x: 0,
+    y: 0,
+    scale: 1
+  });
+  const intendedSwipeDirectionRef = React32.useRef(undefined);
+  const maxSwipeDisplacementRef = React32.useRef(0);
+  const cancelledSwipeRef = React32.useRef(false);
+  const swipeCancelBaselineRef = React32.useRef({
+    x: 0,
+    y: 0
+  });
+  const isFirstPointerMoveRef = React32.useRef(false);
+  const dragOffsetRef = React32.useRef({
+    x: 0,
+    y: 0
+  });
+  const activePointerIdRef = React32.useRef(null);
+  const dragAbortControllerRef = React32.useRef(null);
+  const domIndex = store.useState("toastIndex", toast.id);
+  const visibleIndex = store.useState("toastVisibleIndex", toast.id);
+  const offsetY2 = store.useState("toastOffsetY", toast.id);
+  const focused = store.useState("focused");
+  const expanded = store.useState("expanded");
+  useOpenChangeComplete({
+    open: toast.transitionStatus !== "ending",
+    ref: rootRef,
+    onComplete() {
+      if (toast.transitionStatus === "ending") {
+        store.removeToast(toast.id);
+      }
+    }
+  });
+  const recalculateHeight = useStableCallback((flushSync = false) => {
+    const element = rootRef.current;
+    if (!element) {
+      return;
+    }
+    const previousHeight = element.style.height;
+    element.style.height = "auto";
+    const height = element.offsetHeight;
+    element.style.height = previousHeight;
+    function update() {
+      store.updateToastInternal(toast.id, {
+        ref: rootRef,
+        height,
+        transitionStatus: undefined
+      });
+    }
+    if (flushSync) {
+      ReactDOM3.flushSync(update);
+    } else {
+      update();
+    }
+  });
+  useIsoLayoutEffect(() => {
+    const previousToastId = lastToastIdRef.current;
+    if (toast.transitionStatus !== "starting" && previousToastId === toast.id) {
+      return;
+    }
+    if (previousToastId !== undefined) {
+      setCurrentSwipeDirection(undefined);
+      setInitialTransform({
+        x: 0,
+        y: 0,
+        scale: 1
+      });
+      setResolvedDragOffset({
+        x: 0,
+        y: 0
+      });
+    }
+    lastToastIdRef.current = toast.id;
+    recalculateHeight();
+  }, [recalculateHeight, toast.id, toast.transitionStatus]);
+  function setResolvedDragOffset(nextDragOffset) {
+    dragOffsetRef.current = nextDragOffset;
+    setDragOffset(nextDragOffset);
+  }
+  useIsoLayoutEffect(() => {
+    return () => {
+      dragAbortControllerRef.current?.abort();
+    };
+  }, []);
+  function applyDirectionalDamping(deltaX, deltaY) {
+    const damp = (delta) => delta > 0 ? delta ** OPPOSITE_DIRECTION_DAMPING_FACTOR : -(Math.abs(delta) ** OPPOSITE_DIRECTION_DAMPING_FACTOR);
+    const dampX = deltaX > 0 && !swipeDirections.includes("right") || deltaX < 0 && !swipeDirections.includes("left");
+    const dampY = deltaY > 0 && !swipeDirections.includes("down") || deltaY < 0 && !swipeDirections.includes("up");
+    return {
+      x: dampX ? damp(deltaX) : deltaX,
+      y: dampY ? damp(deltaY) : deltaY
+    };
+  }
+  const handleSwipeEnd = useStableCallback((event) => {
+    if (event.pointerId !== activePointerIdRef.current) {
+      return;
+    }
+    activePointerIdRef.current = null;
+    dragAbortControllerRef.current?.abort();
+    dragAbortControllerRef.current = null;
+    setIsSwiping(false);
+    setIsRealSwipe(false);
+    setLockedDirection(null);
+    const resolvedInitialTransform = initialTransformRef.current;
+    if (event.type === "pointercancel" || cancelledSwipeRef.current) {
+      setResolvedDragOffset({
+        x: resolvedInitialTransform.x,
+        y: resolvedInitialTransform.y
+      });
+      setCurrentSwipeDirection(undefined);
+      return;
+    }
+    const resolvedDragOffset = dragOffsetRef.current;
+    const deltaX = resolvedDragOffset.x - resolvedInitialTransform.x;
+    const deltaY = resolvedDragOffset.y - resolvedInitialTransform.y;
+    let dismissDirection;
+    for (const direction of swipeDirections) {
+      if (getDisplacement(direction, deltaX, deltaY) > SWIPE_THRESHOLD) {
+        dismissDirection = direction;
+        break;
+      }
+    }
+    if (dismissDirection) {
+      setCurrentSwipeDirection(dismissDirection);
+      store.closeToast(toast.id);
+    } else {
+      setResolvedDragOffset({
+        x: resolvedInitialTransform.x,
+        y: resolvedInitialTransform.y
+      });
+      setCurrentSwipeDirection(undefined);
+    }
+  });
+  function handlePointerDown(event) {
+    if (event.button !== 0) {
+      return;
+    }
+    if (event.pointerType === "touch") {
+      store.pauseTimers();
+    }
+    const target = getTarget(event.nativeEvent);
+    const isInteractiveElement = closest(target, `button,a,input,textarea,[role="button"],${TOAST_SWIPE_IGNORE_SELECTOR}`);
+    if (isInteractiveElement) {
+      return;
+    }
+    cancelledSwipeRef.current = false;
+    intendedSwipeDirectionRef.current = undefined;
+    maxSwipeDisplacementRef.current = 0;
+    activePointerIdRef.current = event.pointerId;
+    dragStartPosRef.current = {
+      x: event.clientX,
+      y: event.clientY
+    };
+    swipeCancelBaselineRef.current = dragStartPosRef.current;
+    const element = event.currentTarget;
+    const transform = getElementTransform(element);
+    initialTransformRef.current = transform;
+    setInitialTransform(transform);
+    setResolvedDragOffset({
+      x: transform.x,
+      y: transform.y
+    });
+    store.set("hovering", true);
+    setIsSwiping(true);
+    setIsRealSwipe(false);
+    setLockedDirection(null);
+    isFirstPointerMoveRef.current = true;
+    dragAbortControllerRef.current?.abort();
+    const dragAbortController = new AbortController;
+    dragAbortControllerRef.current = dragAbortController;
+    const doc = ownerDocument(element);
+    doc.addEventListener("pointerup", handleSwipeEnd, {
+      signal: dragAbortController.signal
+    });
+    doc.addEventListener("pointercancel", handleSwipeEnd, {
+      signal: dragAbortController.signal
+    });
+    element.setPointerCapture?.(event.pointerId);
+  }
+  function handlePointerMove(event) {
+    if (event.pointerId !== activePointerIdRef.current) {
+      return;
+    }
+    event.preventDefault();
+    if (isFirstPointerMoveRef.current) {
+      dragStartPosRef.current = {
+        x: event.clientX,
+        y: event.clientY
+      };
+      isFirstPointerMoveRef.current = false;
+    }
+    const {
+      clientY,
+      clientX,
+      movementX,
+      movementY
+    } = event;
+    if (movementY < 0 && clientY > swipeCancelBaselineRef.current.y || movementY > 0 && clientY < swipeCancelBaselineRef.current.y) {
+      swipeCancelBaselineRef.current = {
+        x: swipeCancelBaselineRef.current.x,
+        y: clientY
+      };
+    }
+    if (movementX < 0 && clientX > swipeCancelBaselineRef.current.x || movementX > 0 && clientX < swipeCancelBaselineRef.current.x) {
+      swipeCancelBaselineRef.current = {
+        x: clientX,
+        y: swipeCancelBaselineRef.current.y
+      };
+    }
+    const deltaX = clientX - dragStartPosRef.current.x;
+    const deltaY = clientY - dragStartPosRef.current.y;
+    const cancelDeltaY = clientY - swipeCancelBaselineRef.current.y;
+    const cancelDeltaX = clientX - swipeCancelBaselineRef.current.x;
+    let resolvedLockedDirection = lockedDirection;
+    if (!isRealSwipe) {
+      const movementDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
+      if (movementDistance >= MIN_DRAG_THRESHOLD) {
+        setIsRealSwipe(true);
+        const hasHorizontal = swipeDirections.includes("left") || swipeDirections.includes("right");
+        const hasVertical = swipeDirections.includes("up") || swipeDirections.includes("down");
+        if (hasHorizontal && hasVertical) {
+          const absX = Math.abs(deltaX);
+          const absY = Math.abs(deltaY);
+          resolvedLockedDirection = absX > absY ? "horizontal" : "vertical";
+          setLockedDirection(resolvedLockedDirection);
+        }
+      }
+    }
+    let candidate;
+    if (!intendedSwipeDirectionRef.current) {
+      if (resolvedLockedDirection === "vertical") {
+        if (deltaY > 0) {
+          candidate = "down";
+        } else if (deltaY < 0) {
+          candidate = "up";
+        }
+      } else if (resolvedLockedDirection === "horizontal") {
+        if (deltaX > 0) {
+          candidate = "right";
+        } else if (deltaX < 0) {
+          candidate = "left";
+        }
+      } else if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+        candidate = deltaX > 0 ? "right" : "left";
+      } else {
+        candidate = deltaY > 0 ? "down" : "up";
+      }
+      if (candidate && swipeDirections.includes(candidate)) {
+        intendedSwipeDirectionRef.current = candidate;
+        maxSwipeDisplacementRef.current = getDisplacement(candidate, deltaX, deltaY);
+        setCurrentSwipeDirection(candidate);
+      }
+    } else {
+      const direction = intendedSwipeDirectionRef.current;
+      const currentDisplacement = getDisplacement(direction, cancelDeltaX, cancelDeltaY);
+      if (currentDisplacement > SWIPE_THRESHOLD) {
+        cancelledSwipeRef.current = false;
+        setCurrentSwipeDirection(direction);
+      } else if (!(swipeDirections.includes("left") && swipeDirections.includes("right")) && !(swipeDirections.includes("up") && swipeDirections.includes("down")) && maxSwipeDisplacementRef.current - currentDisplacement >= REVERSE_CANCEL_THRESHOLD) {
+        cancelledSwipeRef.current = true;
+      }
+    }
+    const dampedDelta = applyDirectionalDamping(deltaX, deltaY);
+    let newOffsetX = initialTransformRef.current.x;
+    let newOffsetY = initialTransformRef.current.y;
+    const hasHorizontalDir = swipeDirections.includes("left") || swipeDirections.includes("right");
+    const hasVerticalDir = swipeDirections.includes("up") || swipeDirections.includes("down");
+    if (resolvedLockedDirection !== "vertical" && hasHorizontalDir) {
+      newOffsetX += dampedDelta.x;
+    }
+    if (resolvedLockedDirection !== "horizontal" && hasVerticalDir) {
+      newOffsetY += dampedDelta.y;
+    }
+    setResolvedDragOffset({
+      x: newOffsetX,
+      y: newOffsetY
+    });
+  }
+  function handleKeyDown(event) {
+    if (event.key === "Escape") {
+      if (!rootRef.current || !contains(rootRef.current, activeElement2(ownerDocument(rootRef.current)))) {
+        return;
+      }
+      store.closeToast(toast.id);
+    }
+  }
+  React32.useEffect(() => {
+    const element = rootRef.current;
+    if (!swipeEnabled || !element) {
+      return;
+    }
+    function preventDefaultTouchStart(event) {
+      if (activePointerIdRef.current === null || !contains(element, getTarget(event))) {
+        return;
+      }
+      event.preventDefault();
+    }
+    return addEventListener2(element, "touchmove", preventDefaultTouchStart, {
+      passive: false
+    });
+  }, [swipeEnabled]);
+  function getDragStyles() {
+    const deltaX = dragOffset.x - initialTransform.x;
+    const deltaY = dragOffset.y - initialTransform.y;
+    return {
+      transition: isSwiping ? "none" : undefined,
+      transform: isSwiping ? `translateX(${dragOffset.x}px) translateY(${dragOffset.y}px) scale(${initialTransform.scale})` : undefined,
+      [swipeMovementX]: `${deltaX}px`,
+      [swipeMovementY]: `${deltaY}px`
+    };
+  }
+  const isHighPriority = toast.priority === "high";
+  const defaultProps = {
+    role: isHighPriority ? "alertdialog" : "dialog",
+    tabIndex: 0,
+    "aria-modal": false,
+    "aria-labelledby": titleId,
+    "aria-describedby": descriptionId,
+    "aria-hidden": isHighPriority && !focused ? true : undefined,
+    onPointerDown: swipeEnabled ? handlePointerDown : undefined,
+    onPointerMove: swipeEnabled ? handlePointerMove : undefined,
+    onPointerUp: swipeEnabled ? handleSwipeEnd : undefined,
+    onPointerCancel: swipeEnabled ? handleSwipeEnd : undefined,
+    onKeyDown: handleKeyDown,
+    inert: inertValue(toast.limited),
+    style: {
+      ...getDragStyles(),
+      [index2]: toast.transitionStatus === "ending" ? domIndex : visibleIndex,
+      [offsetY]: `${offsetY2}px`,
+      [height]: toast.height ? `${toast.height}px` : undefined
+    }
+  };
+  const toastRoot = React32.useMemo(() => ({
+    toast,
+    setTitleId,
+    setDescriptionId,
+    recalculateHeight,
+    visibleIndex,
+    expanded
+  }), [toast, setTitleId, setDescriptionId, recalculateHeight, visibleIndex, expanded]);
+  const state = {
+    transitionStatus: toast.transitionStatus,
+    expanded,
+    limited: toast.limited || false,
+    type: toast.type,
+    swiping: isSwiping,
+    swipeDirection: currentSwipeDirection
+  };
+  const element = useRenderElement("div", componentProps, {
+    ref: [forwardedRef, rootRef],
+    state,
+    stateAttributesMapping: toastRootStateAttributesMapping,
+    props: [defaultProps, elementProps]
+  });
+  return /* @__PURE__ */ import_jsx_runtime7.jsx(ToastRootContext.Provider, {
+    value: toastRoot,
+    children: element
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/toast/description/ToastDescription.mjs
+var React35 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/useId.mjs
+var React33 = __toESM(require_react(), 1);
+"use client";
+var globalId = 0;
+function useGlobalId(idOverride, prefix = "mui") {
+  const defaultId = React33.useRef(undefined);
+  const forceRerender = useForcedRerendering();
+  const id = idOverride ?? defaultId.current;
+  React33.useEffect(() => {
+    if (defaultId.current == null) {
+      globalId += 1;
+      defaultId.current = `${prefix}-${globalId}`;
+      if (idOverride == null) {
+        forceRerender();
+      }
+    }
+  }, [idOverride, prefix, forceRerender]);
+  return id;
+}
+var maybeReactUseId = SafeReact.useId;
+function useId(idOverride, prefix) {
+  if (maybeReactUseId !== undefined) {
+    const reactId = maybeReactUseId();
+    return idOverride ?? (prefix ? `${prefix}-${reactId}` : reactId);
+  }
+  return useGlobalId(idOverride, prefix);
+}
+
+// engine/node_modules/@base-ui/react/toast/utils/isRenderableNode.mjs
+var React34 = __toESM(require_react(), 1);
+function isRenderableNode(node) {
+  if (node == null || typeof node === "boolean" || node === "") {
+    return false;
+  }
+  if (Array.isArray(node)) {
+    return node.some(isRenderableNode);
+  }
+  return true;
+}
+function hasRenderableChildren(element) {
+  return /* @__PURE__ */ React34.isValidElement(element) && isRenderableNode(element.props.children);
+}
+
+// engine/node_modules/@base-ui/react/toast/utils/useToastLabelPart.mjs
+"use client";
+function useToastLabelPart(idProp, childrenProp, part) {
+  const {
+    toast,
+    setTitleId,
+    setDescriptionId
+  } = useToastRootContext();
+  const setId = part === "title" ? setTitleId : setDescriptionId;
+  const children = childrenProp ?? (part === "title" ? toast.title : toast.description);
+  const id = useId(idProp);
+  return {
+    id,
+    children,
+    type: toast.type,
+    setId
+  };
+}
+function useToastLabelElement(element, id, setId) {
+  const shouldRender = hasRenderableChildren(element);
+  useIsoLayoutEffect(() => {
+    if (!shouldRender) {
+      return;
+    }
+    setId(id);
+    return () => {
+      setId((currentId) => currentId === id ? undefined : currentId);
+    };
+  }, [shouldRender, id, setId]);
+  return shouldRender ? element : null;
+}
+
+// engine/node_modules/@base-ui/react/toast/description/ToastDescription.mjs
+"use client";
+var ToastDescription = /* @__PURE__ */ React35.forwardRef(function ToastDescription(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    id: idProp,
+    children: childrenProp,
+    ...elementProps
+  } = componentProps;
+  const {
+    id,
+    children,
+    type,
+    setId
+  } = useToastLabelPart(idProp, childrenProp, "description");
+  const state = {
+    type
+  };
+  const element = useRenderElement("p", componentProps, {
+    ref: forwardedRef,
+    state,
+    props: {
+      ...elementProps,
+      id,
+      children
+    }
+  });
+  return useToastLabelElement(element, id, setId);
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/toast/title/ToastTitle.mjs
+var React36 = __toESM(require_react(), 1);
+"use client";
+var ToastTitle = /* @__PURE__ */ React36.forwardRef(function ToastTitle(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    id: idProp,
+    children: childrenProp,
+    ...elementProps
+  } = componentProps;
+  const {
+    id,
+    children,
+    type,
+    setId
+  } = useToastLabelPart(idProp, childrenProp, "title");
+  const state = {
+    type
+  };
+  const element = useRenderElement("h2", componentProps, {
+    ref: forwardedRef,
+    state,
+    props: {
+      ...elementProps,
+      id,
+      children
+    }
+  });
+  return useToastLabelElement(element, id, setId);
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/toast/close/ToastClose.mjs
+var React37 = __toESM(require_react(), 1);
+"use client";
+var ToastClose = /* @__PURE__ */ React37.forwardRef(function ToastClose(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    disabled,
+    nativeButton = true,
+    ...elementProps
+  } = componentProps;
+  const store = useToastProviderContext();
+  const {
+    toast,
+    expanded
+  } = useToastRootContext();
+  const [hasFocus, setHasFocus] = React37.useState(false);
+  const {
+    getButtonProps,
+    buttonRef
+  } = useButton({
+    disabled,
+    native: nativeButton
+  });
+  const state = {
+    type: toast.type
+  };
+  return useRenderElement("button", componentProps, {
+    ref: [forwardedRef, buttonRef],
+    state,
+    props: [{
+      "aria-hidden": !expanded && !hasFocus,
+      onClick() {
+        store.closeToast(toast.id);
+      },
+      onFocus() {
+        setHasFocus(true);
+      },
+      onBlur() {
+        setHasFocus(false);
+      }
+    }, elementProps, getButtonProps]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/toast/action/ToastAction.mjs
+var React38 = __toESM(require_react(), 1);
+"use client";
+var ToastAction = /* @__PURE__ */ React38.forwardRef(function ToastAction(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    disabled,
+    nativeButton = true,
+    ...elementProps
+  } = componentProps;
+  const {
+    toast
+  } = useToastRootContext();
+  const computedChildren = toast.actionProps?.children ?? elementProps.children;
+  const {
+    getButtonProps,
+    buttonRef
+  } = useButton({
+    disabled,
+    native: nativeButton
+  });
+  const state = {
+    type: toast.type
+  };
+  const element = useRenderElement("button", componentProps, {
+    ref: [forwardedRef, buttonRef],
+    state,
+    props: [elementProps, toast.actionProps, getButtonProps, {
+      children: computedChildren
+    }]
+  });
+  return hasRenderableChildren(element) ? element : null;
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/toast/portal/ToastPortal.mjs
+var React41 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/utils/FloatingPortalLite.mjs
+var React40 = __toESM(require_react(), 1);
+var ReactDOM5 = __toESM(require_react_dom(), 1);
+
+// engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingPortal.mjs
+var React39 = __toESM(require_react(), 1);
+var ReactDOM4 = __toESM(require_react_dom(), 1);
 
 // engine/node_modules/@base-ui/react/internals/createBaseUIEventDetails.mjs
 function createChangeEventDetails(reason, event, trigger, customProperties) {
@@ -18880,6 +20810,240 @@ var imperativeAction = "imperative-action";
 function createAttribute(name) {
   return `data-base-ui-${name}`;
 }
+
+// engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingPortal.mjs
+var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var PortalContext = /* @__PURE__ */ React39.createContext(null);
+if (false)
+  ;
+var usePortalContext = () => React39.useContext(PortalContext);
+var attr = createAttribute("portal");
+function useFloatingPortalNode(props = {}) {
+  const {
+    ref,
+    container: containerProp,
+    componentProps = EMPTY_OBJECT,
+    elementProps
+  } = props;
+  const uniqueId = useId();
+  const portalContext = usePortalContext();
+  const parentPortalNode = portalContext?.portalNode;
+  const [containerElement, setContainerElement] = React39.useState(null);
+  const [portalNode, setPortalNode] = React39.useState(null);
+  const setPortalNodeRef = useStableCallback((node) => {
+    if (node !== null) {
+      setPortalNode(node);
+    }
+  });
+  const containerRef = React39.useRef(null);
+  useIsoLayoutEffect(() => {
+    if (containerProp === null) {
+      if (containerRef.current) {
+        containerRef.current = null;
+        setPortalNode(null);
+        setContainerElement(null);
+      }
+      return;
+    }
+    const resolvedContainer = (containerProp && (isNode(containerProp) ? containerProp : containerProp.current)) ?? parentPortalNode ?? document.body;
+    if (resolvedContainer == null) {
+      if (containerRef.current) {
+        containerRef.current = null;
+        setPortalNode(null);
+        setContainerElement(null);
+      }
+      return;
+    }
+    if (containerRef.current !== resolvedContainer) {
+      containerRef.current = resolvedContainer;
+      setPortalNode(null);
+      setContainerElement(resolvedContainer);
+    }
+  }, [containerProp, parentPortalNode]);
+  const portalElement = useRenderElement("div", componentProps, {
+    ref: [ref, setPortalNodeRef],
+    props: [{
+      id: uniqueId,
+      [attr]: ""
+    }, elementProps]
+  });
+  const portalSubtree = containerElement && portalElement ? /* @__PURE__ */ ReactDOM4.createPortal(portalElement, containerElement) : null;
+  return {
+    node: portalNode,
+    nodeId: /* @__PURE__ */ React39.isValidElement(portalElement) ? portalElement.props.id : undefined,
+    subtree: portalSubtree
+  };
+}
+var FloatingPortal = /* @__PURE__ */ React39.forwardRef(function FloatingPortal(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    children,
+    container,
+    portalOwnerRole,
+    ...elementProps
+  } = componentProps;
+  const {
+    node: portalNode,
+    nodeId: portalNodeId,
+    subtree: portalSubtree
+  } = useFloatingPortalNode({
+    container,
+    ref: forwardedRef,
+    componentProps,
+    elementProps
+  });
+  const beforeOutsideRef = React39.useRef(null);
+  const afterOutsideRef = React39.useRef(null);
+  const beforeInsideRef = React39.useRef(null);
+  const afterInsideRef = React39.useRef(null);
+  const [focusManagerState, setFocusManagerState] = React39.useState(null);
+  const focusInsideDisabledRef = React39.useRef(false);
+  const modal = focusManagerState?.modal;
+  const open = focusManagerState?.open;
+  const shouldRenderGuards = !!focusManagerState && !focusManagerState.modal && focusManagerState.open && !!portalNode;
+  React39.useEffect(() => {
+    if (!portalNode || modal) {
+      return;
+    }
+    function onFocus(event) {
+      if (portalNode && event.relatedTarget && isOutsideEvent(event)) {
+        if (event.type === "focusin") {
+          if (focusInsideDisabledRef.current) {
+            enableFocusInside(portalNode);
+            focusInsideDisabledRef.current = false;
+          }
+        } else {
+          disableFocusInside(portalNode);
+          focusInsideDisabledRef.current = true;
+        }
+      }
+    }
+    return mergeCleanups(addEventListener2(portalNode, "focusin", onFocus, true), addEventListener2(portalNode, "focusout", onFocus, true));
+  }, [portalNode, modal]);
+  useIsoLayoutEffect(() => {
+    if (!portalNode || open !== true || !focusInsideDisabledRef.current) {
+      return;
+    }
+    enableFocusInside(portalNode);
+    focusInsideDisabledRef.current = false;
+  }, [open, portalNode]);
+  const portalContextValue = React39.useMemo(() => ({
+    beforeOutsideRef,
+    afterOutsideRef,
+    beforeInsideRef,
+    afterInsideRef,
+    portalNode,
+    setFocusManagerState
+  }), [portalNode]);
+  return /* @__PURE__ */ import_jsx_runtime8.jsxs(React39.Fragment, {
+    children: [portalSubtree, /* @__PURE__ */ import_jsx_runtime8.jsxs(PortalContext.Provider, {
+      value: portalContextValue,
+      children: [shouldRenderGuards && portalNode && /* @__PURE__ */ import_jsx_runtime8.jsx(FocusGuard, {
+        "data-type": "outside",
+        ref: beforeOutsideRef,
+        onFocus: (event) => {
+          if (isOutsideEvent(event, portalNode)) {
+            beforeInsideRef.current?.focus();
+          } else {
+            const domReference = focusManagerState ? focusManagerState.domReference : null;
+            const prevTabbable = getPreviousTabbable(domReference);
+            prevTabbable?.focus();
+          }
+        }
+      }), shouldRenderGuards && portalNode && /* @__PURE__ */ import_jsx_runtime8.jsx("span", {
+        role: portalOwnerRole,
+        "aria-owns": portalNodeId,
+        style: ownerVisuallyHidden
+      }), portalNode && /* @__PURE__ */ ReactDOM4.createPortal(children, portalNode), shouldRenderGuards && portalNode && /* @__PURE__ */ import_jsx_runtime8.jsx(FocusGuard, {
+        "data-type": "outside",
+        ref: afterOutsideRef,
+        onFocus: (event) => {
+          if (isOutsideEvent(event, portalNode)) {
+            afterInsideRef.current?.focus();
+          } else {
+            const domReference = focusManagerState ? focusManagerState.domReference : null;
+            const nextTabbable = getNextTabbable(domReference);
+            nextTabbable?.focus();
+            if (focusManagerState?.closeOnFocusOut) {
+              focusManagerState?.onOpenChange(false, createChangeEventDetails(focusOut, event.nativeEvent));
+            }
+          }
+        }
+      })]
+    })]
+  });
+});
+if (false)
+  ;
+
+// engine/node_modules/@base-ui/react/utils/FloatingPortalLite.mjs
+var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var FloatingPortalLite = /* @__PURE__ */ React40.forwardRef(function FloatingPortalLite(componentProps, forwardedRef) {
+  const {
+    children,
+    container,
+    className,
+    render,
+    style,
+    ...elementProps
+  } = componentProps;
+  const {
+    node: portalNode,
+    subtree: portalSubtree
+  } = useFloatingPortalNode({
+    container,
+    ref: forwardedRef,
+    componentProps,
+    elementProps
+  });
+  if (!portalSubtree && !portalNode) {
+    return null;
+  }
+  return /* @__PURE__ */ import_jsx_runtime9.jsxs(React40.Fragment, {
+    children: [portalSubtree, portalNode && /* @__PURE__ */ ReactDOM5.createPortal(children, portalNode)]
+  });
+});
+if (false)
+  ;
+
+// engine/node_modules/@base-ui/react/toast/portal/ToastPortal.mjs
+var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var ToastPortal = /* @__PURE__ */ React41.forwardRef(function ToastPortal(props, forwardedRef) {
+  return /* @__PURE__ */ import_jsx_runtime10.jsx(FloatingPortalLite, {
+    ref: forwardedRef,
+    ...props
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/internals/useAnchorPositioning.mjs
+var React58 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/useValueAsRef.mjs
+"use client";
+function useValueAsRef(value) {
+  const latest = useRefWithInit(createLatestRef, value).current;
+  latest.next = value;
+  useIsoLayoutEffect(latest.effect);
+  return latest;
+}
+function createLatestRef(value) {
+  const latest = {
+    current: value,
+    next: value,
+    effect: () => {
+      latest.current = latest.next;
+    }
+  };
+  return latest;
+}
+// engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingFocusManager.mjs
+var React43 = __toESM(require_react(), 1);
 
 // engine/node_modules/@base-ui/react/floating-ui-react/utils/enqueueFocus.mjs
 var rafId = 0;
@@ -19040,246 +21204,8 @@ function markOthers(avoidElements, options = {}) {
   });
 }
 
-// engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingPortal.mjs
-var React24 = __toESM(require_react(), 1);
-var ReactDOM2 = __toESM(require_react_dom(), 1);
-
-// engine/node_modules/@base-ui/utils/useId.mjs
-var React23 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/utils/useForcedRerendering.mjs
-var React22 = __toESM(require_react(), 1);
-"use client";
-function useForcedRerendering() {
-  const [, setState] = React22.useState({});
-  return React22.useCallback(() => {
-    setState({});
-  }, []);
-}
-
-// engine/node_modules/@base-ui/utils/useId.mjs
-"use client";
-var globalId = 0;
-function useGlobalId(idOverride, prefix = "mui") {
-  const defaultId = React23.useRef(undefined);
-  const forceRerender = useForcedRerendering();
-  const id = idOverride ?? defaultId.current;
-  React23.useEffect(() => {
-    if (defaultId.current == null) {
-      globalId += 1;
-      defaultId.current = `${prefix}-${globalId}`;
-      if (idOverride == null) {
-        forceRerender();
-      }
-    }
-  }, [idOverride, prefix, forceRerender]);
-  return id;
-}
-var maybeReactUseId = SafeReact.useId;
-function useId(idOverride, prefix) {
-  if (maybeReactUseId !== undefined) {
-    const reactId = maybeReactUseId();
-    return idOverride ?? (prefix ? `${prefix}-${reactId}` : reactId);
-  }
-  return useGlobalId(idOverride, prefix);
-}
-
-// engine/node_modules/@base-ui/react/internals/constants.mjs
-var TYPEAHEAD_RESET_MS = 500;
-var PATIENT_CLICK_THRESHOLD = 500;
-var DISABLED_TRANSITIONS_STYLE = {
-  style: {
-    transition: "none"
-  }
-};
-var CLICK_TRIGGER_IDENTIFIER = "data-base-ui-click-trigger";
-var BASE_UI_SWIPE_IGNORE_ATTRIBUTE = "data-base-ui-swipe-ignore";
-var LEGACY_SWIPE_IGNORE_ATTRIBUTE = "data-swipe-ignore";
-var BASE_UI_SWIPE_IGNORE_SELECTOR = `[${BASE_UI_SWIPE_IGNORE_ATTRIBUTE}]`;
-var LEGACY_SWIPE_IGNORE_SELECTOR = `[${LEGACY_SWIPE_IGNORE_ATTRIBUTE}]`;
-var DROPDOWN_COLLISION_AVOIDANCE = {
-  fallbackAxisSide: "none"
-};
-var POPUP_COLLISION_AVOIDANCE = {
-  fallbackAxisSide: "end"
-};
-var ownerVisuallyHidden = {
-  clipPath: "inset(50%)",
-  position: "fixed",
-  top: 0,
-  left: 0
-};
-
-// engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingPortal.mjs
-var import_jsx_runtime5 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var PortalContext = /* @__PURE__ */ React24.createContext(null);
-if (false)
-  ;
-var usePortalContext = () => React24.useContext(PortalContext);
-var attr = createAttribute("portal");
-function useFloatingPortalNode(props = {}) {
-  const {
-    ref,
-    container: containerProp,
-    componentProps = EMPTY_OBJECT,
-    elementProps
-  } = props;
-  const uniqueId = useId();
-  const portalContext = usePortalContext();
-  const parentPortalNode = portalContext?.portalNode;
-  const [containerElement, setContainerElement] = React24.useState(null);
-  const [portalNode, setPortalNode] = React24.useState(null);
-  const setPortalNodeRef = useStableCallback((node) => {
-    if (node !== null) {
-      setPortalNode(node);
-    }
-  });
-  const containerRef = React24.useRef(null);
-  useIsoLayoutEffect(() => {
-    if (containerProp === null) {
-      if (containerRef.current) {
-        containerRef.current = null;
-        setPortalNode(null);
-        setContainerElement(null);
-      }
-      return;
-    }
-    const resolvedContainer = (containerProp && (isNode(containerProp) ? containerProp : containerProp.current)) ?? parentPortalNode ?? document.body;
-    if (resolvedContainer == null) {
-      if (containerRef.current) {
-        containerRef.current = null;
-        setPortalNode(null);
-        setContainerElement(null);
-      }
-      return;
-    }
-    if (containerRef.current !== resolvedContainer) {
-      containerRef.current = resolvedContainer;
-      setPortalNode(null);
-      setContainerElement(resolvedContainer);
-    }
-  }, [containerProp, parentPortalNode]);
-  const portalElement = useRenderElement("div", componentProps, {
-    ref: [ref, setPortalNodeRef],
-    props: [{
-      id: uniqueId,
-      [attr]: ""
-    }, elementProps]
-  });
-  const portalSubtree = containerElement && portalElement ? /* @__PURE__ */ ReactDOM2.createPortal(portalElement, containerElement) : null;
-  return {
-    node: portalNode,
-    nodeId: /* @__PURE__ */ React24.isValidElement(portalElement) ? portalElement.props.id : undefined,
-    subtree: portalSubtree
-  };
-}
-var FloatingPortal = /* @__PURE__ */ React24.forwardRef(function FloatingPortal(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    children,
-    container,
-    portalOwnerRole,
-    ...elementProps
-  } = componentProps;
-  const {
-    node: portalNode,
-    nodeId: portalNodeId,
-    subtree: portalSubtree
-  } = useFloatingPortalNode({
-    container,
-    ref: forwardedRef,
-    componentProps,
-    elementProps
-  });
-  const beforeOutsideRef = React24.useRef(null);
-  const afterOutsideRef = React24.useRef(null);
-  const beforeInsideRef = React24.useRef(null);
-  const afterInsideRef = React24.useRef(null);
-  const [focusManagerState, setFocusManagerState] = React24.useState(null);
-  const focusInsideDisabledRef = React24.useRef(false);
-  const modal = focusManagerState?.modal;
-  const open = focusManagerState?.open;
-  const shouldRenderGuards = !!focusManagerState && !focusManagerState.modal && focusManagerState.open && !!portalNode;
-  React24.useEffect(() => {
-    if (!portalNode || modal) {
-      return;
-    }
-    function onFocus(event) {
-      if (portalNode && event.relatedTarget && isOutsideEvent(event)) {
-        if (event.type === "focusin") {
-          if (focusInsideDisabledRef.current) {
-            enableFocusInside(portalNode);
-            focusInsideDisabledRef.current = false;
-          }
-        } else {
-          disableFocusInside(portalNode);
-          focusInsideDisabledRef.current = true;
-        }
-      }
-    }
-    return mergeCleanups(addEventListener2(portalNode, "focusin", onFocus, true), addEventListener2(portalNode, "focusout", onFocus, true));
-  }, [portalNode, modal]);
-  useIsoLayoutEffect(() => {
-    if (!portalNode || open !== true || !focusInsideDisabledRef.current) {
-      return;
-    }
-    enableFocusInside(portalNode);
-    focusInsideDisabledRef.current = false;
-  }, [open, portalNode]);
-  const portalContextValue = React24.useMemo(() => ({
-    beforeOutsideRef,
-    afterOutsideRef,
-    beforeInsideRef,
-    afterInsideRef,
-    portalNode,
-    setFocusManagerState
-  }), [portalNode]);
-  return /* @__PURE__ */ import_jsx_runtime5.jsxs(React24.Fragment, {
-    children: [portalSubtree, /* @__PURE__ */ import_jsx_runtime5.jsxs(PortalContext.Provider, {
-      value: portalContextValue,
-      children: [shouldRenderGuards && portalNode && /* @__PURE__ */ import_jsx_runtime5.jsx(FocusGuard, {
-        "data-type": "outside",
-        ref: beforeOutsideRef,
-        onFocus: (event) => {
-          if (isOutsideEvent(event, portalNode)) {
-            beforeInsideRef.current?.focus();
-          } else {
-            const domReference = focusManagerState ? focusManagerState.domReference : null;
-            const prevTabbable = getPreviousTabbable(domReference);
-            prevTabbable?.focus();
-          }
-        }
-      }), shouldRenderGuards && portalNode && /* @__PURE__ */ import_jsx_runtime5.jsx("span", {
-        role: portalOwnerRole,
-        "aria-owns": portalNodeId,
-        style: ownerVisuallyHidden
-      }), portalNode && /* @__PURE__ */ ReactDOM2.createPortal(children, portalNode), shouldRenderGuards && portalNode && /* @__PURE__ */ import_jsx_runtime5.jsx(FocusGuard, {
-        "data-type": "outside",
-        ref: afterOutsideRef,
-        onFocus: (event) => {
-          if (isOutsideEvent(event, portalNode)) {
-            afterInsideRef.current?.focus();
-          } else {
-            const domReference = focusManagerState ? focusManagerState.domReference : null;
-            const nextTabbable = getNextTabbable(domReference);
-            nextTabbable?.focus();
-            if (focusManagerState?.closeOnFocusOut) {
-              focusManagerState?.onOpenChange(false, createChangeEventDetails(focusOut, event.nativeEvent));
-            }
-          }
-        }
-      })]
-    })]
-  });
-});
-if (false)
-  ;
-
 // engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingTree.mjs
-var React25 = __toESM(require_react(), 1);
+var React42 = __toESM(require_react(), 1);
 
 // engine/node_modules/@base-ui/react/floating-ui-react/utils/createEventEmitter.mjs
 function createEventEmitter() {
@@ -19318,17 +21244,17 @@ class FloatingTreeStore {
 }
 
 // engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingTree.mjs
-var import_jsx_runtime6 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
 "use client";
-var FloatingNodeContext = /* @__PURE__ */ React25.createContext(null);
+var FloatingNodeContext = /* @__PURE__ */ React42.createContext(null);
 if (false)
   ;
-var FloatingTreeContext = /* @__PURE__ */ React25.createContext(null);
+var FloatingTreeContext = /* @__PURE__ */ React42.createContext(null);
 if (false)
   ;
-var useFloatingParentNodeId = () => React25.useContext(FloatingNodeContext)?.id || null;
+var useFloatingParentNodeId = () => React42.useContext(FloatingNodeContext)?.id || null;
 var useFloatingTree = (externalTree) => {
-  const contextTree = React25.useContext(FloatingTreeContext);
+  const contextTree = React42.useContext(FloatingTreeContext);
   return externalTree ?? contextTree;
 };
 function useFloatingNodeId(externalTree) {
@@ -19356,8 +21282,8 @@ function FloatingNode(props) {
     id
   } = props;
   const parentId = useFloatingParentNodeId();
-  return /* @__PURE__ */ import_jsx_runtime6.jsx(FloatingNodeContext.Provider, {
-    value: React25.useMemo(() => ({
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(FloatingNodeContext.Provider, {
+    value: React42.useMemo(() => ({
       id,
       parentId
     }), [id, parentId]),
@@ -19370,22 +21296,14 @@ function FloatingTree(props) {
     externalTree
   } = props;
   const tree = useRefWithInit(() => externalTree ?? new FloatingTreeStore).current;
-  return /* @__PURE__ */ import_jsx_runtime6.jsx(FloatingTreeContext.Provider, {
+  return /* @__PURE__ */ import_jsx_runtime11.jsx(FloatingTreeContext.Provider, {
     value: tree,
     children
   });
 }
 
-// engine/node_modules/@base-ui/react/utils/resolveRef.mjs
-function resolveRef(maybeRef) {
-  if (maybeRef == null) {
-    return maybeRef;
-  }
-  return "current" in maybeRef ? maybeRef.current : maybeRef;
-}
-
 // engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingFocusManager.mjs
-var import_jsx_runtime7 = __toESM(require_jsx_runtime(), 1);
+var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
 "use client";
 function getEventType(event, lastInteractionType) {
   const win = getWindow(getTarget(event));
@@ -19493,14 +21411,14 @@ function FloatingFocusManager(props) {
   const openRef = useValueAsRef(open);
   const tree = useFloatingTree(externalTree);
   const portalContext = usePortalContext();
-  const preventReturnFocusRef = React26.useRef(false);
-  const isPointerDownRef = React26.useRef(false);
-  const pointerDownOutsideRef = React26.useRef(false);
-  const lastFocusedTabbableRef = React26.useRef(null);
-  const closeTypeRef = React26.useRef("");
-  const lastInteractionTypeRef = React26.useRef("");
-  const beforeGuardRef = React26.useRef(null);
-  const afterGuardRef = React26.useRef(null);
+  const preventReturnFocusRef = React43.useRef(false);
+  const isPointerDownRef = React43.useRef(false);
+  const pointerDownOutsideRef = React43.useRef(false);
+  const lastFocusedTabbableRef = React43.useRef(null);
+  const closeTypeRef = React43.useRef("");
+  const lastInteractionTypeRef = React43.useRef("");
+  const beforeGuardRef = React43.useRef(null);
+  const afterGuardRef = React43.useRef(null);
   const mergedBeforeGuardRef = useMergedRefs(beforeGuardRef, beforeContentFocusGuardRef, portalContext?.beforeInsideRef);
   const mergedAfterGuardRef = useMergedRefs(afterGuardRef, portalContext?.afterInsideRef);
   const blurTimeout = useTimeout();
@@ -19512,7 +21430,7 @@ function FloatingFocusManager(props) {
     return container ? tabbable(container) : [];
   });
   const getResolvedInsideElements = useStableCallback(() => getInsideElements?.().filter((element) => element != null) ?? []);
-  React26.useEffect(() => {
+  React43.useEffect(() => {
     if (disabled || !modal) {
       return;
     }
@@ -19526,7 +21444,7 @@ function FloatingFocusManager(props) {
     const doc = ownerDocument(floatingFocusElement);
     return addEventListener2(doc, "keydown", onKeyDown);
   }, [disabled, floatingFocusElement, modal, isUntrappedTypeableCombobox, getTabbableContent]);
-  React26.useEffect(() => {
+  React43.useEffect(() => {
     if (disabled || !open) {
       return;
     }
@@ -19552,7 +21470,7 @@ function FloatingFocusManager(props) {
     }
     return mergeCleanups(addEventListener2(doc, "pointerdown", onPointerDown, true), addEventListener2(doc, "pointerup", clearPointerDownOutside, true), addEventListener2(doc, "pointercancel", clearPointerDownOutside, true), addEventListener2(doc, "keydown", onKeyDown, true), clearPointerDownOutside);
   }, [disabled, floating, domReference, floatingFocusElement, open, portalContext, pointerDownTimeout, getResolvedInsideElements]);
-  React26.useEffect(() => {
+  React43.useEffect(() => {
     if (disabled || !closeOnFocusOut) {
       return;
     }
@@ -19627,7 +21545,7 @@ function FloatingFocusManager(props) {
     }
     return mergeCleanups(domReferenceElement && addEventListener2(domReferenceElement, "focusout", handleFocusOutside), domReferenceElement && addEventListener2(domReferenceElement, "pointerdown", handlePointerDown), floating && addEventListener2(floating, "focusin", handleFocusIn), floating && addEventListener2(floating, "focusout", handleFocusOutside), floating && portalContext && addEventListener2(floating, "focusout", markInsideReactTree, true));
   }, [disabled, domReference, floating, floatingFocusElement, modal, tree, portalContext, store, closeOnFocusOut, restoreFocus, getTabbableContent, isUntrappedTypeableCombobox, getNodeId, dataRef, blurTimeout, pointerDownTimeout, restoreFocusFrame, nextFocusableElement, previousFocusableElement, getResolvedInsideElements]);
-  React26.useEffect(() => {
+  React43.useEffect(() => {
     if (disabled || !floating || !open) {
       return;
     }
@@ -19699,7 +21617,7 @@ function FloatingFocusManager(props) {
       });
     });
   }, [disabled, open, floatingFocusElement, getTabbableContent, initialFocusRef, openInteractionTypeRef, openRef, dataRef]);
-  const pendingReturnFocusRef = React26.useRef(null);
+  const pendingReturnFocusRef = React43.useRef(null);
   useIsoLayoutEffect(() => {
     if (disabled || !floatingFocusElement) {
       pendingReturnFocusRef.current = null;
@@ -19831,8 +21749,8 @@ function FloatingFocusManager(props) {
     };
   }, [disabled, floatingFocusElement]);
   const shouldRenderGuards = !disabled && (modal ? !isUntrappedTypeableCombobox : true) && (isInsidePortal || modal);
-  return /* @__PURE__ */ import_jsx_runtime7.jsxs(React26.Fragment, {
-    children: [shouldRenderGuards && /* @__PURE__ */ import_jsx_runtime7.jsx(FocusGuard, {
+  return /* @__PURE__ */ import_jsx_runtime12.jsxs(React43.Fragment, {
+    children: [shouldRenderGuards && /* @__PURE__ */ import_jsx_runtime12.jsx(FocusGuard, {
       "data-type": "inside",
       ref: mergedBeforeGuardRef,
       onFocus: (event) => {
@@ -19849,7 +21767,7 @@ function FloatingFocusManager(props) {
           }
         }
       }
-    }), children, shouldRenderGuards && /* @__PURE__ */ import_jsx_runtime7.jsx(FocusGuard, {
+    }), children, shouldRenderGuards && /* @__PURE__ */ import_jsx_runtime12.jsx(FocusGuard, {
       "data-type": "inside",
       ref: mergedAfterGuardRef,
       onFocus: (event) => {
@@ -19871,7 +21789,7 @@ function FloatingFocusManager(props) {
   });
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useClick.mjs
-var React27 = __toESM(require_react(), 1);
+var React44 = __toESM(require_react(), 1);
 "use client";
 function useClick(store, props = {}) {
   const {
@@ -19884,10 +21802,10 @@ function useClick(store, props = {}) {
     reason = triggerPress
   } = props;
   const dataRef = store.context.dataRef;
-  const pointerTypeRef = React27.useRef(undefined);
+  const pointerTypeRef = React44.useRef(undefined);
   const frame = useAnimationFrame();
   const touchOpenTimeout = useTimeout();
-  const reference = React27.useMemo(() => {
+  const reference = React44.useMemo(() => {
     function setOpenWithTouchDelay(nextOpen, nativeEvent, target, pointerType) {
       const details = createChangeEventDetails(reason, nativeEvent, target);
       if (nextOpen && pointerType === "touch" && touchOpenDelay > 0) {
@@ -19959,12 +21877,12 @@ function useClick(store, props = {}) {
       }
     };
   }, [dataRef, eventOption, ignoreMouse, reason, store, stickIfOpen, toggle, frame, touchOpenTimeout, touchOpenDelay]);
-  return React27.useMemo(() => enabled ? {
+  return React44.useMemo(() => enabled ? {
     reference
   } : EMPTY_OBJECT, [enabled, reference]);
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useDismiss.mjs
-var React28 = __toESM(require_react(), 1);
+var React45 = __toESM(require_react(), 1);
 "use client";
 function alwaysFalse() {
   return false;
@@ -20000,13 +21918,13 @@ function useDismiss(store, props = {}) {
     escapeKey: escapeKeyBubbles,
     outsidePress: outsidePressBubbles
   } = normalizeProp(bubbles);
-  const pressStartedInsideRef = React28.useRef(false);
-  const pressStartPreventedRef = React28.useRef(false);
-  const suppressNextOutsideClickRef = React28.useRef(false);
-  const sawPressWhileOpenRef = React28.useRef(false);
-  const isComposingRef = React28.useRef(false);
-  const currentPointerTypeRef = React28.useRef("");
-  const touchStateRef = React28.useRef(null);
+  const pressStartedInsideRef = React45.useRef(false);
+  const pressStartPreventedRef = React45.useRef(false);
+  const suppressNextOutsideClickRef = React45.useRef(false);
+  const sawPressWhileOpenRef = React45.useRef(false);
+  const isComposingRef = React45.useRef(false);
+  const currentPointerTypeRef = React45.useRef("");
+  const touchStateRef = React45.useRef(null);
   const cancelDismissOnEndTimeout = useTimeout();
   const clearInsideReactTreeTimeout = useTimeout();
   const compositionTimeout = useTimeout();
@@ -20076,7 +21994,7 @@ function useDismiss(store, props = {}) {
       pressStartPreventedRef.current = true;
     }
   });
-  React28.useEffect(() => {
+  React45.useEffect(() => {
     function handleOpenChange(details) {
       if (!details.open) {
         sawPressWhileOpenRef.current = false;
@@ -20087,8 +22005,8 @@ function useDismiss(store, props = {}) {
       events.off("openchange", handleOpenChange);
     };
   }, [events]);
-  React28.useEffect(() => clearInsideReactTree, [clearInsideReactTree]);
-  React28.useEffect(() => {
+  React45.useEffect(() => clearInsideReactTree, [clearInsideReactTree]);
+  React45.useEffect(() => {
     if (!open || !enabled) {
       if (!open) {
         sawPressWhileOpenRef.current = false;
@@ -20355,12 +22273,12 @@ function useDismiss(store, props = {}) {
       suppressNextOutsideClickRef.current = false;
     };
   }, [dataRef, floatingElement, escapeKey2, outsidePressEnabled, outsidePress2, open, enabled, escapeKeyBubbles, outsidePressBubbles, closeOnEscapeKeyDown, clearInsideReactTree, getOutsidePressEventProp, hasBlockingChild, isEventWithinOwnElements, tree, store, cancelDismissOnEndTimeout, compositionTimeout]);
-  const reference = React28.useMemo(() => ({
+  const reference = React45.useMemo(() => ({
     onKeyDown: closeOnEscapeKeyDown,
     onPointerDown: closeOnReferencePress,
     onClick: closeOnReferencePress
   }), [closeOnEscapeKeyDown, closeOnReferencePress]);
-  const floating = React28.useMemo(() => ({
+  const floating = React45.useMemo(() => ({
     onKeyDown: closeOnEscapeKeyDown,
     onPointerDown: markInsidePressStartPrevented,
     onMouseDown: markInsidePressStartPrevented,
@@ -20377,7 +22295,7 @@ function useDismiss(store, props = {}) {
     onTouchEndCapture: markInsideReactTree,
     onTouchMoveCapture: markInsideReactTree
   }), [closeOnEscapeKeyDown, markInsideReactTree, markPressStartedInsideReactTree, markInsidePressStartPrevented]);
-  return React28.useMemo(() => enabled ? {
+  return React45.useMemo(() => enabled ? {
     reference,
     floating,
     trigger: reference
@@ -20460,8 +22378,8 @@ class BasePopupHandle {
 }
 
 // engine/node_modules/@base-ui/react/utils/popups/popupStoreUtils.mjs
-var React32 = __toESM(require_react(), 1);
-var ReactDOM4 = __toESM(require_react_dom(), 1);
+var React48 = __toESM(require_react(), 1);
+var ReactDOM6 = __toESM(require_react_dom(), 1);
 
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useSyncedFloatingRootContext.mjs
 "use client";
@@ -20500,14 +22418,14 @@ function useSyncedFloatingRootContext(options) {
 }
 
 // engine/node_modules/@base-ui/react/internals/useUnmountAfterClose.mjs
-var React31 = __toESM(require_react(), 1);
+var React47 = __toESM(require_react(), 1);
 
 // engine/node_modules/@base-ui/react/internals/useTransitionStatus.mjs
-var React29 = __toESM(require_react(), 1);
+var React46 = __toESM(require_react(), 1);
 "use client";
 function useTransitionStatus(open, enableIdleState = false, deferEndingState = false, animateInitialOpen = false) {
-  const [transitionStatus, setTransitionStatus] = React29.useState(open && enableIdleState ? "idle" : undefined);
-  const [mounted, setMounted] = React29.useState(open && !animateInitialOpen);
+  const [transitionStatus, setTransitionStatus] = React46.useState(open && enableIdleState ? "idle" : undefined);
+  const [mounted, setMounted] = React46.useState(open && !animateInitialOpen);
   if (open && !mounted) {
     setMounted(true);
     setTransitionStatus("starting");
@@ -20561,128 +22479,6 @@ function useTransitionStatus(open, enableIdleState = false, deferEndingState = f
   };
 }
 
-// engine/node_modules/@base-ui/react/internals/useOpenChangeComplete.mjs
-var React30 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/internals/useAnimationsFinished.mjs
-var ReactDOM3 = __toESM(require_react_dom(), 1);
-
-// engine/node_modules/@base-ui/react/utils/getFiniteAnimations.mjs
-function getFiniteAnimations(element, options) {
-  return element.getAnimations(options).filter((animation) => {
-    const timing = animation.effect?.getTiming();
-    return timing?.duration !== Infinity && timing?.iterations !== Infinity;
-  });
-}
-
-// engine/node_modules/@base-ui/react/internals/useAnimationsFinished.mjs
-"use client";
-var pendingCallbacks = null;
-function flushBeforePaint(fn) {
-  if (!pendingCallbacks) {
-    const callbacks = [];
-    pendingCallbacks = callbacks;
-    queueMicrotask(() => {
-      pendingCallbacks = null;
-      ReactDOM3.flushSync(() => {
-        for (const callback of callbacks) {
-          callback();
-        }
-      });
-    });
-  }
-  pendingCallbacks.push(fn);
-}
-function useAnimationsFinished(elementOrRef, waitForStartingStyleRemoved = false, batch = false) {
-  const frame = useAnimationFrame();
-  return useStableCallback((fnToExecute, signal = null) => {
-    frame.cancel();
-    const element = resolveRef(elementOrRef);
-    if (element == null) {
-      return;
-    }
-    const resolvedElement = element;
-    const done = () => {
-      if (!batch) {
-        ReactDOM3.flushSync(fnToExecute);
-        return;
-      }
-      flushBeforePaint(() => {
-        if (!signal?.aborted) {
-          fnToExecute();
-        }
-      });
-    };
-    if (typeof resolvedElement.getAnimations !== "function" || globalThis.BASE_UI_ANIMATIONS_DISABLED) {
-      fnToExecute();
-      return;
-    }
-    function exec() {
-      Promise.all(getFiniteAnimations(resolvedElement).map((animation) => animation.finished.then(NOOP))).then(() => {
-        if (!signal?.aborted) {
-          done();
-        }
-      }, () => {
-        if (signal?.aborted) {
-          return;
-        }
-        const currentAnimations = getFiniteAnimations(resolvedElement);
-        if (currentAnimations.some((animation) => animation.pending || animation.playState !== "finished")) {
-          exec();
-          return;
-        }
-        done();
-      });
-    }
-    if (waitForStartingStyleRemoved) {
-      const startingStyleAttribute = startingStyle;
-      if (!resolvedElement.hasAttribute(startingStyleAttribute)) {
-        frame.request(exec);
-        return;
-      }
-      const attributeObserver = new MutationObserver(() => {
-        if (!resolvedElement.hasAttribute(startingStyleAttribute)) {
-          attributeObserver.disconnect();
-          exec();
-        }
-      });
-      attributeObserver.observe(resolvedElement, {
-        attributes: true,
-        attributeFilter: [startingStyleAttribute]
-      });
-      signal?.addEventListener("abort", () => attributeObserver.disconnect(), {
-        once: true
-      });
-      return;
-    }
-    frame.request(exec);
-  });
-}
-
-// engine/node_modules/@base-ui/react/internals/useOpenChangeComplete.mjs
-"use client";
-function useOpenChangeComplete(parameters) {
-  const {
-    enabled = true,
-    open,
-    ref,
-    batch = false,
-    onComplete: onCompleteParam
-  } = parameters;
-  const onComplete = useStableCallback(onCompleteParam);
-  const runOnceAnimationsFinish = useAnimationsFinished(ref, open, batch);
-  React30.useEffect(() => {
-    if (!enabled) {
-      return;
-    }
-    const abortController = new AbortController;
-    runOnceAnimationsFinish(onComplete, abortController.signal);
-    return () => {
-      abortController.abort();
-    };
-  }, [enabled, open, onComplete, runOnceAnimationsFinish]);
-}
-
 // engine/node_modules/@base-ui/react/internals/useUnmountAfterClose.mjs
 "use client";
 function useUnmountAfterClose(parameters) {
@@ -20706,8 +22502,8 @@ function useUnmountAfterClose(parameters) {
       setPreventUnmountOnClose(false);
     }
   }, [open, setPreventUnmountOnClose]);
-  const mountedRef = React31.useRef(mounted);
-  const pendingUnmountRef = React31.useRef(false);
+  const mountedRef = React47.useRef(mounted);
+  const pendingUnmountRef = React47.useRef(false);
   const rerender = useForcedRerendering();
   const unmount = () => {
     mountedRef.current = false;
@@ -20791,7 +22587,7 @@ function syncTriggerCount(store) {
   }
 }
 function useTriggerRegistration(id, store) {
-  const registrationRef = React32.useRef(null);
+  const registrationRef = React48.useRef(null);
   return useStableCallback((element) => {
     const registration = registrationRef.current;
     if (registration !== null) {
@@ -20896,7 +22692,7 @@ function useImplicitActiveTrigger(store, options = {}) {
   const {
     closeOnActiveTriggerUnmount = false
   } = options;
-  const resolvedActiveTriggerIdRef = React32.useRef(null);
+  const resolvedActiveTriggerIdRef = React48.useRef(null);
   const open = store.useState("open");
   const reactiveTriggerCount = store.useState("triggerCount");
   const activeTriggerId = store.useState("activeTriggerId");
@@ -21075,307 +22871,8 @@ class PopupTriggerMap {
   }
 }
 
-// engine/node_modules/@base-ui/utils/store/useStore.mjs
-var React34 = __toESM(require_react(), 1);
-var import_shim = __toESM(require_shim(), 1);
-var import_with_selector = __toESM(require_with_selector(), 1);
-
-// engine/node_modules/@base-ui/utils/fastHooks.mjs
-var React33 = __toESM(require_react(), 1);
-var hooks = [];
-var currentInstance = undefined;
-function getInstance() {
-  return currentInstance;
-}
-function register(hook) {
-  hooks.push(hook);
-}
-function fastComponent(fn) {
-  const FastComponent = (props, forwardedRef) => {
-    const instance = useRefWithInit(createInstance).current;
-    let result;
-    try {
-      currentInstance = instance;
-      for (const hook of hooks) {
-        hook.before(instance);
-      }
-      result = fn(props, forwardedRef);
-      for (const hook of hooks) {
-        hook.after(instance);
-      }
-      instance.didInitialize = true;
-    } finally {
-      currentInstance = undefined;
-    }
-    return result;
-  };
-  FastComponent.displayName = fn.displayName || fn.name;
-  return FastComponent;
-}
-function fastComponentRef(fn) {
-  return /* @__PURE__ */ React33.forwardRef(fastComponent(fn));
-}
-function createInstance() {
-  return {
-    didInitialize: false
-  };
-}
-
-// engine/node_modules/@base-ui/utils/store/useStore.mjs
-var canUseRawUseSyncExternalStore = isReactVersionAtLeast(19);
-var useStoreImplementation = canUseRawUseSyncExternalStore ? useStoreFast : useStoreLegacy;
-function useStore(store, selector, a1, a2, a3) {
-  return useStoreImplementation(store, selector, a1, a2, a3);
-}
-function useStoreR19(store, selector, a1, a2, a3) {
-  const getSelection = React34.useCallback(() => selector(store.getSnapshot(), a1, a2, a3), [store, selector, a1, a2, a3]);
-  return import_shim.useSyncExternalStore(store.subscribe, getSelection, getSelection);
-}
-register({
-  before(instance) {
-    instance.syncIndex = 0;
-    if (!instance.didInitialize) {
-      instance.syncTick = 1;
-      instance.syncHooks = [];
-      instance.didChangeStore = true;
-      instance.getSnapshot = () => {
-        let didChange = false;
-        for (let i = 0;i < instance.syncHooks.length; i += 1) {
-          const hook = instance.syncHooks[i];
-          const value = hook.selector(hook.store.state, hook.a1, hook.a2, hook.a3);
-          if (!Object.is(hook.value, value)) {
-            didChange = true;
-            hook.value = value;
-          }
-        }
-        if (didChange) {
-          instance.syncTick += 1;
-        }
-        return instance.syncTick;
-      };
-    }
-  },
-  after(instance) {
-    if (instance.syncHooks.length > 0) {
-      if (instance.didChangeStore) {
-        instance.didChangeStore = false;
-        instance.subscribe = (onStoreChange) => {
-          const stores = new Set;
-          for (const hook of instance.syncHooks) {
-            stores.add(hook.store);
-          }
-          const unsubscribes = [];
-          for (const store of stores) {
-            unsubscribes.push(store.subscribe(onStoreChange));
-          }
-          return () => {
-            for (const unsubscribe of unsubscribes) {
-              unsubscribe();
-            }
-          };
-        };
-      }
-      import_shim.useSyncExternalStore(instance.subscribe, instance.getSnapshot, instance.getSnapshot);
-    }
-  }
-});
-function useStoreFast(store, selector, a1, a2, a3) {
-  const instance = getInstance();
-  if (!instance) {
-    return useStoreR19(store, selector, a1, a2, a3);
-  }
-  const index = instance.syncIndex;
-  instance.syncIndex += 1;
-  let hook;
-  if (!instance.didInitialize) {
-    hook = {
-      store,
-      selector,
-      a1,
-      a2,
-      a3,
-      value: selector(store.getSnapshot(), a1, a2, a3)
-    };
-    instance.syncHooks.push(hook);
-  } else {
-    hook = instance.syncHooks[index];
-    if (hook.store !== store || hook.selector !== selector || !Object.is(hook.a1, a1) || !Object.is(hook.a2, a2) || !Object.is(hook.a3, a3)) {
-      if (hook.store !== store) {
-        instance.didChangeStore = true;
-      }
-      hook.store = store;
-      hook.selector = selector;
-      hook.a1 = a1;
-      hook.a2 = a2;
-      hook.a3 = a3;
-      hook.value = selector(store.getSnapshot(), a1, a2, a3);
-    }
-  }
-  return hook.value;
-}
-function useStoreLegacy(store, selector, a1, a2, a3) {
-  return import_with_selector.useSyncExternalStoreWithSelector(store.subscribe, store.getSnapshot, store.getSnapshot, (state) => selector(state, a1, a2, a3));
-}
-
-// engine/node_modules/@base-ui/utils/store/Store.mjs
-class Store {
-  static create(state) {
-    return new this(state);
-  }
-  constructor(state) {
-    this.state = state;
-    this.listeners = new Set;
-    this.updateTick = 0;
-  }
-  subscribe = (fn) => {
-    this.listeners.add(fn);
-    return () => {
-      this.listeners.delete(fn);
-    };
-  };
-  getSnapshot = () => {
-    return this.state;
-  };
-  setState(newState) {
-    if (this.state === newState) {
-      return;
-    }
-    this.state = newState;
-    this.updateTick += 1;
-    const currentTick = this.updateTick;
-    for (const listener of this.listeners) {
-      if (currentTick !== this.updateTick) {
-        return;
-      }
-      listener(newState);
-    }
-  }
-  update(changes) {
-    for (const key in changes) {
-      if (!Object.is(this.state[key], changes[key])) {
-        this.setState({
-          ...this.state,
-          ...changes
-        });
-        return;
-      }
-    }
-  }
-  set(key, value) {
-    if (!Object.is(this.state[key], value)) {
-      this.setState({
-        ...this.state,
-        [key]: value
-      });
-    }
-  }
-  notifyAll() {
-    const newState = {
-      ...this.state
-    };
-    this.setState(newState);
-  }
-  use(selector, a1, a2, a3) {
-    return useStore(this, selector, a1, a2, a3);
-  }
-}
-
-// engine/node_modules/@base-ui/utils/store/ReactStore.mjs
-var React35 = __toESM(require_react(), 1);
-"use client";
-
-class ReactStore extends Store {
-  constructor(state, context = {}, selectors) {
-    super(state);
-    this.context = context;
-    this.selectors = selectors;
-  }
-  useSyncedValue(key, value) {
-    React35.useDebugValue(key);
-    const store = this;
-    useIsoLayoutEffect(() => {
-      if (store.state[key] !== value) {
-        store.set(key, value);
-      }
-    }, [store, key, value]);
-  }
-  useSyncedValueWithCleanup(key, value) {
-    const store = this;
-    useIsoLayoutEffect(() => {
-      if (store.state[key] !== value) {
-        store.set(key, value);
-      }
-      return () => {
-        store.set(key, undefined);
-      };
-    }, [store, key, value]);
-  }
-  useSyncedValues(statePart) {
-    const store = this;
-    if (false) {}
-    const dependencies = Object.values(statePart);
-    useIsoLayoutEffect(() => {
-      store.update(statePart);
-    }, [store, ...dependencies]);
-  }
-  useControlledProp(key, controlled) {
-    React35.useDebugValue(key);
-    const store = this;
-    const isControlled = controlled !== undefined;
-    useIsoLayoutEffect(() => {
-      if (isControlled && !Object.is(store.state[key], controlled)) {
-        store.setState({
-          ...store.state,
-          [key]: controlled
-        });
-      }
-    }, [store, key, controlled, isControlled]);
-    if (false) {}
-  }
-  select(key, a1, a2, a3) {
-    const selector = this.selectors[key];
-    return selector(this.state, a1, a2, a3);
-  }
-  useState(key, a1, a2, a3) {
-    React35.useDebugValue(key);
-    return useStore(this, this.selectors[key], a1, a2, a3);
-  }
-  useContextCallback(key, fn) {
-    React35.useDebugValue(key);
-    const stableFunction = useStableCallback(fn ?? NOOP);
-    this.context[key] = stableFunction;
-  }
-  useStateSetter(key) {
-    const ref = React35.useRef(undefined);
-    if (ref.current === undefined) {
-      ref.current = (value) => {
-        this.set(key, value);
-      };
-    }
-    return ref.current;
-  }
-  observe(selector, listener) {
-    let selectFn;
-    if (typeof selector === "function") {
-      selectFn = selector;
-    } else {
-      selectFn = this.selectors[selector];
-    }
-    let prevValue = selectFn(this.state);
-    listener(prevValue, prevValue, this);
-    return this.subscribe((nextState) => {
-      const nextValue = selectFn(nextState);
-      if (!Object.is(prevValue, nextValue)) {
-        const oldValue = prevValue;
-        prevValue = nextValue;
-        listener(nextValue, oldValue, this);
-      }
-    });
-  }
-}
-
 // engine/node_modules/@base-ui/react/floating-ui-react/components/FloatingRootStore.mjs
-var selectors = {
+var selectors2 = {
   open: (state) => state.open,
   transitionStatus: (state) => state.transitionStatus,
   domReferenceElement: (state) => state.domReferenceElement,
@@ -21405,7 +22902,7 @@ class FloatingRootStore extends ReactStore {
       events: createEventEmitter(),
       nested,
       triggerElements
-    }, selectors);
+    }, selectors2);
     this.syncOnly = syncOnly;
   }
   syncOpenEvent = (newOpen, event) => {
@@ -21504,17 +23001,17 @@ var popupStoreSelectors = {
 };
 
 // engine/node_modules/@base-ui/react/utils/popups/usePopupHandleStore.mjs
-var React36 = __toESM(require_react(), 1);
+var React49 = __toESM(require_react(), 1);
 var import_shim2 = __toESM(require_shim(), 1);
 "use client";
 function usePopupHandleStore(handle) {
-  const subscribe = React36.useCallback((listener) => {
+  const subscribe = React49.useCallback((listener) => {
     if (handle === undefined) {
       return NOOP;
     }
     return handle.subscribeStore(listener);
   }, [handle]);
-  const getSnapshot = React36.useCallback(() => {
+  const getSnapshot = React49.useCallback(() => {
     return handle === undefined ? undefined : handle.store;
   }, [handle]);
   return import_shim2.useSyncExternalStore(subscribe, getSnapshot, () => handle?.serverStore);
@@ -21561,7 +23058,7 @@ function useFloatingRootContext(options) {
   return store;
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useFocus.mjs
-var React37 = __toESM(require_react(), 1);
+var React50 = __toESM(require_react(), 1);
 "use client";
 var isMacSafari = exports_os.mac && exports_engine.webkit;
 function useFocus(store, props = {}) {
@@ -21573,11 +23070,11 @@ function useFocus(store, props = {}) {
     events,
     dataRef
   } = store.context;
-  const blockFocusRef = React37.useRef(false);
-  const blockedReferenceRef = React37.useRef(null);
-  const keyboardModalityRef = React37.useRef(true);
+  const blockFocusRef = React50.useRef(false);
+  const blockedReferenceRef = React50.useRef(null);
+  const keyboardModalityRef = React50.useRef(true);
   const timeout = useTimeout();
-  React37.useEffect(() => {
+  React50.useEffect(() => {
     const domReference = store.select("domReferenceElement");
     if (!enabled) {
       return;
@@ -21598,7 +23095,7 @@ function useFocus(store, props = {}) {
     }
     return mergeCleanups(addEventListener2(win, "blur", onBlur), isMacSafari && addEventListener2(win, "keydown", onKeyDown, true), isMacSafari && addEventListener2(win, "pointerdown", onPointerDown, true));
   }, [store, enabled]);
-  React37.useEffect(() => {
+  React50.useEffect(() => {
     if (!enabled) {
       return;
     }
@@ -21616,7 +23113,7 @@ function useFocus(store, props = {}) {
       events.off("openchange", onOpenChangeLocal);
     };
   }, [events, enabled, store]);
-  const reference = React37.useMemo(() => {
+  const reference = React50.useMemo(() => {
     function resetBlockedFocus() {
       blockFocusRef.current = false;
       blockedReferenceRef.current = null;
@@ -21682,13 +23179,13 @@ function useFocus(store, props = {}) {
       }
     };
   }, [dataRef, delay, store, timeout]);
-  return React37.useMemo(() => enabled ? {
+  return React50.useMemo(() => enabled ? {
     reference,
     trigger: reference
   } : {}, [enabled, reference]);
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useHoverFloatingInteraction.mjs
-var React38 = __toESM(require_react(), 1);
+var React51 = __toESM(require_react(), 1);
 
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useHoverInteractionSharedState.mjs
 "use client";
@@ -21828,7 +23325,7 @@ function useHoverFloatingInteraction(store, parameters = {}) {
       clearPointerEvents();
     }
   }, [open, instance, clearPointerEvents]);
-  React38.useEffect(() => {
+  React51.useEffect(() => {
     return clearPointerEvents;
   }, [clearPointerEvents]);
   useIsoLayoutEffect(() => {
@@ -21857,7 +23354,7 @@ function useHoverFloatingInteraction(store, parameters = {}) {
     }
     return;
   }, [enabled, open, domReferenceElement, floatingElement, instance, isHoverOpen, tree, parentId, clearPointerEvents]);
-  React38.useEffect(() => {
+  React51.useEffect(() => {
     if (!enabled) {
       return;
     }
@@ -21931,8 +23428,8 @@ function useHoverFloatingInteraction(store, parameters = {}) {
   }, [enabled, floatingElement, store, dataRef, closeDelayProp, nodeIdProp, isHoverOpen, isClickLikeOpenEvent2, clearPointerEvents, instance, tree, parentId, childClosedTimeout]);
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useHoverReferenceInteraction.mjs
-var React39 = __toESM(require_react(), 1);
-var ReactDOM5 = __toESM(require_react_dom(), 1);
+var React52 = __toESM(require_react(), 1);
+var ReactDOM7 = __toESM(require_react_dom(), 1);
 "use client";
 var EMPTY_REF = {
   current: null
@@ -21959,7 +23456,7 @@ function useHoverReferenceInteraction(store, props = {}) {
   } = store.context;
   const tree = useFloatingTree(externalTree);
   const instance = useHoverInteractionSharedState(store);
-  const isHoverCloseActiveRef = React39.useRef(false);
+  const isHoverCloseActiveRef = React52.useRef(false);
   const handleCloseRef = useValueAsRef(handleClose);
   const delayRef = useValueAsRef(delay);
   const restMsRef = useValueAsRef(restMs);
@@ -21997,8 +23494,8 @@ function useHoverReferenceInteraction(store, props = {}) {
   if (isActiveTrigger) {
     instance.handleCloseOptions = handleClose?.__options;
   }
-  React39.useEffect(() => cleanupMouseMoveHandler, [cleanupMouseMoveHandler]);
-  React39.useEffect(() => {
+  React52.useEffect(() => cleanupMouseMoveHandler, [cleanupMouseMoveHandler]);
+  React52.useEffect(() => {
     if (!enabled) {
       return;
     }
@@ -22019,7 +23516,7 @@ function useHoverReferenceInteraction(store, props = {}) {
       events.off("openchange", onOpenChangeLocal);
     };
   }, [enabled, events, instance, cleanupMouseMoveHandler]);
-  React39.useEffect(() => {
+  React52.useEffect(() => {
     if (!enabled) {
       return;
     }
@@ -22149,7 +23646,7 @@ function useHoverReferenceInteraction(store, props = {}) {
     }
     return mergeCleanups(addEventListener2(trigger, "mouseenter", onMouseEnter), addEventListener2(trigger, "mouseleave", onMouseLeave), staleOpenGuard);
   }, [cleanupMouseMoveHandler, clearPointerEvents, dataRef, delayRef, store, enabled, handleCloseRef, instance, isActiveTrigger, isOverInactiveTrigger, isClickLikeOpenEvent2, mouseOnly, move, restMsRef, triggerElementRef, tree, enabledRef, getHandleCloseContext, isClosingRef, checkShouldOpen, guardStaleOpen]);
-  return React39.useMemo(() => {
+  return React52.useMemo(() => {
     if (!enabled) {
       return;
     }
@@ -22200,7 +23697,7 @@ function useHoverReferenceInteraction(store, props = {}) {
           }
         }
         if (instance.pointerType === "touch") {
-          ReactDOM5.flushSync(() => {
+          ReactDOM7.flushSync(() => {
             handleMouseMove();
           });
         } else if (isOverInactive && currentOpen) {
@@ -22214,7 +23711,7 @@ function useHoverReferenceInteraction(store, props = {}) {
   }, [enabled, instance, isClickLikeOpenEvent2, isOverInactiveTrigger, mouseOnly, store, restMsRef, checkShouldOpen]);
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useListNavigation.mjs
-var React40 = __toESM(require_react(), 1);
+var React53 = __toESM(require_react(), 1);
 "use client";
 function isStationaryWebKitPointer(event) {
   return exports_engine.webkit && event.movementX === 0 && event.movementY === 0;
@@ -22288,18 +23785,18 @@ function useListNavigation(store, props) {
   const floatingFocusElementRef = useValueAsRef(floatingFocusElement);
   const parentId = useFloatingParentNodeId();
   const tree = useFloatingTree(externalTree);
-  const focusItemOnOpenRef = React40.useRef(focusItemOnOpen);
-  const indexRef = React40.useRef(selectedIndex ?? -1);
-  const keyRef = React40.useRef(null);
-  const isPointerModalityRef = React40.useRef(true);
+  const focusItemOnOpenRef = React53.useRef(focusItemOnOpen);
+  const indexRef = React53.useRef(selectedIndex ?? -1);
+  const keyRef = React53.useRef(null);
+  const isPointerModalityRef = React53.useRef(true);
   const onNavigate = useStableCallback((event) => {
     onNavigateProp(indexRef.current === -1 ? null : indexRef.current, event);
   });
-  const previousMountedRef = React40.useRef(!!floatingElement);
-  const previousOpenRef = React40.useRef(open);
-  const forceSyncFocusRef = React40.useRef(false);
-  const forceScrollIntoViewRef = React40.useRef(false);
-  const cancelQueuedFocusRef = React40.useRef(null);
+  const previousMountedRef = React53.useRef(!!floatingElement);
+  const previousOpenRef = React53.useRef(open);
+  const forceSyncFocusRef = React53.useRef(false);
+  const forceScrollIntoViewRef = React53.useRef(false);
+  const cancelQueuedFocusRef = React53.useRef(null);
   const disabledIndicesRef = useValueAsRef(disabledIndices);
   const latestOpenRef = useValueAsRef(open);
   const selectedIndexRef = useValueAsRef(selectedIndex);
@@ -22520,7 +24017,7 @@ function useListNavigation(store, props) {
       onNavigate(event);
     }
   });
-  const item = React40.useMemo(() => {
+  const item = React53.useMemo(() => {
     const itemProps = {
       onFocus(event) {
         forceSyncFocusRef.current = true;
@@ -22574,12 +24071,12 @@ function useListNavigation(store, props) {
     };
     return itemProps;
   }, [syncCurrentTarget, latestOpenRef, floatingFocusElementRef, focusItemOnHover, listRef, onNavigate, resetOnPointerLeaveRef, virtual]);
-  const ariaActiveDescendantProp = React40.useMemo(() => {
+  const ariaActiveDescendantProp = React53.useMemo(() => {
     return virtual && open && hasActiveIndex && {
       "aria-activedescendant": `${id}-${activeIndex}`
     };
   }, [virtual, open, hasActiveIndex, id, activeIndex]);
-  const floating = React40.useMemo(() => {
+  const floating = React53.useMemo(() => {
     return {
       ...!typeableComboboxReference ? ariaActiveDescendantProp : {},
       onKeyDown(event) {
@@ -22607,7 +24104,7 @@ function useListNavigation(store, props) {
       }
     };
   }, [ariaActiveDescendantProp, commonOnKeyDown, floatingFocusElementRef, typeableComboboxReference, store, open, virtual, domReferenceElement, nestedReturnFocusRef]);
-  const trigger = React40.useMemo(() => {
+  const trigger = React53.useMemo(() => {
     function openOnNavigationKeyDown(event) {
       store.setOpen(true, createChangeEventDetails(listNavigation, event.nativeEvent, event.currentTarget));
     }
@@ -22686,13 +24183,13 @@ function useListNavigation(store, props) {
       onClick: checkVirtualMouse
     };
   }, [commonOnKeyDown, focusItemOnOpen, getMinEnabledIndex, nested, onNavigate, store, openOnArrowKeyDown, orientation, triggerOrientation, getParentOrientation, rtl, selectedIndexRef, virtual, floatingFocusElementRef]);
-  const reference = React40.useMemo(() => {
+  const reference = React53.useMemo(() => {
     return {
       ...ariaActiveDescendantProp,
       ...trigger
     };
   }, [ariaActiveDescendantProp, trigger]);
-  return React40.useMemo(() => enabled ? {
+  return React53.useMemo(() => enabled ? {
     reference,
     floating,
     item,
@@ -22700,7 +24197,7 @@ function useListNavigation(store, props) {
   } : {}, [enabled, reference, floating, trigger, item]);
 }
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useTypeahead.mjs
-var React41 = __toESM(require_react(), 1);
+var React54 = __toESM(require_react(), 1);
 "use client";
 function useTypeahead(store, props) {
   const {
@@ -22717,9 +24214,9 @@ function useTypeahead(store, props) {
   const onTyping = useStableCallback(onTypingProp);
   const open = store.useState("open");
   const timeout = useTimeout();
-  const stringRef = React41.useRef("");
-  const prevIndexRef = React41.useRef(selectedIndex ?? activeIndex ?? -1);
-  const matchIndexRef = React41.useRef(null);
+  const stringRef = React54.useRef("");
+  const prevIndexRef = React54.useRef(selectedIndex ?? activeIndex ?? -1);
+  const matchIndexRef = React54.useRef(null);
   const onKeyDown = useStableCallback((event) => {
     function getElement(index) {
       return elementsRef?.current[index];
@@ -22814,11 +24311,11 @@ function useTypeahead(store, props) {
       onTyping?.(false);
     }
   }, [open, selectedIndex, timeout, onTyping]);
-  const sharedProps = React41.useMemo(() => ({
+  const sharedProps = React54.useMemo(() => ({
     onKeyDown,
     onBlur
   }), [onKeyDown, onBlur]);
-  return React41.useMemo(() => enabled ? {
+  return React54.useMemo(() => enabled ? {
     reference: sharedProps,
     floating: sharedProps
   } : {}, [enabled, sharedProps]);
@@ -24216,12 +25713,12 @@ var computePosition2 = (reference, floating, options) => {
 };
 
 // engine/node_modules/@floating-ui/react-dom/dist/floating-ui.react-dom.mjs
-var React42 = __toESM(require_react(), 1);
+var React55 = __toESM(require_react(), 1);
 var import_react2 = __toESM(require_react(), 1);
-var ReactDOM6 = __toESM(require_react_dom(), 1);
+var ReactDOM8 = __toESM(require_react_dom(), 1);
 var isClient = typeof document !== "undefined";
 var noop6 = function noop() {};
-var index2 = isClient ? import_react2.useLayoutEffect : noop6;
+var index3 = isClient ? import_react2.useLayoutEffect : noop6;
 function deepEqual(a, b) {
   if (a === b) {
     return true;
@@ -24282,8 +25779,8 @@ function roundByDPR(element, value) {
   return Math.round(value * dpr) / dpr;
 }
 function useLatestRef(value) {
-  const ref = React42.useRef(value);
-  index2(() => {
+  const ref = React55.useRef(value);
+  index3(() => {
     ref.current = value;
   });
   return ref;
@@ -24305,7 +25802,7 @@ function useFloating(options) {
     whileElementsMounted,
     open
   } = options;
-  const [data, setData] = React42.useState({
+  const [data, setData] = React55.useState({
     x: 0,
     y: 0,
     strategy,
@@ -24313,19 +25810,19 @@ function useFloating(options) {
     middlewareData: {},
     isPositioned: false
   });
-  const [latestMiddleware, setLatestMiddleware] = React42.useState(middleware);
+  const [latestMiddleware, setLatestMiddleware] = React55.useState(middleware);
   if (!deepEqual(latestMiddleware, middleware)) {
     setLatestMiddleware(middleware);
   }
-  const [_reference, _setReference] = React42.useState(null);
-  const [_floating, _setFloating] = React42.useState(null);
-  const setReference = React42.useCallback((node) => {
+  const [_reference, _setReference] = React55.useState(null);
+  const [_floating, _setFloating] = React55.useState(null);
+  const setReference = React55.useCallback((node) => {
     if (node !== referenceRef.current) {
       referenceRef.current = node;
       _setReference(node);
     }
   }, []);
-  const setFloating = React42.useCallback((node) => {
+  const setFloating = React55.useCallback((node) => {
     if (node !== floatingRef.current) {
       floatingRef.current = node;
       _setFloating(node);
@@ -24333,14 +25830,14 @@ function useFloating(options) {
   }, []);
   const referenceEl = externalReference || _reference;
   const floatingEl = externalFloating || _floating;
-  const referenceRef = React42.useRef(null);
-  const floatingRef = React42.useRef(null);
-  const dataRef = React42.useRef(data);
+  const referenceRef = React55.useRef(null);
+  const floatingRef = React55.useRef(null);
+  const dataRef = React55.useRef(data);
   const hasWhileElementsMounted = whileElementsMounted != null;
   const whileElementsMountedRef = useLatestRef(whileElementsMounted);
   const platformRef = useLatestRef(platform);
   const openRef = useLatestRef(open);
-  const update = React42.useCallback(() => {
+  const update = React55.useCallback(() => {
     if (!referenceRef.current || !floatingRef.current) {
       return;
     }
@@ -24359,13 +25856,13 @@ function useFloating(options) {
       };
       if (isMountedRef.current && !deepEqual(dataRef.current, fullData)) {
         dataRef.current = fullData;
-        ReactDOM6.flushSync(() => {
+        ReactDOM8.flushSync(() => {
           setData(fullData);
         });
       }
     });
   }, [latestMiddleware, placement, strategy, platformRef, openRef]);
-  index2(() => {
+  index3(() => {
     if (open === false && dataRef.current.isPositioned) {
       dataRef.current.isPositioned = false;
       setData((data) => ({
@@ -24374,14 +25871,14 @@ function useFloating(options) {
       }));
     }
   }, [open]);
-  const isMountedRef = React42.useRef(false);
-  index2(() => {
+  const isMountedRef = React55.useRef(false);
+  index3(() => {
     isMountedRef.current = true;
     return () => {
       isMountedRef.current = false;
     };
   }, []);
-  index2(() => {
+  index3(() => {
     if (referenceEl)
       referenceRef.current = referenceEl;
     if (floatingEl)
@@ -24393,17 +25890,17 @@ function useFloating(options) {
       update();
     }
   }, [referenceEl, floatingEl, update, whileElementsMountedRef, hasWhileElementsMounted]);
-  const refs = React42.useMemo(() => ({
+  const refs = React55.useMemo(() => ({
     reference: referenceRef,
     floating: floatingRef,
     setReference,
     setFloating
   }), [setReference, setFloating]);
-  const elements = React42.useMemo(() => ({
+  const elements = React55.useMemo(() => ({
     reference: referenceEl,
     floating: floatingEl
   }), [referenceEl, floatingEl]);
-  const floatingStyles = React42.useMemo(() => {
+  const floatingStyles = React55.useMemo(() => {
     const initialStyles = {
       position: strategy,
       left: 0,
@@ -24429,7 +25926,7 @@ function useFloating(options) {
       top: y
     };
   }, [strategy, transform, elements.floating, data.x, data.y]);
-  return React42.useMemo(() => ({
+  return React55.useMemo(() => ({
     ...data,
     update,
     refs,
@@ -24476,2669 +25973,8 @@ var size3 = (options, deps) => {
     options: [options, deps]
   };
 };
-// engine/node_modules/@base-ui/react/dialog/root/useDialogRoot.mjs
-"use client";
-function DialogInteractions({
-  store,
-  parentContext,
-  isDrawer
-}) {
-  const open = store.useState("open");
-  const mounted = store.useState("mounted");
-  const disablePointerDismissal = store.useState("disablePointerDismissal");
-  const modal = store.useState("modal");
-  const popupElement = store.useState("popupElement");
-  const floatingRootContext = store.useState("floatingRootContext");
-  const [ownNestedOpenDialogs, setOwnNestedOpenDialogs] = React43.useState(0);
-  const [ownNestedOpenDrawers, setOwnNestedOpenDrawers] = React43.useState(0);
-  const isTopmost = ownNestedOpenDialogs === 0;
-  const dismiss = useDismiss(floatingRootContext, {
-    outsidePressEvent() {
-      if (store.context.internalBackdropRef.current || store.context.backdropRef.current) {
-        return "intentional";
-      }
-      return {
-        mouse: modal === "trap-focus" ? "sloppy" : "intentional",
-        touch: "sloppy"
-      };
-    },
-    outsidePress(event) {
-      if (!store.context.outsidePressEnabledRef.current) {
-        return false;
-      }
-      if ("button" in event && event.button !== 0) {
-        return false;
-      }
-      if ("touches" in event) {
-        if (event.type === "touchend") {
-          if (event.changedTouches.length !== 1 || event.touches.length !== 0) {
-            return false;
-          }
-        } else if (event.touches.length !== 1) {
-          return false;
-        }
-      }
-      const target = getTarget(event);
-      if (isTopmost && !disablePointerDismissal) {
-        if (modal) {
-          const internalBackdrop = store.context.internalBackdropRef.current;
-          const backdrop = store.context.backdropRef.current;
-          return internalBackdrop || backdrop ? internalBackdrop === target || backdrop === target || contains(target, popupElement) && !target?.hasAttribute("data-base-ui-portal") : true;
-        }
-        return true;
-      }
-      return false;
-    },
-    escapeKey: isTopmost
-  });
-  useScrollLock(open && modal === true, popupElement);
-  store.useContextCallback("onNestedDialogOpen", (dialogCount, drawerCount) => {
-    if (!store.select("open") && !store.select("mounted")) {
-      return;
-    }
-    setOwnNestedOpenDialogs(dialogCount);
-    setOwnNestedOpenDrawers(drawerCount);
-  });
-  useIsoLayoutEffect(() => {
-    if (!open && !mounted) {
-      setOwnNestedOpenDialogs(0);
-      setOwnNestedOpenDrawers(0);
-    }
-  }, [open, mounted]);
-  useIsoLayoutEffect(() => {
-    if (parentContext?.onNestedDialogOpen) {
-      if (open) {
-        parentContext.onNestedDialogOpen(ownNestedOpenDialogs + 1, ownNestedOpenDrawers + (isDrawer ? 1 : 0));
-      }
-    }
-    return () => {
-      if (parentContext?.onNestedDialogOpen && open) {
-        parentContext.onNestedDialogOpen(0, 0);
-      }
-    };
-  }, [isDrawer, open, ownNestedOpenDialogs, ownNestedOpenDrawers, parentContext]);
-  usePopupInteractionProps(store, {
-    activeTriggerProps: dismiss.reference,
-    inactiveTriggerProps: dismiss.trigger,
-    popupProps: dismiss.floating,
-    nestedOpenDialogCount: ownNestedOpenDialogs,
-    nestedOpenDrawerCount: ownNestedOpenDrawers
-  });
-  return null;
-}
-
-// engine/node_modules/@base-ui/react/dialog/root/DialogRootContext.mjs
-var React44 = __toESM(require_react(), 1);
-"use client";
-var DialogRootContext = /* @__PURE__ */ React44.createContext(undefined);
-if (false)
-  ;
-function useDialogRootContext(optional) {
-  const store = React44.useContext(DialogRootContext);
-  if (!optional && store === undefined) {
-    throw new Error(formatErrorMessage_default(27));
-  }
-  return store;
-}
-
-// engine/node_modules/@base-ui/react/dialog/store/DialogStore.mjs
-var React45 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/utils/NullStore.mjs
-class NullStore extends ReactStore {
-  setState(_newState) {}
-  update(_changes) {}
-  set(_key, _value) {}
-  notifyAll() {}
-}
-
-// engine/node_modules/@base-ui/react/dialog/store/DialogStore.mjs
-var selectors2 = {
-  ...popupStoreSelectors,
-  modal: (state) => state.modal,
-  nested: (state) => state.nested,
-  nestedOpenDialogCount: (state) => state.nestedOpenDialogCount,
-  nestedOpenDrawerCount: (state) => state.nestedOpenDrawerCount,
-  disablePointerDismissal: (state) => state.disablePointerDismissal,
-  openMethod: (state) => state.openMethod,
-  descriptionElementId: (state) => state.descriptionElementId,
-  titleElementId: (state) => state.titleElementId,
-  viewportElement: (state) => state.viewportElement,
-  role: (state) => state.role
-};
-
-class DialogStore extends ReactStore {
-  constructor(initialState, floatingId, nested) {
-    const triggerElements = new PopupTriggerMap;
-    const state = createInitialState(initialState, triggerElements, floatingId, nested);
-    super(state, createInitialContext(triggerElements), selectors2);
-  }
-  setOpen = (nextOpen, eventDetails) => {
-    eventDetails.preventUnmountOnClose = () => {
-      this.set("preventUnmountingOnClose", true);
-    };
-    if (!nextOpen && eventDetails.trigger == null && this.state.activeTriggerId != null) {
-      eventDetails.trigger = this.state.activeTriggerElement ?? undefined;
-    }
-    this.context.onOpenChange?.(nextOpen, eventDetails);
-    if (eventDetails.isCanceled) {
-      return;
-    }
-    this.state.floatingRootContext.dispatchOpenChange(nextOpen, eventDetails);
-    this.update(createPopupOpenState(this.state, nextOpen, eventDetails.trigger));
-  };
-}
-function createNullDialogStore() {
-  const triggerElements = new PopupTriggerMap;
-  return new NullStore(Object.freeze(createInitialState(undefined, triggerElements)), Object.freeze(createInitialContext(triggerElements)), selectors2);
-}
-function createInitialState(initialState, triggerElements, floatingId, nested = false) {
-  const state = {
-    ...createInitialPopupStoreState(triggerElements, floatingId, nested),
-    modal: true,
-    disablePointerDismissal: false,
-    viewportElement: null,
-    descriptionElementId: undefined,
-    titleElementId: undefined,
-    openMethod: null,
-    nested: false,
-    nestedOpenDialogCount: 0,
-    nestedOpenDrawerCount: 0,
-    role: "dialog",
-    ...initialState
-  };
-  return state;
-}
-function createInitialContext(triggerElements) {
-  return {
-    popupRef: /* @__PURE__ */ React45.createRef(),
-    backdropRef: /* @__PURE__ */ React45.createRef(),
-    internalBackdropRef: /* @__PURE__ */ React45.createRef(),
-    outsidePressEnabledRef: {
-      current: true
-    },
-    triggerElements,
-    onOpenChange: undefined,
-    onOpenChangeComplete: undefined
-  };
-}
-
-// engine/node_modules/@base-ui/react/dialog/root/useRenderDialogRoot.mjs
-var import_jsx_runtime8 = __toESM(require_jsx_runtime(), 1);
-"use client";
-function useRenderDialogRoot(mode, props) {
-  const {
-    children,
-    open: openProp,
-    defaultOpen = false,
-    onOpenChange,
-    onOpenChangeComplete,
-    disablePointerDismissal: disablePointerDismissalProp = false,
-    modal: modalProp = true,
-    actionsRef,
-    handle,
-    triggerId: triggerIdProp,
-    defaultTriggerId: defaultTriggerIdProp = null
-  } = props;
-  const isDrawer = mode === "drawer";
-  const isAlertDialog = mode === "alert-dialog";
-  const modal = isAlertDialog ? true : modalProp;
-  const disablePointerDismissal = isAlertDialog || disablePointerDismissalProp;
-  const role = isAlertDialog ? "alertdialog" : "dialog";
-  const parentStore = useDialogRootContext(true);
-  const nested = parentStore != null;
-  const rootState = {
-    modal,
-    disablePointerDismissal,
-    nested,
-    role
-  };
-  const store = usePopupRootStore((floatingId, floatingNested) => new DialogStore({
-    open: defaultOpen,
-    openProp,
-    activeTriggerId: defaultTriggerIdProp,
-    triggerIdProp,
-    ...rootState
-  }, floatingId, floatingNested), true);
-  store.useControlledProp("openProp", openProp);
-  store.useControlledProp("triggerIdProp", triggerIdProp);
-  store.useSyncedValues(rootState);
-  store.useContextCallback("onOpenChange", onOpenChange);
-  store.useContextCallback("onOpenChangeComplete", onOpenChangeComplete);
-  const open = store.useState("open");
-  const mounted = store.useState("mounted");
-  const payload = store.useState("payload");
-  usePopupRootSync(store, open);
-  useImplicitActiveTrigger(store);
-  const {
-    forceUnmount
-  } = useOpenStateTransitions(open, store);
-  React46.useImperativeHandle(actionsRef, () => ({
-    unmount: forceUnmount,
-    close: () => store.setOpen(false, createChangeEventDetails(imperativeAction))
-  }), [forceUnmount, store]);
-  const shouldRenderInteractions = open || mounted || handle != null;
-  return /* @__PURE__ */ import_jsx_runtime8.jsxs(DialogRootContext.Provider, {
-    value: store,
-    children: [handle && /* @__PURE__ */ import_jsx_runtime8.jsx(PopupHandleAttachment, {
-      handle,
-      store
-    }), shouldRenderInteractions && /* @__PURE__ */ import_jsx_runtime8.jsx(DialogInteractions, {
-      store,
-      parentContext: parentStore?.context,
-      isDrawer
-    }), typeof children === "function" ? children({
-      payload
-    }) : children]
-  });
-}
-
-// engine/node_modules/@base-ui/react/alert-dialog/root/AlertDialogRoot.mjs
-"use client";
-function AlertDialogRoot(props) {
-  return useRenderDialogRoot("alert-dialog", props);
-}
-// engine/node_modules/@base-ui/react/dialog/backdrop/DialogBackdrop.mjs
-var React47 = __toESM(require_react(), 1);
-"use client";
-var DialogBackdrop = /* @__PURE__ */ React47.forwardRef(function DialogBackdrop(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    forceRender = false,
-    ...elementProps
-  } = componentProps;
-  const store = useDialogRootContext();
-  const open = store.useState("open");
-  const nested = store.useState("nested");
-  const mounted = store.useState("mounted");
-  const transitionStatus = store.useState("transitionStatus");
-  const state = {
-    open,
-    transitionStatus
-  };
-  return useRenderElement("div", componentProps, {
-    state,
-    ref: [store.context.backdropRef, forwardedRef],
-    stateAttributesMapping: popupTransitionStateMapping,
-    props: [{
-      role: "presentation",
-      hidden: !mounted,
-      style: {
-        userSelect: "none",
-        WebkitUserSelect: "none"
-      }
-    }, elementProps],
-    enabled: forceRender || !nested
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/close/DialogClose.mjs
-var React48 = __toESM(require_react(), 1);
-"use client";
-var DialogClose = /* @__PURE__ */ React48.forwardRef(function DialogClose(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    disabled = false,
-    nativeButton = true,
-    ...elementProps
-  } = componentProps;
-  const store = useDialogRootContext();
-  const open = store.useState("open");
-  const {
-    getButtonProps,
-    buttonRef
-  } = useButton({
-    disabled,
-    native: nativeButton
-  });
-  const state = {
-    disabled
-  };
-  function handleClick(event) {
-    if (open) {
-      store.setOpen(false, createChangeEventDetails(closePress, event.nativeEvent));
-    }
-  }
-  return useRenderElement("button", componentProps, {
-    state,
-    ref: [forwardedRef, buttonRef],
-    props: [{
-      onClick: handleClick
-    }, elementProps, getButtonProps]
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/description/DialogDescription.mjs
-var React49 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/internals/useBaseUiId.mjs
-"use client";
-function useBaseUiId(idOverride) {
-  return useId(idOverride, "base-ui");
-}
-
-// engine/node_modules/@base-ui/react/dialog/description/DialogDescription.mjs
-"use client";
-var DialogDescription = /* @__PURE__ */ React49.forwardRef(function DialogDescription(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    id: idProp,
-    ...elementProps
-  } = componentProps;
-  const store = useDialogRootContext();
-  const id = useBaseUiId(idProp);
-  store.useSyncedValueWithCleanup("descriptionElementId", id);
-  return useRenderElement("p", componentProps, {
-    ref: forwardedRef,
-    props: [{
-      id
-    }, elementProps]
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/popup/DialogPopup.mjs
-var React51 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/dialog/portal/DialogPortalContext.mjs
-var React50 = __toESM(require_react(), 1);
-"use client";
-var DialogPortalContext = /* @__PURE__ */ React50.createContext(undefined);
-if (false)
-  ;
-function useDialogPortalContext() {
-  const value = React50.useContext(DialogPortalContext);
-  if (value === undefined) {
-    throw new Error(formatErrorMessage_default(26));
-  }
-  return value;
-}
-
-// engine/node_modules/@base-ui/react/internals/composite/composite.mjs
-var ARROW_UP2 = "ArrowUp";
-var ARROW_DOWN2 = "ArrowDown";
-var ARROW_LEFT2 = "ArrowLeft";
-var ARROW_RIGHT2 = "ArrowRight";
-var HOME = "Home";
-var END = "End";
-var COMPOSITE_KEYS = new Set([ARROW_UP2, ARROW_DOWN2, ARROW_LEFT2, ARROW_RIGHT2, HOME, END]);
-var SHIFT = "Shift";
-var MODIFIER_KEYS = [SHIFT, "Control", "Alt", "Meta"];
-function isInputElement(element) {
-  return isHTMLElement(element) && element.tagName === "INPUT";
-}
-function isNativeInput(element) {
-  if (isInputElement(element) && element.selectionStart != null) {
-    return true;
-  }
-  if (isHTMLElement(element) && element.tagName === "TEXTAREA") {
-    return true;
-  }
-  return false;
-}
-function scrollIntoViewIfNeeded(scrollContainer, element, direction, orientation) {
-  if (!scrollContainer || !element || !element.scrollTo) {
-    return;
-  }
-  let targetX = scrollContainer.scrollLeft;
-  let targetY = scrollContainer.scrollTop;
-  const isOverflowingX = scrollContainer.clientWidth < scrollContainer.scrollWidth;
-  const isOverflowingY = scrollContainer.clientHeight < scrollContainer.scrollHeight;
-  if (isOverflowingX && orientation !== "vertical") {
-    const elementOffsetLeft = getOffset(scrollContainer, element, "left");
-    const containerStyles = getStyles(scrollContainer);
-    const elementStyles = getStyles(element);
-    if (direction === "ltr") {
-      if (elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight > scrollContainer.scrollLeft + scrollContainer.clientWidth - containerStyles.scrollPaddingRight) {
-        targetX = elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight - scrollContainer.clientWidth + containerStyles.scrollPaddingRight;
-      } else if (elementOffsetLeft - elementStyles.scrollMarginLeft < scrollContainer.scrollLeft + containerStyles.scrollPaddingLeft) {
-        targetX = elementOffsetLeft - elementStyles.scrollMarginLeft - containerStyles.scrollPaddingLeft;
-      }
-    }
-    if (direction === "rtl") {
-      if (elementOffsetLeft - elementStyles.scrollMarginLeft < scrollContainer.scrollLeft + containerStyles.scrollPaddingLeft) {
-        targetX = elementOffsetLeft - elementStyles.scrollMarginLeft - containerStyles.scrollPaddingLeft;
-      } else if (elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight > scrollContainer.scrollLeft + scrollContainer.clientWidth - containerStyles.scrollPaddingRight) {
-        targetX = elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight - scrollContainer.clientWidth + containerStyles.scrollPaddingRight;
-      }
-    }
-  }
-  if (isOverflowingY && orientation !== "horizontal") {
-    const elementOffsetTop = getOffset(scrollContainer, element, "top");
-    const containerStyles = getStyles(scrollContainer);
-    const elementStyles = getStyles(element);
-    if (elementOffsetTop - elementStyles.scrollMarginTop < scrollContainer.scrollTop + containerStyles.scrollPaddingTop) {
-      targetY = elementOffsetTop - elementStyles.scrollMarginTop - containerStyles.scrollPaddingTop;
-    } else if (elementOffsetTop + element.offsetHeight + elementStyles.scrollMarginBottom > scrollContainer.scrollTop + scrollContainer.clientHeight - containerStyles.scrollPaddingBottom) {
-      targetY = elementOffsetTop + element.offsetHeight + elementStyles.scrollMarginBottom - scrollContainer.clientHeight + containerStyles.scrollPaddingBottom;
-    }
-  }
-  scrollContainer.scrollTo({
-    left: targetX,
-    top: targetY,
-    behavior: "auto"
-  });
-}
-function getOffset(ancestor, element, side) {
-  const propName = side === "left" ? "offsetLeft" : "offsetTop";
-  let result = 0;
-  while (element.offsetParent) {
-    result += element[propName];
-    if (element.offsetParent === ancestor) {
-      break;
-    }
-    element = element.offsetParent;
-  }
-  return result;
-}
-function getStyles(element) {
-  const styles = getComputedStyle(element);
-  return {
-    scrollMarginTop: parseFloat(styles.scrollMarginTop) || 0,
-    scrollMarginRight: parseFloat(styles.scrollMarginRight) || 0,
-    scrollMarginBottom: parseFloat(styles.scrollMarginBottom) || 0,
-    scrollMarginLeft: parseFloat(styles.scrollMarginLeft) || 0,
-    scrollPaddingTop: parseFloat(styles.scrollPaddingTop) || 0,
-    scrollPaddingRight: parseFloat(styles.scrollPaddingRight) || 0,
-    scrollPaddingBottom: parseFloat(styles.scrollPaddingBottom) || 0,
-    scrollPaddingLeft: parseFloat(styles.scrollPaddingLeft) || 0
-  };
-}
-
-// engine/node_modules/@base-ui/react/dialog/popup/DialogPopupCssVars.mjs
-var nestedDialogs = "--nested-dialogs";
-
-// engine/node_modules/@base-ui/react/dialog/popup/DialogPopupDataAttributes.mjs
-var open2 = open;
-var closed2 = closed;
-var startingStyle3 = startingStyle2;
-var endingStyle3 = endingStyle2;
-var nestedDialogOpen = "data-nested-dialog-open";
-
-// engine/node_modules/@base-ui/react/dialog/utils/stateAttributesMapping.mjs
-var dialogStateAttributesMapping = {
-  ...popupStateMapping,
-  ...transitionStatusMapping,
-  nestedDialogOpen(value) {
-    return value ? {
-      [nestedDialogOpen]: ""
-    } : null;
-  }
-};
-
-// engine/node_modules/@base-ui/react/dialog/popup/DialogPopup.mjs
-var import_jsx_runtime9 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var DialogPopup = /* @__PURE__ */ React51.forwardRef(function DialogPopup(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    finalFocus,
-    initialFocus,
-    ...elementProps
-  } = componentProps;
-  const store = useDialogRootContext();
-  const descriptionElementId = store.useState("descriptionElementId");
-  const disablePointerDismissal = store.useState("disablePointerDismissal");
-  const floatingRootContext = store.useState("floatingRootContext");
-  const rootPopupProps = store.useState("popupProps");
-  const modal = store.useState("modal");
-  const mounted = store.useState("mounted");
-  const nested = store.useState("nested");
-  const nestedOpenDialogCount = store.useState("nestedOpenDialogCount");
-  const open = store.useState("open");
-  const openMethod = store.useState("openMethod");
-  const titleElementId = store.useState("titleElementId");
-  const transitionStatus = store.useState("transitionStatus");
-  const role = store.useState("role");
-  const floatingId = floatingRootContext.useState("floatingId");
-  useDialogPortalContext();
-  useOpenChangeComplete({
-    open,
-    ref: store.context.popupRef,
-    onComplete() {
-      if (open) {
-        store.context.onOpenChangeComplete?.(true);
-      }
-    }
-  });
-  const resolvedInitialFocus = initialFocus === undefined ? createDefaultInitialFocus(store.context.popupRef) : initialFocus;
-  const nestedDialogOpen = nestedOpenDialogCount > 0;
-  const setPopupElement = store.useStateSetter("popupElement");
-  const state = {
-    open,
-    nested,
-    transitionStatus,
-    nestedDialogOpen
-  };
-  const element = useRenderElement("div", componentProps, {
-    state,
-    props: [rootPopupProps, {
-      id: floatingId,
-      "aria-labelledby": titleElementId,
-      "aria-describedby": descriptionElementId,
-      role,
-      ...FOCUSABLE_POPUP_PROPS,
-      hidden: !mounted,
-      onKeyDown(event) {
-        if (COMPOSITE_KEYS.has(event.key)) {
-          event.stopPropagation();
-        }
-      },
-      style: {
-        [nestedDialogs]: nestedOpenDialogCount
-      }
-    }, elementProps],
-    ref: [forwardedRef, store.context.popupRef, setPopupElement],
-    stateAttributesMapping: dialogStateAttributesMapping
-  });
-  return /* @__PURE__ */ import_jsx_runtime9.jsx(FloatingFocusManager, {
-    context: floatingRootContext,
-    openInteractionType: openMethod,
-    disabled: !mounted,
-    closeOnFocusOut: !disablePointerDismissal,
-    initialFocus: resolvedInitialFocus,
-    returnFocus: finalFocus,
-    modal: modal !== false,
-    restoreFocus: "popup",
-    children: element
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/portal/DialogPortal.mjs
-var React53 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/utils/inertValue.mjs
-function inertValue(value) {
-  if (isReactVersionAtLeast(19)) {
-    return value;
-  }
-  return value ? "true" : undefined;
-}
-
-// engine/node_modules/@base-ui/react/utils/InternalBackdrop.mjs
-var React52 = __toESM(require_react(), 1);
-var import_jsx_runtime10 = __toESM(require_jsx_runtime(), 1);
-var InternalBackdrop = /* @__PURE__ */ React52.forwardRef(function InternalBackdrop(props, ref) {
-  const {
-    cutout,
-    ...otherProps
-  } = props;
-  let clipPath;
-  if (cutout) {
-    const rect = cutout.getBoundingClientRect();
-    clipPath = `polygon(0% 0%,100% 0%,100% 100%,0% 100%,0% 0%,${rect.left}px ${rect.top}px,${rect.left}px ${rect.bottom}px,${rect.right}px ${rect.bottom}px,${rect.right}px ${rect.top}px,${rect.left}px ${rect.top}px)`;
-  }
-  return /* @__PURE__ */ import_jsx_runtime10.jsx("div", {
-    ref,
-    role: "presentation",
-    "data-base-ui-inert": "",
-    ...otherProps,
-    style: {
-      position: "fixed",
-      inset: 0,
-      userSelect: "none",
-      WebkitUserSelect: "none",
-      clipPath
-    }
-  });
-});
-if (false)
-  ;
-
-// engine/node_modules/@base-ui/react/dialog/portal/DialogPortal.mjs
-var import_jsx_runtime11 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var DialogPortal = /* @__PURE__ */ React53.forwardRef(function DialogPortal(props, forwardedRef) {
-  const {
-    keepMounted = false,
-    ...portalProps
-  } = props;
-  const store = useDialogRootContext();
-  const mounted = store.useState("mounted");
-  const modal = store.useState("modal");
-  const open = store.useState("open");
-  const shouldRender = mounted || keepMounted;
-  if (!shouldRender) {
-    return null;
-  }
-  return /* @__PURE__ */ import_jsx_runtime11.jsx(DialogPortalContext.Provider, {
-    value: keepMounted,
-    children: /* @__PURE__ */ import_jsx_runtime11.jsxs(FloatingPortal, {
-      ref: forwardedRef,
-      ...portalProps,
-      children: [mounted && modal === true && /* @__PURE__ */ import_jsx_runtime11.jsx(InternalBackdrop, {
-        ref: store.context.internalBackdropRef,
-        inert: inertValue(!open)
-      }), props.children]
-    })
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/title/DialogTitle.mjs
-var React54 = __toESM(require_react(), 1);
-"use client";
-var DialogTitle = /* @__PURE__ */ React54.forwardRef(function DialogTitle(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    id: idProp,
-    ...elementProps
-  } = componentProps;
-  const store = useDialogRootContext();
-  const id = useBaseUiId(idProp);
-  store.useSyncedValueWithCleanup("titleElementId", id);
-  return useRenderElement("h2", componentProps, {
-    ref: forwardedRef,
-    props: [{
-      id
-    }, elementProps]
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/trigger/DialogTrigger.mjs
-var React58 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/utils/useOpenInteractionType.mjs
-var React57 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/utils/useEnhancedClickHandler.mjs
-var React55 = __toESM(require_react(), 1);
-"use client";
-function useEnhancedClickHandler(handler) {
-  const lastClickInteractionTypeRef = React55.useRef("");
-  const handlePointerDown = React55.useCallback((event) => {
-    if (event.defaultPrevented) {
-      return;
-    }
-    lastClickInteractionTypeRef.current = event.pointerType;
-    handler(event, event.pointerType);
-  }, [handler]);
-  const handleClick = React55.useCallback((event) => {
-    if (event.detail === 0) {
-      handler(event, "keyboard");
-      return;
-    }
-    if ("pointerType" in event) {
-      handler(event, event.pointerType);
-    } else {
-      handler(event, lastClickInteractionTypeRef.current);
-    }
-    lastClickInteractionTypeRef.current = "";
-  }, [handler]);
-  return {
-    onClick: handleClick,
-    onPointerDown: handlePointerDown
-  };
-}
-
-// engine/node_modules/@base-ui/react/internals/useValueChanged.mjs
-var React56 = __toESM(require_react(), 1);
-"use client";
-function useValueChanged(value, onChange) {
-  const valueRef = React56.useRef(value);
-  const onChangeCallback = useStableCallback(onChange);
-  useIsoLayoutEffect(() => {
-    if (valueRef.current !== value) {
-      onChangeCallback(valueRef.current);
-    }
-    valueRef.current = value;
-  }, [value, onChangeCallback]);
-}
-
-// engine/node_modules/@base-ui/react/utils/useOpenInteractionType.mjs
-"use client";
-function useOpenMethodTriggerProps(open, setOpenMethod) {
-  const handleTriggerClick = useStableCallback((_, interactionType) => {
-    const isOpen = typeof open === "function" ? open() : open;
-    if (!isOpen) {
-      setOpenMethod(interactionType || (exports_os.ios ? "touch" : ""));
-    }
-  });
-  const {
-    onClick,
-    onPointerDown
-  } = useEnhancedClickHandler(handleTriggerClick);
-  return React57.useMemo(() => ({
-    onClick,
-    onPointerDown
-  }), [onClick, onPointerDown]);
-}
-function useOpenInteractionType(open) {
-  const [openMethod, setOpenMethod] = React57.useState(null);
-  const triggerProps = useOpenMethodTriggerProps(open, setOpenMethod);
-  useValueChanged(open, (previousOpen) => {
-    if (previousOpen && !open) {
-      setOpenMethod(null);
-    }
-  });
-  return React57.useMemo(() => ({
-    openMethod,
-    triggerProps
-  }), [openMethod, triggerProps]);
-}
-
-// engine/node_modules/@base-ui/react/dialog/trigger/DialogTrigger.mjs
-"use client";
-var DialogTrigger = fastComponentRef(function DialogTrigger(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    disabled = false,
-    nativeButton = true,
-    id: idProp,
-    payload,
-    handle,
-    ...elementProps
-  } = componentProps;
-  const dialogRootStore = useDialogRootContext(true);
-  const handleStore = usePopupHandleStore(handle);
-  const store = handleStore ?? dialogRootStore;
-  if (!store) {
-    throw new Error(formatErrorMessage_default(79));
-  }
-  const thisTriggerId = useBaseUiId(idProp);
-  const floatingContext = store.useState("floatingRootContext");
-  const isOpenedByThisTrigger = store.useState("isOpenedByTrigger", thisTriggerId);
-  const popupId = store.useState("triggerPopupId", thisTriggerId);
-  const triggerElementRef = React58.useRef(null);
-  const {
-    registerTrigger,
-    isMountedByThisTrigger
-  } = useTriggerDataForwarding(thisTriggerId, triggerElementRef, store, {
-    payload
-  });
-  const {
-    getButtonProps,
-    buttonRef
-  } = useButton({
-    disabled,
-    native: nativeButton
-  });
-  const click = useClick(floatingContext);
-  const interactionTypeProps = useOpenMethodTriggerProps(() => store.select("open"), (interactionType) => {
-    store.set("openMethod", interactionType);
-  });
-  const state = {
-    disabled,
-    open: isOpenedByThisTrigger
-  };
-  const rootTriggerProps = store.useState("triggerProps", isMountedByThisTrigger);
-  return useRenderElement("button", componentProps, {
-    state,
-    ref: [buttonRef, forwardedRef, registerTrigger, triggerElementRef],
-    props: [click.reference, rootTriggerProps, interactionTypeProps, {
-      [CLICK_TRIGGER_IDENTIFIER]: "",
-      id: thisTriggerId,
-      "aria-haspopup": "dialog",
-      "aria-expanded": isOpenedByThisTrigger,
-      "aria-controls": popupId
-    }, elementProps, getButtonProps],
-    stateAttributesMapping: triggerOpenStateMapping
-  });
-});
-if (false)
-  ;
-
-// engine/node_modules/@base-ui/react/alert-dialog/trigger/AlertDialogTrigger.mjs
-"use client";
-var AlertDialogTrigger = DialogTrigger;
-// engine/node_modules/@base-ui/react/dialog/viewport/DialogViewport.mjs
-var React59 = __toESM(require_react(), 1);
-"use client";
-var DialogViewport = /* @__PURE__ */ React59.forwardRef(function DialogViewport(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    children,
-    ...elementProps
-  } = componentProps;
-  const keepMounted = useDialogPortalContext();
-  const store = useDialogRootContext();
-  const open = store.useState("open");
-  const nested = store.useState("nested");
-  const transitionStatus = store.useState("transitionStatus");
-  const nestedOpenDialogCount = store.useState("nestedOpenDialogCount");
-  const mounted = store.useState("mounted");
-  const setViewportElement = store.useStateSetter("viewportElement");
-  const nestedDialogOpen = nestedOpenDialogCount > 0;
-  const state = {
-    open,
-    nested,
-    transitionStatus,
-    nestedDialogOpen
-  };
-  const shouldRender = keepMounted || mounted;
-  return useRenderElement("div", componentProps, {
-    enabled: shouldRender,
-    state,
-    ref: [forwardedRef, setViewportElement],
-    stateAttributesMapping: dialogStateAttributesMapping,
-    props: [{
-      role: "presentation",
-      hidden: !mounted,
-      style: {
-        pointerEvents: !open ? "none" : undefined
-      },
-      children
-    }, elementProps]
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/dialog/store/DialogHandle.mjs
-class DialogHandle extends BasePopupHandle {
-  constructor() {
-    super(createNullDialogStore(), "Dialog", false);
-  }
-  open(triggerId) {
-    this.openByTrigger(triggerId);
-  }
-  openWithPayload(payload) {
-    const attachedStore = this.attachedStore;
-    if (attachedStore === null) {
-      if (false) {}
-      return;
-    }
-    attachedStore.set("payload", payload);
-    attachedStore.setOpen(true, createChangeEventDetails(imperativeAction));
-  }
-  close() {
-    this.closePopup();
-  }
-  get isOpen() {
-    return this.attachedStore?.select("open") ?? false;
-  }
-}
-function createDialogHandle() {
-  return new DialogHandle;
-}
-
-// engine/node_modules/@base-ui/react/alert-dialog/handle.mjs
-class AlertDialogHandle extends DialogHandle {
-}
-function createAlertDialogHandle() {
-  return new AlertDialogHandle;
-}
-// engine/node_modules/@base-ui/react/dialog/root/DialogRoot.mjs
-"use client";
-var DialogRoot = fastComponent(function DialogRoot(props) {
-  return useRenderDialogRoot("dialog", props);
-});
-if (false)
-  ;
-// engine/board/page/ui/dialog.tsx
-var import_react4 = __toESM(require_react());
-
-// engine/board/page/app/icon.tsx
-var import_react3 = __toESM(require_react());
-
-// engine/lib/tracker/grammar.ts
-var github = {
-  kind: "github",
-  tracker: "GitHub",
-  pattern: "[1-9][0-9]*",
-  query: "[0-9]+",
-  accepts: (text) => Number.isSafeInteger(Number(text)),
-  compare: (a, b) => Number(a) - Number(b)
-};
-var local = {
-  kind: "local",
-  tracker: "the local tracker",
-  pattern: "[0-9a-f]{7}",
-  query: "[0-9a-f]{1,7}",
-  accepts: () => true,
-  compare: (a, b) => a < b ? -1 : a > b ? 1 : 0
-};
-var plane = { ...github, kind: "plane", tracker: "Plane" };
-var current = github;
-function useGrammar(kind) {
-  current = kind === "local" ? local : kind === "plane" ? plane : github;
-}
-function grammar() {
-  return current;
-}
-
-// engine/lib/tracker/key.ts
-var envelope = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,62}[A-Za-z0-9])?$/;
-function parseKey(text) {
-  const { pattern, accepts } = grammar();
-  return envelope.test(text) && new RegExp(`^(?:${pattern})$`).test(text) && accepts(text) ? text : null;
-}
-function parseHandle(text) {
-  return parseKey(text.startsWith("#") ? text.slice(1) : text);
-}
-function isKey(value) {
-  return typeof value === "string" && parseKey(value) !== null;
-}
-function compareKeys(a, b) {
-  return grammar().compare(a, b);
-}
-
-// engine/board/view.ts
-var COLUMNS = [
-  {
-    key: "needs",
-    name: "Needs you",
-    note: "Answer, unblock, or run the next step",
-    empty: ["No issue needs you"]
-  },
-  {
-    key: "running",
-    name: "Running",
-    note: "Agents at work",
-    empty: ["No agent runs", "Run starts the next step of an issue."]
-  },
-  {
-    key: "idle",
-    name: "Idle",
-    note: "Next steps not started yet",
-    empty: ["No issue waits", "Open issues show here until their first step runs."]
-  }
-];
-var GROUPS = [
-  { key: "answer", label: "Waits for your answer", short: "waiting", states: ["waits"] },
-  { key: "stuck", label: "Stuck", short: "stuck", states: ["failed", "no-progress", "dirty-tree"] },
-  {
-    key: "input",
-    label: "Your input on the issue",
-    short: "need your input on the issue",
-    states: ["blocked"]
-  },
-  { key: "paused", label: "Paused by usage limits", short: "paused", states: ["quota-wait"] },
-  { key: "held", label: "Held for landing", short: "held", states: ["held"] },
-  { key: "ready", label: "Ready to run", short: "ready to run", states: null }
-];
-var STATES = {
-  works: "works",
-  held: "held",
-  waits: "waits for you",
-  starts: "Starting",
-  "checks-step": "checks step",
-  "dirty-tree": "dirty tree",
-  "no-progress": "no progress",
-  failed: "failed",
-  "quota-wait": "waits for a usage limit",
-  "slot-wait": "waits for a free slot",
-  "set-aside": "set aside",
-  stopping: "stopping"
-};
-var WAITS = { dialog: "waits for your answer", turn: "turn ended" };
-var gateOf = (flow, lane, step) => step === null ? null : flow?.gates?.[lane === null || step === "triage" ? "triage" : lane]?.[step] ?? null;
-var sourceText = (source, by) => source === "decided" ? `decided by ${by}` : source === "pinned" ? "pinned by the config" : "default";
-var modelSource = (pair) => sourceText(pair.source.model, pair.decision?.by ?? null);
-var levelSource = (pair) => sourceText(pair.source.level, pair.decision?.by ?? null);
-var startTitle = (step, pair, level = pair.level) => `Start the ${step} step on ${pair.model} at ${level}, ${level === pair.level ? levelSource(pair) : "this start only"}`;
-var runTitle = (step, flow, effort) => {
-  const hint = flow?.steps?.[step]?.hint;
-  const start = effort ? `Start the ${step} step on ${effort.model} (${modelSource(effort)}) at ${effort.level} (${levelSource(effort)})` : `Start the ${step} step`;
-  return `${start}${hint ? `. ${hint}` : ""} (Enter)`;
-};
-var cleanCause = (cause) => {
-  const line = String(cause ?? "").split(`
-`).map((part) => part.trim()).find(Boolean) ?? "";
-  return line.replace(/[\u0000-\u001f\u007f]/g, "").slice(0, 200);
-};
-var groupNeeds = (cards) => {
-  const left = new Set(cards);
-  return GROUPS.map((group) => {
-    const members = cards.filter((card) => left.has(card) && (group.states === null || group.states.includes(card.state)));
-    for (const card of members)
-      left.delete(card);
-    return { ...group, cards: members };
-  }).filter((group) => group.cards.length > 0);
-};
-var groupEpics = (cards, canGroup) => {
-  const groups = new Map;
-  const items = [];
-  for (const card of cards) {
-    if (!card.epic || !canGroup(card)) {
-      items.push({ kind: "card", card });
-      continue;
-    }
-    const known = groups.get(card.epic.number);
-    if (known) {
-      known.cards.push(card);
-      continue;
-    }
-    const group = { kind: "group", epic: card.epic, cards: [card] };
-    groups.set(card.epic.number, group);
-    items.push(group);
-  }
-  return items;
-};
-var firstRef = (group) => group.blockers[0]?.ref ?? null;
-var compareRefs = (a, b) => {
-  if (a === b)
-    return 0;
-  if (a === null)
-    return 1;
-  if (b === null)
-    return -1;
-  const x = parseHandle(a);
-  const y = parseHandle(b);
-  if (x !== null && y !== null)
-    return compareKeys(x, y);
-  if (x !== null)
-    return -1;
-  if (y !== null)
-    return 1;
-  return a < b ? -1 : 1;
-};
-var waitGroups = (cards) => {
-  const groups = new Map;
-  for (const card of cards) {
-    if (card.rowHold?.place !== "waiting")
-      continue;
-    const known = groups.get(card.rowHold.group);
-    if (known)
-      known.cards.push(card);
-    else
-      groups.set(card.rowHold.group, { key: card.rowHold.group, blockers: card.rowHold.open, cards: [card] });
-  }
-  return [...groups.values()].sort((a, b) => compareRefs(firstRef(a), firstRef(b)));
-};
-var parseOpenEpics = (value) => {
-  try {
-    const parsed = JSON.parse(value);
-    if (Array.isArray(parsed) && parsed.every(isKey))
-      return new Set(parsed);
-  } catch {}
-  return new Set;
-};
-var laneTrack = (card, flow) => {
-  const steps = card.type && flow?.lanes?.[card.type];
-  const at = steps ? steps.indexOf(card.step) : -1;
-  if (at < 0)
-    return null;
-  return steps.map((name, index) => ({
-    name,
-    state: index < at ? "done" : index === at ? "now" : "next"
-  }));
-};
-var knownAgent = (registry, agent) => agent !== null && Object.hasOwn(registry, agent);
-var agentOf = (card, registry) => {
-  if (!card.agent)
-    return null;
-  const name = knownAgent(registry, card.agent) ? registry[card.agent].name : card.agent;
-  return { name, letter: card.agent[0].toUpperCase() };
-};
-var isDeferred = (card) => card.state === "blocked" && card.rowHold?.group === "deferred";
-var stateLabel = (card) => {
-  if (card.state === "waits" && WAITS[card.waitFor])
-    return WAITS[card.waitFor];
-  if (card.state === "blocked")
-    return card.reason;
-  return STATES[card.state] ?? card.state;
-};
-var LIVE = new Set(["works", "waits"]);
-var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-var two = (value) => String(value).padStart(2, "0");
-var clock = (iso, withDate = false) => {
-  const date = new Date(iso);
-  const time = `${two(date.getHours())}:${two(date.getMinutes())}`;
-  return withDate ? `${MONTHS[date.getMonth()]} ${date.getDate()} ${time}` : time;
-};
-var age = (iso, now, isFine = false) => {
-  const seconds = Math.max(0, Math.floor((now - Date.parse(iso)) / 1000));
-  const minutes = Math.floor(seconds / 60);
-  const hours = Math.floor(minutes / 60);
-  if (Number.isNaN(seconds))
-    return "";
-  if (minutes < 1)
-    return `${seconds}s`;
-  if (hours < 1)
-    return isFine ? `${minutes}m ${String(seconds % 60).padStart(2, "0")}s` : `${minutes}m`;
-  if (hours < 24)
-    return isFine ? `${hours}h ${String(minutes % 60).padStart(2, "0")}m` : `${hours}h`;
-  return `${Math.floor(hours / 24)}d`;
-};
-var keyOf = (card) => `k-${String(card.number ?? card.sessionId).replace(/[^\w-]/g, "-")}`;
-var pageTitle = (repo, needs) => `${needs > 0 ? `(${needs}) ` : ""}${repo} · Agent board`;
-var parseSeenTurn = (value) => value !== null && /^(0|[1-9][0-9]*)$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : null;
-var isYourTurn = (card, seen) => card.number === null && card.state === "waits" && card.waitFor === "turn" && card.sessionId !== null && typeof card.turn === "number" && seen(card.sessionId) !== card.turn;
-var turnLine = (card) => card.title ? `Human session "${card.title}": your turn` : "A human session: your turn";
-var needsYou = ({ columns, coordinator }, seen, isCounted) => [
-  ...coordinator.state === "dialog" ? [coordinator] : [],
-  ...columns.human.filter((card) => card.waitFor === "dialog" || isYourTurn(card, seen)),
-  ...columns.needs.filter((card) => card.number === null || isCounted(card.number))
-];
-var isCard = (entry) => !("actions" in entry);
-var tone = (board, seen, isCounted) => {
-  if (needsYou(board, seen, isCounted).length > 0)
-    return "needs";
-  return board.columns.running.some((card) => card.state === "works") ? "works" : "calm";
-};
-var LOGO_PATH = "M.5 8.25V3.5L6.5 0H13L16 4H8Z M.5 10.5 5.5 7.6V10.5L8.25 12H16L13 16H6.5L.5 12.5Z";
-var favicon = (badge, colors) => {
-  const fill = badge === "needs" || badge === "works" ? colors[badge] : null;
-  const dot = fill ? `<circle cx="24" cy="16" r="4" fill="${fill}"/>` : "";
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="${colors.tile}"/><path d="${LOGO_PATH}" transform="translate(6 6) scale(1.25)" fill="${colors.mark}"/>${dot}</svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-};
-var who = (card) => card.number === null ? card.title ? `Human session "${card.title}"` : "A human session" : `#${card.number}`;
-var clockAt = (at) => clock(new Date(at).toISOString());
-var retryLead = ({ index }) => `Automatic retry ${index} of 2 at `;
-var failureText = ({ failure }) => failure ? `failed: ${failure.label}` : "failed";
-var NOTICES = {
-  waits: (card) => card.waitFor === "turn" ? "ended its turn" : "waits for your answer",
-  "no-progress": () => "made no progress",
-  failed: failureText,
-  "dirty-tree": () => "has a dirty worktree",
-  blocked: (card) => card.reason,
-  held: () => "is held for landing",
-  "quota-wait": () => "waits for a usage limit"
-};
-var notice = (card) => ({
-  title: `${who(card)} ${(NOTICES[card.state] ?? (() => `is ready to run ${card.step}`))(card)}`,
-  body: card.title || ""
-});
-var arrival = (card) => {
-  const { title } = notice(card);
-  const retry = card.failure?.retry;
-  return retry ? `${title}. ${retryLead(retry)}${clockAt(retry.at)}` : title;
-};
-var tail = (groups) => {
-  const parts = groups.filter((group) => group.count > 0).map((group) => `${group.count} ${group.short}`);
-  const total = groups.reduce((sum, group) => sum + group.count, 0);
-  return total > 0 ? `${total} more below: ${parts.join(", ")}` : "";
-};
-var diffText = (diff) => diff ? `+${diff.added} −${diff.removed}` : "";
-var failedRead = (thing, cause, last) => `Cannot read the ${thing}: ${cause.replace(/\.$/, "")}${last ? `. This is the last good read${last === true ? "" : `, from ${last}`}.` : ""}`;
-var readingOf = (thing) => `Reading the ${thing}`;
-var shortPath = (path) => path.includes("/.claude/worktrees/") ? path.slice(path.indexOf(".claude/worktrees/")) : path;
-var CHECKS = { pass: "CI passed", fail: "CI failed", pending: "CI running" };
-var REVIEWS = {
-  approved: "Approved",
-  changes: "Changes requested",
-  required: "Review required"
-};
-var prFacts = (pr) => pr ? [
-  { kind: "pr", text: `${pr.draft ? "Draft " : ""}PR #${pr.number}`, url: pr.url },
-  ...CHECKS[pr.checks] ? [{ kind: `checks-${pr.checks}`, text: CHECKS[pr.checks] }] : [],
-  ...REVIEWS[pr.review] ? [{ kind: `review-${pr.review}`, text: REVIEWS[pr.review] }] : []
-] : [];
-var pipeline = (cards, flow) => {
-  const stages = (flow?.stages ?? []).map((stage, index) => ({
-    ...stage,
-    key: index,
-    cards: cards.filter((card) => stage.steps.includes(card.step))
-  }));
-  const placed = new Set(stages.flatMap((stage) => stage.cards));
-  return { stages, hold: cards.filter((card) => !placed.has(card)) };
-};
-var exactNumber = (query) => new RegExp(`^#?(${grammar().query})$`).exec(query.trim().toLowerCase())?.[1];
-var wordRows = (items, text) => {
-  const isMain = (item) => !item.isGoTo && !item.isAlternate;
-  const words = text.split(/\s+/);
-  const rowOf = (item) => `${item.group}\x00${item.number}`;
-  const mains = new Map;
-  for (const item of items)
-    if (isMain(item) && !mains.has(rowOf(item)))
-      mains.set(rowOf(item), item);
-  return items.filter((item) => {
-    if (item.isGoTo || !words.every((word) => `${item.label} ${item.context ?? ""}`.toLowerCase().includes(word)))
-      return false;
-    if (!item.isAlternate)
-      return true;
-    const label = item.label.toLowerCase();
-    const main = mains.get(rowOf(item))?.label.toLowerCase() ?? "";
-    return words.some((word) => label.includes(word) && !main.includes(word));
-  });
-};
-var filterItems = (items, query) => {
-  const text = query.trim().toLowerCase();
-  const isMain = (item) => !item.isGoTo && !item.isAlternate;
-  if (text === "")
-    return items.filter(isMain);
-  const number = exactNumber(text);
-  if (number) {
-    const exact = items.filter((item) => item.number === number);
-    const others = items.filter((item) => item.number?.startsWith(number) && item.number !== number);
-    const onlyRow = ({ number: key }) => others.find((item) => item.number === key && item.isGoTo) ?? others.find((item) => item.number === key && isMain(item));
-    const keyRows = [
-      ...exact.filter((item) => item.isGoTo),
-      ...exact.filter((item) => !item.isGoTo),
-      ...items.filter((item) => item.number === null && item.context === text),
-      ...others.filter((item) => item === onlyRow(item))
-    ];
-    if (text.includes("#") || !/[a-z]/.test(text))
-      return keyRows;
-    const shown = new Set(keyRows);
-    return [...keyRows, ...wordRows(items, text).filter((item) => !shown.has(item))];
-  }
-  return wordRows(items, text);
-};
-
-// engine/node_modules/@base-ui/react/toast/provider/ToastProvider.mjs
-var React61 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/toast/provider/ToastProviderContext.mjs
-var React60 = __toESM(require_react(), 1);
-"use client";
-var ToastContext = /* @__PURE__ */ React60.createContext(undefined);
-if (false)
-  ;
-function useToastProviderContext() {
-  const context = React60.useContext(ToastContext);
-  if (!context) {
-    throw new Error(formatErrorMessage_default(73));
-  }
-  return context;
-}
-
-// engine/node_modules/@base-ui/utils/generateId.mjs
-var counter = 0;
-function generateId(prefix) {
-  counter += 1;
-  return `${prefix}-${Math.random().toString(36).slice(2, 6)}-${counter}`;
-}
-
-// engine/node_modules/@base-ui/react/toast/utils/resolvePromiseOptions.mjs
-function resolvePromiseOptions(options, result) {
-  if (typeof options === "string") {
-    return {
-      description: options
-    };
-  }
-  if (typeof options === "function") {
-    const resolvedOptions = options(result);
-    return typeof resolvedOptions === "string" ? {
-      description: resolvedOptions
-    } : resolvedOptions;
-  }
-  return options;
-}
-// engine/node_modules/@base-ui/react/toast/store.mjs
-function createToastMetadata(toasts) {
-  const metadata = new Map;
-  let visibleIndex = 0;
-  let offsetY = 0;
-  toasts.forEach((toast, toastIndex) => {
-    const isEnding = toast.transitionStatus === "ending";
-    metadata.set(toast.id, {
-      value: toast,
-      domIndex: toastIndex,
-      visibleIndex: isEnding ? -1 : visibleIndex,
-      offsetY
-    });
-    offsetY += toast.height || 0;
-    if (!isEnding) {
-      visibleIndex += 1;
-    }
-  });
-  return metadata;
-}
-function applyLimited(toasts, limit) {
-  let activeIndex = 0;
-  return toasts.map((toast) => {
-    if (toast.transitionStatus === "ending") {
-      return toast;
-    }
-    const limited = activeIndex >= limit;
-    activeIndex += 1;
-    return toast.limited === limited ? toast : {
-      ...toast,
-      limited
-    };
-  });
-}
-var selectors3 = {
-  toasts: (state) => state.toasts,
-  isEmpty: (state) => state.toasts.length === 0,
-  toast: (state, id) => state.toastMetadata.get(id)?.value,
-  toastIndex: (state, id) => state.toastMetadata.get(id)?.domIndex ?? -1,
-  toastOffsetY: (state, id) => state.toastMetadata.get(id)?.offsetY ?? 0,
-  toastVisibleIndex: (state, id) => state.toastMetadata.get(id)?.visibleIndex ?? -1,
-  focused: (state) => state.focused,
-  expanded: (state) => state.hovering || state.focused,
-  expandedOrOutOfFocus: (state) => state.hovering || state.focused || !state.isWindowFocused,
-  prevFocusElement: (state) => state.prevFocusElement
-};
-
-class ToastStore extends ReactStore {
-  timers = new Map;
-  areTimersPaused = false;
-  constructor(initialState) {
-    super({
-      ...initialState,
-      toastMetadata: createToastMetadata(initialState.toasts)
-    }, {}, selectors3);
-  }
-  setViewport = (viewport) => {
-    this.set("viewport", viewport);
-  };
-  syncProviderProps(timeout, limit) {
-    const limitChanged = this.state.limit !== limit;
-    if (this.state.timeout === timeout && !limitChanged) {
-      return;
-    }
-    const updates = {
-      timeout,
-      limit
-    };
-    if (limitChanged) {
-      const newToasts = applyLimited(this.state.toasts, limit);
-      updates.toasts = newToasts;
-      updates.toastMetadata = createToastMetadata(newToasts);
-    }
-    this.update(updates);
-  }
-  disposeEffect = () => {
-    return () => {
-      this.timers.forEach((timer) => {
-        timer.timeout?.clear();
-      });
-      this.timers.clear();
-    };
-  };
-  removeToast(toastId, skipOnRemove = false) {
-    const index = selectors3.toastIndex(this.state, toastId);
-    if (index === -1) {
-      return;
-    }
-    const toast = this.state.toasts[index];
-    if (!skipOnRemove) {
-      toast?.onRemove?.();
-    }
-    const newToasts = [...this.state.toasts];
-    newToasts.splice(index, 1);
-    this.setToasts(newToasts);
-  }
-  addToast = (toast) => {
-    const {
-      timeout,
-      limit
-    } = this.state;
-    const id = toast.id || generateId("toast");
-    if (toast.id) {
-      const existingToast = selectors3.toast(this.state, toast.id);
-      if (existingToast) {
-        if (existingToast.transitionStatus === "ending") {
-          this.removeToast(toast.id, true);
-        } else {
-          const {
-            id: ignoredId,
-            transitionStatus: ignoredTransitionStatus,
-            ...updates
-          } = toast;
-          this.updateToastInternal(toast.id, updates, true, true);
-          return toast.id;
-        }
-      }
-    }
-    const toastToAdd = {
-      ...toast,
-      id,
-      updateKey: 0,
-      transitionStatus: "starting"
-    };
-    const updatedToasts = [toastToAdd, ...this.state.toasts];
-    this.setToasts(applyLimited(updatedToasts, limit));
-    const duration = toastToAdd.timeout ?? timeout;
-    if (toastToAdd.type !== "loading" && duration > 0) {
-      this.scheduleTimer(id, duration, () => this.closeToast(id));
-    }
-    if (selectors3.expandedOrOutOfFocus(this.state)) {
-      this.pauseTimers();
-    }
-    return id;
-  };
-  updateToast = (id, updates) => {
-    const prevToast = selectors3.toast(this.state, id);
-    if (!prevToast || prevToast.transitionStatus === "ending") {
-      return;
-    }
-    this.updateToastInternal(id, typeof updates === "function" ? updates(prevToast) : updates, false, true);
-  };
-  updateToastInternal = (id, updates, resetTimer = false, markUpdated = false) => {
-    const {
-      timeout,
-      toasts
-    } = this.state;
-    const prevToast = selectors3.toast(this.state, id);
-    if (!prevToast) {
-      return;
-    }
-    if (prevToast.transitionStatus === "ending") {
-      return;
-    }
-    const nextToast = {
-      ...prevToast,
-      ...updates,
-      ...markUpdated && {
-        updateKey: prevToast.updateKey + 1
-      }
-    };
-    this.setToasts(toasts.map((toast) => toast.id === id ? nextToast : toast));
-    const nextTimeout = nextToast.timeout ?? timeout;
-    const prevTimeout = prevToast.timeout ?? timeout;
-    const timeoutUpdated = Object.hasOwn(updates, "timeout");
-    const shouldHaveTimer = nextToast.transitionStatus !== "ending" && nextToast.type !== "loading" && nextTimeout > 0;
-    const hasTimer = this.timers.has(id);
-    const timeoutChanged = prevTimeout !== nextTimeout;
-    const wasLoading = prevToast.type === "loading";
-    if (!shouldHaveTimer && hasTimer) {
-      this.clearTimer(id);
-      return;
-    }
-    if (shouldHaveTimer && (!hasTimer || timeoutChanged || timeoutUpdated || wasLoading || resetTimer)) {
-      this.clearTimer(id);
-      this.scheduleTimer(id, nextTimeout, () => this.closeToast(id));
-      if (selectors3.expandedOrOutOfFocus(this.state)) {
-        this.pauseTimers();
-      }
-    }
-  };
-  closeToast = (toastId) => {
-    const closeAll = toastId === undefined;
-    const {
-      limit,
-      toasts
-    } = this.state;
-    let toastsToClose;
-    if (closeAll) {
-      toastsToClose = toasts;
-      this.clearTimers();
-    } else {
-      const toast = selectors3.toast(this.state, toastId);
-      if (!toast) {
-        return;
-      }
-      toastsToClose = [toast];
-      this.clearTimer(toastId);
-    }
-    const endingToasts = toasts.map((item) => closeAll || item.id === toastId ? {
-      ...item,
-      transitionStatus: "ending",
-      height: 0
-    } : item);
-    const newToasts = applyLimited(endingToasts, limit);
-    this.setToasts(newToasts, !newToasts.some((toast) => toast.transitionStatus !== "ending"));
-    toastsToClose.forEach((toast) => {
-      if (toast.transitionStatus !== "ending") {
-        toast.onClose?.();
-      }
-    });
-    this.handleFocusManagement(toastId);
-  };
-  promiseToast = (promiseValue, options) => {
-    const loadingOptions = resolvePromiseOptions(options.loading);
-    const id = this.addToast({
-      ...loadingOptions,
-      type: "loading"
-    });
-    const handledPromise = promiseValue.then((result) => {
-      const successOptions = resolvePromiseOptions(options.success, result);
-      this.updateToast(id, {
-        ...successOptions,
-        type: "success",
-        timeout: successOptions.timeout
-      });
-      return result;
-    }).catch((error) => {
-      const errorOptions = resolvePromiseOptions(options.error, error);
-      this.updateToast(id, {
-        ...errorOptions,
-        type: "error",
-        timeout: errorOptions.timeout
-      });
-      return Promise.reject(error);
-    });
-    if ({}.hasOwnProperty.call(options, "setPromise")) {
-      options.setPromise(handledPromise);
-    }
-    return handledPromise;
-  };
-  pauseTimers() {
-    if (this.areTimersPaused) {
-      return;
-    }
-    this.areTimersPaused = true;
-    this.timers.forEach((timer) => {
-      if (timer.timeout) {
-        timer.timeout.clear();
-        timer.remaining = Math.max(timer.remaining - (Date.now() - timer.start), 0);
-      }
-    });
-  }
-  resumeTimers() {
-    if (!this.areTimersPaused) {
-      return;
-    }
-    this.areTimersPaused = false;
-    this.timers.forEach((timer, id) => {
-      timer.remaining = timer.remaining > 0 ? timer.remaining : timer.delay;
-      timer.timeout ??= Timeout.create();
-      timer.timeout.start(timer.remaining, () => {
-        this.handleTimerFired(id);
-        timer.callback();
-      });
-      timer.start = Date.now();
-    });
-  }
-  restoreFocusToPrevElement() {
-    this.state.prevFocusElement?.focus({
-      preventScroll: true
-    });
-  }
-  handleDocumentPointerDown = (event) => {
-    if (event.pointerType !== "touch") {
-      return;
-    }
-    const target = getTarget(event);
-    if (contains(this.state.viewport, target)) {
-      return;
-    }
-    this.resumeTimers();
-    this.update({
-      hovering: false,
-      focused: false
-    });
-  };
-  scheduleTimer(id, delay, callback) {
-    const start = Date.now();
-    const shouldStartActive = !selectors3.expandedOrOutOfFocus(this.state);
-    const currentTimeout = shouldStartActive ? Timeout.create() : undefined;
-    currentTimeout?.start(delay, () => {
-      this.handleTimerFired(id);
-      callback();
-    });
-    this.timers.set(id, {
-      timeout: currentTimeout,
-      start,
-      delay,
-      remaining: delay,
-      callback
-    });
-  }
-  clearTimers() {
-    this.timers.forEach((timer) => {
-      timer.timeout?.clear();
-    });
-    this.timers.clear();
-    this.areTimersPaused = false;
-  }
-  clearTimer(id) {
-    const timer = this.timers.get(id);
-    timer?.timeout?.clear();
-    this.timers.delete(id);
-    this.resetPausedStateIfNoTimersRemain();
-  }
-  handleTimerFired(id) {
-    this.timers.delete(id);
-    this.resetPausedStateIfNoTimersRemain();
-  }
-  resetPausedStateIfNoTimersRemain() {
-    if (this.timers.size === 0) {
-      this.areTimersPaused = false;
-    }
-  }
-  setToasts(newToasts, clearInteraction = newToasts.length === 0) {
-    const updates = {
-      toasts: newToasts,
-      toastMetadata: createToastMetadata(newToasts)
-    };
-    if (clearInteraction) {
-      updates.hovering = false;
-      updates.focused = false;
-    }
-    this.update(updates);
-  }
-  handleFocusManagement(toastId) {
-    const activeEl = activeElement2(ownerDocument(this.state.viewport));
-    if (!this.state.viewport || !contains(this.state.viewport, activeEl) || !matchesFocusVisible(activeEl)) {
-      return;
-    }
-    if (toastId === undefined) {
-      this.restoreFocusToPrevElement();
-      return;
-    }
-    const toasts = selectors3.toasts(this.state);
-    const currentIndex = selectors3.toastIndex(this.state, toastId);
-    const scan = (from, step) => {
-      for (let index = from;index >= 0 && index < toasts.length; index += step) {
-        if (toasts[index].transitionStatus !== "ending") {
-          return toasts[index];
-        }
-      }
-      return null;
-    };
-    const nextToast = scan(currentIndex + 1, 1) ?? scan(currentIndex - 1, -1);
-    if (nextToast) {
-      nextToast.ref?.current?.focus();
-    } else {
-      this.restoreFocusToPrevElement();
-    }
-  }
-}
-
-// engine/node_modules/@base-ui/react/toast/provider/ToastProvider.mjs
-var import_jsx_runtime12 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var ToastProvider = function ToastProvider(props) {
-  const {
-    children,
-    timeout = 5000,
-    limit = 3,
-    toastManager
-  } = props;
-  const store = useRefWithInit(() => new ToastStore({
-    timeout,
-    limit,
-    viewport: null,
-    toasts: [],
-    hovering: false,
-    focused: false,
-    isWindowFocused: true,
-    prevFocusElement: null
-  })).current;
-  useOnMount(store.disposeEffect);
-  React61.useEffect(function subscribeToToastManager() {
-    if (!toastManager) {
-      return;
-    }
-    const unsubscribe = toastManager[" subscribe"](({
-      action,
-      options
-    }) => {
-      const id = options.id;
-      if (action === "promise" && options.promise) {
-        store.promiseToast(options.promise, options);
-      } else if (action === "update" && id) {
-        store.updateToast(id, options.updates);
-      } else if (action === "close") {
-        store.closeToast(id);
-      } else {
-        store.addToast(options);
-      }
-    });
-    return unsubscribe;
-  }, [store, toastManager]);
-  return /* @__PURE__ */ import_jsx_runtime12.jsxs(ToastContext.Provider, {
-    value: store,
-    children: [/* @__PURE__ */ import_jsx_runtime12.jsx(ToastProviderPropsSynchronizer, {
-      store,
-      timeout,
-      limit
-    }), children]
-  });
-};
-if (false)
-  ;
-function ToastProviderPropsSynchronizer(props) {
-  const {
-    store,
-    timeout,
-    limit
-  } = props;
-  useIsoLayoutEffect(() => {
-    store.syncProviderProps(timeout, limit);
-  }, [store, timeout, limit]);
-  return null;
-}
-// engine/node_modules/@base-ui/react/toast/viewport/ToastViewport.mjs
-var React62 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/toast/viewport/ToastViewportCssVars.mjs
-var frontmostHeight = "--toast-frontmost-height";
-
-// engine/node_modules/@base-ui/react/toast/viewport/ToastViewport.mjs
-var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var ToastViewport = /* @__PURE__ */ React62.forwardRef(function ToastViewport(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    children,
-    ...elementProps
-  } = componentProps;
-  const store = useToastProviderContext();
-  const windowFocusTimeout = useTimeout();
-  const handlingFocusGuardRef = React62.useRef(false);
-  const markedReadyForMouseLeaveRef = React62.useRef(false);
-  const touchActiveRef = React62.useRef(false);
-  const isEmpty = store.useState("isEmpty");
-  const toasts = store.useState("toasts");
-  const focused = store.useState("focused");
-  const expanded = store.useState("expanded");
-  const prevFocusElement = store.useState("prevFocusElement");
-  const frontmostHeight2 = toasts[0]?.height;
-  const hasTransitioningToasts = toasts.some((toast) => toast.transitionStatus === "ending");
-  const highPriorityToasts = toasts.filter((toast) => toast.priority === "high");
-  React62.useEffect(() => {
-    const viewport = store.state.viewport;
-    if (!viewport || isEmpty) {
-      return;
-    }
-    const win = getWindow(viewport);
-    const doc = ownerDocument(viewport);
-    function handleGlobalKeyDown(event) {
-      if (event.key === "F6" && getTarget(event) !== viewport) {
-        event.preventDefault();
-        store.set("prevFocusElement", activeElement2(doc));
-        viewport?.focus({
-          preventScroll: true
-        });
-        store.pauseTimers();
-        store.set("focused", true);
-      }
-    }
-    function handleWindowBlur(event) {
-      if (getTarget(event) !== win) {
-        return;
-      }
-      store.set("isWindowFocused", false);
-      store.pauseTimers();
-    }
-    function handleWindowFocus(event) {
-      if (event.relatedTarget) {
-        return;
-      }
-      const target = getTarget(event);
-      const activeEl = activeElement2(ownerDocument(viewport));
-      if (target === win || !contains(viewport, target) || !matchesFocusVisible(activeEl)) {
-        store.resumeTimers();
-      }
-      windowFocusTimeout.start(0, () => store.set("isWindowFocused", true));
-    }
-    return mergeCleanups(addEventListener2(win, "keydown", handleGlobalKeyDown), addEventListener2(win, "blur", handleWindowBlur, true), addEventListener2(win, "focus", handleWindowFocus, true), addEventListener2(doc, "pointerdown", store.handleDocumentPointerDown, true));
-  }, [store, windowFocusTimeout, isEmpty]);
-  function handleFocusGuard(event) {
-    handlingFocusGuardRef.current = true;
-    const firstFocusableToast = event.relatedTarget === store.state.viewport ? toasts.find((toast) => toast.transitionStatus !== "ending" && !toast.limited) : undefined;
-    if (firstFocusableToast) {
-      firstFocusableToast.ref?.current?.focus();
-    } else {
-      store.restoreFocusToPrevElement();
-    }
-  }
-  function handleKeyDown(event) {
-    if (event.key === "Tab" && event.shiftKey && getTarget(event.nativeEvent) === store.state.viewport) {
-      event.preventDefault();
-      store.restoreFocusToPrevElement();
-    }
-  }
-  function flushMouseLeave() {
-    const hasEndingToasts = store.state.toasts.some((toast) => toast.transitionStatus === "ending");
-    if (hasEndingToasts || touchActiveRef.current || !markedReadyForMouseLeaveRef.current) {
-      return;
-    }
-    store.set("hovering", false);
-    if (!store.select("expandedOrOutOfFocus")) {
-      store.resumeTimers();
-    }
-    markedReadyForMouseLeaveRef.current = false;
-  }
-  React62.useEffect(flushMouseLeave, [hasTransitioningToasts, store]);
-  function handleMouseEnter() {
-    store.pauseTimers();
-    store.set("hovering", true);
-    markedReadyForMouseLeaveRef.current = false;
-  }
-  function handleMouseLeave() {
-    markedReadyForMouseLeaveRef.current = true;
-    flushMouseLeave();
-  }
-  function handlePointerDown(event) {
-    if (event.pointerType === "touch") {
-      touchActiveRef.current = true;
-    }
-  }
-  function handlePointerEnd(event) {
-    if (event.pointerType !== "touch") {
-      return;
-    }
-    touchActiveRef.current = false;
-    flushMouseLeave();
-  }
-  function handleFocus() {
-    if (handlingFocusGuardRef.current) {
-      handlingFocusGuardRef.current = false;
-      return;
-    }
-    if (focused) {
-      return;
-    }
-    if (matchesFocusVisible(activeElement2(ownerDocument(store.state.viewport)))) {
-      store.set("focused", true);
-      store.pauseTimers();
-    }
-  }
-  function handleBlur(event) {
-    if (!focused || contains(store.state.viewport, event.relatedTarget)) {
-      return;
-    }
-    store.set("focused", false);
-    if (!store.select("expandedOrOutOfFocus")) {
-      store.resumeTimers();
-    }
-  }
-  const defaultProps = {
-    tabIndex: -1,
-    role: "region",
-    "aria-live": "polite",
-    "aria-atomic": false,
-    "aria-relevant": "additions text",
-    "aria-label": "Notifications",
-    onMouseEnter: handleMouseEnter,
-    onMouseMove: handleMouseEnter,
-    onMouseLeave: handleMouseLeave,
-    onFocus: handleFocus,
-    onBlur: handleBlur,
-    onKeyDown: handleKeyDown,
-    onClick: handleFocus,
-    onPointerDown: handlePointerDown,
-    onPointerUp: handlePointerEnd,
-    onPointerCancel: handlePointerEnd,
-    style: {
-      [frontmostHeight]: frontmostHeight2 ? `${frontmostHeight2}px` : undefined
-    }
-  };
-  const state = {
-    expanded
-  };
-  const focusGuard = !isEmpty && prevFocusElement && /* @__PURE__ */ import_jsx_runtime13.jsx(FocusGuard, {
-    onFocus: handleFocusGuard
-  });
-  const element = useRenderElement("div", componentProps, {
-    ref: [forwardedRef, store.setViewport],
-    state,
-    props: [defaultProps, elementProps, {
-      children: /* @__PURE__ */ import_jsx_runtime13.jsxs(React62.Fragment, {
-        children: [focusGuard, children, focusGuard]
-      })
-    }]
-  });
-  return /* @__PURE__ */ import_jsx_runtime13.jsxs(React62.Fragment, {
-    children: [focusGuard, element, !focused && highPriorityToasts.length > 0 && /* @__PURE__ */ import_jsx_runtime13.jsx("div", {
-      style: visuallyHidden,
-      children: highPriorityToasts.map((toast) => /* @__PURE__ */ import_jsx_runtime13.jsxs("div", {
-        role: "alert",
-        "aria-atomic": true,
-        children: [/* @__PURE__ */ import_jsx_runtime13.jsx("div", {
-          children: toast.title
-        }), /* @__PURE__ */ import_jsx_runtime13.jsx("div", {
-          children: toast.description
-        })]
-      }, toast.id))
-    })]
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/toast/root/ToastRoot.mjs
-var React65 = __toESM(require_react(), 1);
-var ReactDOM7 = __toESM(require_react_dom(), 1);
-
-// engine/node_modules/@base-ui/react/toast/root/ToastRootContext.mjs
-var React63 = __toESM(require_react(), 1);
-"use client";
-var ToastRootContext = /* @__PURE__ */ React63.createContext(undefined);
-if (false)
-  ;
-function useToastRootContext() {
-  const context = React63.useContext(ToastRootContext);
-  if (!context) {
-    throw new Error(formatErrorMessage_default(66));
-  }
-  return context;
-}
-
-// engine/node_modules/@base-ui/react/utils/useSwipeDismiss.mjs
-var React64 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/utils/scrollable.mjs
-function isScrollableY(element, allowOverflowIntent = false) {
-  const {
-    overflowY
-  } = getComputedStyle2(element);
-  if (overflowY !== "auto" && overflowY !== "scroll") {
-    return false;
-  }
-  return allowOverflowIntent ? element.clientHeight > 0 : element.scrollHeight > element.clientHeight;
-}
-
-// engine/node_modules/@base-ui/react/utils/getElementTransform.mjs
-function getElementTransform(element, computedStyle) {
-  const transform = (computedStyle ?? getWindow(element).getComputedStyle(element)).transform;
-  let translateX = 0;
-  let translateY = 0;
-  let scale = 1;
-  if (transform && transform !== "none") {
-    const matrix = transform.match(/matrix(?:3d)?\(([^)]+)\)/);
-    if (matrix) {
-      const values = matrix[1].split(", ").map(parseFloat);
-      if (values.length === 6) {
-        translateX = values[4];
-        translateY = values[5];
-        scale = Math.sqrt(values[0] * values[0] + values[1] * values[1]);
-      } else if (values.length === 16) {
-        translateX = values[12];
-        translateY = values[13];
-        scale = values[0];
-      }
-    }
-  }
-  return {
-    x: translateX,
-    y: translateY,
-    scale
-  };
-}
-
-// engine/node_modules/@base-ui/react/utils/useSwipeDismiss.mjs
-"use client";
-function getDisplacement(direction, deltaX, deltaY) {
-  switch (direction) {
-    case "up":
-      return -deltaY;
-    case "down":
-      return deltaY;
-    case "left":
-      return -deltaX;
-    case "right":
-      return deltaX;
-    default:
-      return 0;
-  }
-}
-
-// engine/node_modules/@base-ui/react/toast/root/ToastRootCssVars.mjs
-var index3 = "--toast-index";
-var offsetY = "--toast-offset-y";
-var height = "--toast-height";
-var swipeMovementX = "--toast-swipe-movement-x";
-var swipeMovementY = "--toast-swipe-movement-y";
-
-// engine/node_modules/@base-ui/react/toast/root/ToastRootDataAttributes.mjs
-var swipeDirection = "data-swipe-direction";
-var startingStyle4 = startingStyle;
-var endingStyle4 = endingStyle;
-
-// engine/node_modules/@base-ui/react/toast/root/ToastRoot.mjs
-var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var toastRootStateAttributesMapping = {
-  ...transitionStatusMapping,
-  swipeDirection(value) {
-    return value ? {
-      [swipeDirection]: value
-    } : null;
-  }
-};
-var SWIPE_THRESHOLD = 40;
-var REVERSE_CANCEL_THRESHOLD = 10;
-var OPPOSITE_DIRECTION_DAMPING_FACTOR = 0.5;
-var MIN_DRAG_THRESHOLD = 1;
-var TOAST_SWIPE_IGNORE_SELECTOR = `${BASE_UI_SWIPE_IGNORE_SELECTOR},${LEGACY_SWIPE_IGNORE_SELECTOR}`;
-var ToastRoot = /* @__PURE__ */ React65.forwardRef(function ToastRoot(componentProps, forwardedRef) {
-  const {
-    toast,
-    render,
-    className,
-    swipeDirection = ["down", "right"],
-    style,
-    ...elementProps
-  } = componentProps;
-  const isAnchored = toast.positionerProps?.anchor !== undefined;
-  let swipeDirections = [];
-  if (!isAnchored) {
-    swipeDirections = Array.isArray(swipeDirection) ? swipeDirection : [swipeDirection];
-  }
-  const swipeEnabled = swipeDirections.length > 0;
-  const store = useToastProviderContext();
-  const [currentSwipeDirection, setCurrentSwipeDirection] = React65.useState(undefined);
-  const [isSwiping, setIsSwiping] = React65.useState(false);
-  const [isRealSwipe, setIsRealSwipe] = React65.useState(false);
-  const [dragOffset, setDragOffset] = React65.useState({
-    x: 0,
-    y: 0
-  });
-  const [initialTransform, setInitialTransform] = React65.useState({
-    x: 0,
-    y: 0,
-    scale: 1
-  });
-  const [titleId, setTitleId] = React65.useState();
-  const [descriptionId, setDescriptionId] = React65.useState();
-  const [lockedDirection, setLockedDirection] = React65.useState(null);
-  const rootRef = React65.useRef(null);
-  const lastToastIdRef = React65.useRef(undefined);
-  const dragStartPosRef = React65.useRef({
-    x: 0,
-    y: 0
-  });
-  const initialTransformRef = React65.useRef({
-    x: 0,
-    y: 0,
-    scale: 1
-  });
-  const intendedSwipeDirectionRef = React65.useRef(undefined);
-  const maxSwipeDisplacementRef = React65.useRef(0);
-  const cancelledSwipeRef = React65.useRef(false);
-  const swipeCancelBaselineRef = React65.useRef({
-    x: 0,
-    y: 0
-  });
-  const isFirstPointerMoveRef = React65.useRef(false);
-  const dragOffsetRef = React65.useRef({
-    x: 0,
-    y: 0
-  });
-  const activePointerIdRef = React65.useRef(null);
-  const dragAbortControllerRef = React65.useRef(null);
-  const domIndex = store.useState("toastIndex", toast.id);
-  const visibleIndex = store.useState("toastVisibleIndex", toast.id);
-  const offsetY2 = store.useState("toastOffsetY", toast.id);
-  const focused = store.useState("focused");
-  const expanded = store.useState("expanded");
-  useOpenChangeComplete({
-    open: toast.transitionStatus !== "ending",
-    ref: rootRef,
-    onComplete() {
-      if (toast.transitionStatus === "ending") {
-        store.removeToast(toast.id);
-      }
-    }
-  });
-  const recalculateHeight = useStableCallback((flushSync = false) => {
-    const element = rootRef.current;
-    if (!element) {
-      return;
-    }
-    const previousHeight = element.style.height;
-    element.style.height = "auto";
-    const height = element.offsetHeight;
-    element.style.height = previousHeight;
-    function update() {
-      store.updateToastInternal(toast.id, {
-        ref: rootRef,
-        height,
-        transitionStatus: undefined
-      });
-    }
-    if (flushSync) {
-      ReactDOM7.flushSync(update);
-    } else {
-      update();
-    }
-  });
-  useIsoLayoutEffect(() => {
-    const previousToastId = lastToastIdRef.current;
-    if (toast.transitionStatus !== "starting" && previousToastId === toast.id) {
-      return;
-    }
-    if (previousToastId !== undefined) {
-      setCurrentSwipeDirection(undefined);
-      setInitialTransform({
-        x: 0,
-        y: 0,
-        scale: 1
-      });
-      setResolvedDragOffset({
-        x: 0,
-        y: 0
-      });
-    }
-    lastToastIdRef.current = toast.id;
-    recalculateHeight();
-  }, [recalculateHeight, toast.id, toast.transitionStatus]);
-  function setResolvedDragOffset(nextDragOffset) {
-    dragOffsetRef.current = nextDragOffset;
-    setDragOffset(nextDragOffset);
-  }
-  useIsoLayoutEffect(() => {
-    return () => {
-      dragAbortControllerRef.current?.abort();
-    };
-  }, []);
-  function applyDirectionalDamping(deltaX, deltaY) {
-    const damp = (delta) => delta > 0 ? delta ** OPPOSITE_DIRECTION_DAMPING_FACTOR : -(Math.abs(delta) ** OPPOSITE_DIRECTION_DAMPING_FACTOR);
-    const dampX = deltaX > 0 && !swipeDirections.includes("right") || deltaX < 0 && !swipeDirections.includes("left");
-    const dampY = deltaY > 0 && !swipeDirections.includes("down") || deltaY < 0 && !swipeDirections.includes("up");
-    return {
-      x: dampX ? damp(deltaX) : deltaX,
-      y: dampY ? damp(deltaY) : deltaY
-    };
-  }
-  const handleSwipeEnd = useStableCallback((event) => {
-    if (event.pointerId !== activePointerIdRef.current) {
-      return;
-    }
-    activePointerIdRef.current = null;
-    dragAbortControllerRef.current?.abort();
-    dragAbortControllerRef.current = null;
-    setIsSwiping(false);
-    setIsRealSwipe(false);
-    setLockedDirection(null);
-    const resolvedInitialTransform = initialTransformRef.current;
-    if (event.type === "pointercancel" || cancelledSwipeRef.current) {
-      setResolvedDragOffset({
-        x: resolvedInitialTransform.x,
-        y: resolvedInitialTransform.y
-      });
-      setCurrentSwipeDirection(undefined);
-      return;
-    }
-    const resolvedDragOffset = dragOffsetRef.current;
-    const deltaX = resolvedDragOffset.x - resolvedInitialTransform.x;
-    const deltaY = resolvedDragOffset.y - resolvedInitialTransform.y;
-    let dismissDirection;
-    for (const direction of swipeDirections) {
-      if (getDisplacement(direction, deltaX, deltaY) > SWIPE_THRESHOLD) {
-        dismissDirection = direction;
-        break;
-      }
-    }
-    if (dismissDirection) {
-      setCurrentSwipeDirection(dismissDirection);
-      store.closeToast(toast.id);
-    } else {
-      setResolvedDragOffset({
-        x: resolvedInitialTransform.x,
-        y: resolvedInitialTransform.y
-      });
-      setCurrentSwipeDirection(undefined);
-    }
-  });
-  function handlePointerDown(event) {
-    if (event.button !== 0) {
-      return;
-    }
-    if (event.pointerType === "touch") {
-      store.pauseTimers();
-    }
-    const target = getTarget(event.nativeEvent);
-    const isInteractiveElement = closest(target, `button,a,input,textarea,[role="button"],${TOAST_SWIPE_IGNORE_SELECTOR}`);
-    if (isInteractiveElement) {
-      return;
-    }
-    cancelledSwipeRef.current = false;
-    intendedSwipeDirectionRef.current = undefined;
-    maxSwipeDisplacementRef.current = 0;
-    activePointerIdRef.current = event.pointerId;
-    dragStartPosRef.current = {
-      x: event.clientX,
-      y: event.clientY
-    };
-    swipeCancelBaselineRef.current = dragStartPosRef.current;
-    const element = event.currentTarget;
-    const transform = getElementTransform(element);
-    initialTransformRef.current = transform;
-    setInitialTransform(transform);
-    setResolvedDragOffset({
-      x: transform.x,
-      y: transform.y
-    });
-    store.set("hovering", true);
-    setIsSwiping(true);
-    setIsRealSwipe(false);
-    setLockedDirection(null);
-    isFirstPointerMoveRef.current = true;
-    dragAbortControllerRef.current?.abort();
-    const dragAbortController = new AbortController;
-    dragAbortControllerRef.current = dragAbortController;
-    const doc = ownerDocument(element);
-    doc.addEventListener("pointerup", handleSwipeEnd, {
-      signal: dragAbortController.signal
-    });
-    doc.addEventListener("pointercancel", handleSwipeEnd, {
-      signal: dragAbortController.signal
-    });
-    element.setPointerCapture?.(event.pointerId);
-  }
-  function handlePointerMove(event) {
-    if (event.pointerId !== activePointerIdRef.current) {
-      return;
-    }
-    event.preventDefault();
-    if (isFirstPointerMoveRef.current) {
-      dragStartPosRef.current = {
-        x: event.clientX,
-        y: event.clientY
-      };
-      isFirstPointerMoveRef.current = false;
-    }
-    const {
-      clientY,
-      clientX,
-      movementX,
-      movementY
-    } = event;
-    if (movementY < 0 && clientY > swipeCancelBaselineRef.current.y || movementY > 0 && clientY < swipeCancelBaselineRef.current.y) {
-      swipeCancelBaselineRef.current = {
-        x: swipeCancelBaselineRef.current.x,
-        y: clientY
-      };
-    }
-    if (movementX < 0 && clientX > swipeCancelBaselineRef.current.x || movementX > 0 && clientX < swipeCancelBaselineRef.current.x) {
-      swipeCancelBaselineRef.current = {
-        x: clientX,
-        y: swipeCancelBaselineRef.current.y
-      };
-    }
-    const deltaX = clientX - dragStartPosRef.current.x;
-    const deltaY = clientY - dragStartPosRef.current.y;
-    const cancelDeltaY = clientY - swipeCancelBaselineRef.current.y;
-    const cancelDeltaX = clientX - swipeCancelBaselineRef.current.x;
-    let resolvedLockedDirection = lockedDirection;
-    if (!isRealSwipe) {
-      const movementDistance = Math.sqrt(deltaX * deltaX + deltaY * deltaY);
-      if (movementDistance >= MIN_DRAG_THRESHOLD) {
-        setIsRealSwipe(true);
-        const hasHorizontal = swipeDirections.includes("left") || swipeDirections.includes("right");
-        const hasVertical = swipeDirections.includes("up") || swipeDirections.includes("down");
-        if (hasHorizontal && hasVertical) {
-          const absX = Math.abs(deltaX);
-          const absY = Math.abs(deltaY);
-          resolvedLockedDirection = absX > absY ? "horizontal" : "vertical";
-          setLockedDirection(resolvedLockedDirection);
-        }
-      }
-    }
-    let candidate;
-    if (!intendedSwipeDirectionRef.current) {
-      if (resolvedLockedDirection === "vertical") {
-        if (deltaY > 0) {
-          candidate = "down";
-        } else if (deltaY < 0) {
-          candidate = "up";
-        }
-      } else if (resolvedLockedDirection === "horizontal") {
-        if (deltaX > 0) {
-          candidate = "right";
-        } else if (deltaX < 0) {
-          candidate = "left";
-        }
-      } else if (Math.abs(deltaX) >= Math.abs(deltaY)) {
-        candidate = deltaX > 0 ? "right" : "left";
-      } else {
-        candidate = deltaY > 0 ? "down" : "up";
-      }
-      if (candidate && swipeDirections.includes(candidate)) {
-        intendedSwipeDirectionRef.current = candidate;
-        maxSwipeDisplacementRef.current = getDisplacement(candidate, deltaX, deltaY);
-        setCurrentSwipeDirection(candidate);
-      }
-    } else {
-      const direction = intendedSwipeDirectionRef.current;
-      const currentDisplacement = getDisplacement(direction, cancelDeltaX, cancelDeltaY);
-      if (currentDisplacement > SWIPE_THRESHOLD) {
-        cancelledSwipeRef.current = false;
-        setCurrentSwipeDirection(direction);
-      } else if (!(swipeDirections.includes("left") && swipeDirections.includes("right")) && !(swipeDirections.includes("up") && swipeDirections.includes("down")) && maxSwipeDisplacementRef.current - currentDisplacement >= REVERSE_CANCEL_THRESHOLD) {
-        cancelledSwipeRef.current = true;
-      }
-    }
-    const dampedDelta = applyDirectionalDamping(deltaX, deltaY);
-    let newOffsetX = initialTransformRef.current.x;
-    let newOffsetY = initialTransformRef.current.y;
-    const hasHorizontalDir = swipeDirections.includes("left") || swipeDirections.includes("right");
-    const hasVerticalDir = swipeDirections.includes("up") || swipeDirections.includes("down");
-    if (resolvedLockedDirection !== "vertical" && hasHorizontalDir) {
-      newOffsetX += dampedDelta.x;
-    }
-    if (resolvedLockedDirection !== "horizontal" && hasVerticalDir) {
-      newOffsetY += dampedDelta.y;
-    }
-    setResolvedDragOffset({
-      x: newOffsetX,
-      y: newOffsetY
-    });
-  }
-  function handleKeyDown(event) {
-    if (event.key === "Escape") {
-      if (!rootRef.current || !contains(rootRef.current, activeElement2(ownerDocument(rootRef.current)))) {
-        return;
-      }
-      store.closeToast(toast.id);
-    }
-  }
-  React65.useEffect(() => {
-    const element = rootRef.current;
-    if (!swipeEnabled || !element) {
-      return;
-    }
-    function preventDefaultTouchStart(event) {
-      if (activePointerIdRef.current === null || !contains(element, getTarget(event))) {
-        return;
-      }
-      event.preventDefault();
-    }
-    return addEventListener2(element, "touchmove", preventDefaultTouchStart, {
-      passive: false
-    });
-  }, [swipeEnabled]);
-  function getDragStyles() {
-    const deltaX = dragOffset.x - initialTransform.x;
-    const deltaY = dragOffset.y - initialTransform.y;
-    return {
-      transition: isSwiping ? "none" : undefined,
-      transform: isSwiping ? `translateX(${dragOffset.x}px) translateY(${dragOffset.y}px) scale(${initialTransform.scale})` : undefined,
-      [swipeMovementX]: `${deltaX}px`,
-      [swipeMovementY]: `${deltaY}px`
-    };
-  }
-  const isHighPriority = toast.priority === "high";
-  const defaultProps = {
-    role: isHighPriority ? "alertdialog" : "dialog",
-    tabIndex: 0,
-    "aria-modal": false,
-    "aria-labelledby": titleId,
-    "aria-describedby": descriptionId,
-    "aria-hidden": isHighPriority && !focused ? true : undefined,
-    onPointerDown: swipeEnabled ? handlePointerDown : undefined,
-    onPointerMove: swipeEnabled ? handlePointerMove : undefined,
-    onPointerUp: swipeEnabled ? handleSwipeEnd : undefined,
-    onPointerCancel: swipeEnabled ? handleSwipeEnd : undefined,
-    onKeyDown: handleKeyDown,
-    inert: inertValue(toast.limited),
-    style: {
-      ...getDragStyles(),
-      [index3]: toast.transitionStatus === "ending" ? domIndex : visibleIndex,
-      [offsetY]: `${offsetY2}px`,
-      [height]: toast.height ? `${toast.height}px` : undefined
-    }
-  };
-  const toastRoot = React65.useMemo(() => ({
-    toast,
-    setTitleId,
-    setDescriptionId,
-    recalculateHeight,
-    visibleIndex,
-    expanded
-  }), [toast, setTitleId, setDescriptionId, recalculateHeight, visibleIndex, expanded]);
-  const state = {
-    transitionStatus: toast.transitionStatus,
-    expanded,
-    limited: toast.limited || false,
-    type: toast.type,
-    swiping: isSwiping,
-    swipeDirection: currentSwipeDirection
-  };
-  const element = useRenderElement("div", componentProps, {
-    ref: [forwardedRef, rootRef],
-    state,
-    stateAttributesMapping: toastRootStateAttributesMapping,
-    props: [defaultProps, elementProps]
-  });
-  return /* @__PURE__ */ import_jsx_runtime14.jsx(ToastRootContext.Provider, {
-    value: toastRoot,
-    children: element
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/toast/description/ToastDescription.mjs
-var React67 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/toast/utils/isRenderableNode.mjs
-var React66 = __toESM(require_react(), 1);
-function isRenderableNode(node) {
-  if (node == null || typeof node === "boolean" || node === "") {
-    return false;
-  }
-  if (Array.isArray(node)) {
-    return node.some(isRenderableNode);
-  }
-  return true;
-}
-function hasRenderableChildren(element) {
-  return /* @__PURE__ */ React66.isValidElement(element) && isRenderableNode(element.props.children);
-}
-
-// engine/node_modules/@base-ui/react/toast/utils/useToastLabelPart.mjs
-"use client";
-function useToastLabelPart(idProp, childrenProp, part) {
-  const {
-    toast,
-    setTitleId,
-    setDescriptionId
-  } = useToastRootContext();
-  const setId = part === "title" ? setTitleId : setDescriptionId;
-  const children = childrenProp ?? (part === "title" ? toast.title : toast.description);
-  const id = useId(idProp);
-  return {
-    id,
-    children,
-    type: toast.type,
-    setId
-  };
-}
-function useToastLabelElement(element, id, setId) {
-  const shouldRender = hasRenderableChildren(element);
-  useIsoLayoutEffect(() => {
-    if (!shouldRender) {
-      return;
-    }
-    setId(id);
-    return () => {
-      setId((currentId) => currentId === id ? undefined : currentId);
-    };
-  }, [shouldRender, id, setId]);
-  return shouldRender ? element : null;
-}
-
-// engine/node_modules/@base-ui/react/toast/description/ToastDescription.mjs
-"use client";
-var ToastDescription = /* @__PURE__ */ React67.forwardRef(function ToastDescription(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    id: idProp,
-    children: childrenProp,
-    ...elementProps
-  } = componentProps;
-  const {
-    id,
-    children,
-    type,
-    setId
-  } = useToastLabelPart(idProp, childrenProp, "description");
-  const state = {
-    type
-  };
-  const element = useRenderElement("p", componentProps, {
-    ref: forwardedRef,
-    state,
-    props: {
-      ...elementProps,
-      id,
-      children
-    }
-  });
-  return useToastLabelElement(element, id, setId);
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/toast/title/ToastTitle.mjs
-var React68 = __toESM(require_react(), 1);
-"use client";
-var ToastTitle = /* @__PURE__ */ React68.forwardRef(function ToastTitle(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    id: idProp,
-    children: childrenProp,
-    ...elementProps
-  } = componentProps;
-  const {
-    id,
-    children,
-    type,
-    setId
-  } = useToastLabelPart(idProp, childrenProp, "title");
-  const state = {
-    type
-  };
-  const element = useRenderElement("h2", componentProps, {
-    ref: forwardedRef,
-    state,
-    props: {
-      ...elementProps,
-      id,
-      children
-    }
-  });
-  return useToastLabelElement(element, id, setId);
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/toast/close/ToastClose.mjs
-var React69 = __toESM(require_react(), 1);
-"use client";
-var ToastClose = /* @__PURE__ */ React69.forwardRef(function ToastClose(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    disabled,
-    nativeButton = true,
-    ...elementProps
-  } = componentProps;
-  const store = useToastProviderContext();
-  const {
-    toast,
-    expanded
-  } = useToastRootContext();
-  const [hasFocus, setHasFocus] = React69.useState(false);
-  const {
-    getButtonProps,
-    buttonRef
-  } = useButton({
-    disabled,
-    native: nativeButton
-  });
-  const state = {
-    type: toast.type
-  };
-  return useRenderElement("button", componentProps, {
-    ref: [forwardedRef, buttonRef],
-    state,
-    props: [{
-      "aria-hidden": !expanded && !hasFocus,
-      onClick() {
-        store.closeToast(toast.id);
-      },
-      onFocus() {
-        setHasFocus(true);
-      },
-      onBlur() {
-        setHasFocus(false);
-      }
-    }, elementProps, getButtonProps]
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/toast/action/ToastAction.mjs
-var React70 = __toESM(require_react(), 1);
-"use client";
-var ToastAction = /* @__PURE__ */ React70.forwardRef(function ToastAction(componentProps, forwardedRef) {
-  const {
-    render,
-    className,
-    style,
-    disabled,
-    nativeButton = true,
-    ...elementProps
-  } = componentProps;
-  const {
-    toast
-  } = useToastRootContext();
-  const computedChildren = toast.actionProps?.children ?? elementProps.children;
-  const {
-    getButtonProps,
-    buttonRef
-  } = useButton({
-    disabled,
-    native: nativeButton
-  });
-  const state = {
-    type: toast.type
-  };
-  const element = useRenderElement("button", componentProps, {
-    ref: [forwardedRef, buttonRef],
-    state,
-    props: [elementProps, toast.actionProps, getButtonProps, {
-      children: computedChildren
-    }]
-  });
-  return hasRenderableChildren(element) ? element : null;
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/toast/portal/ToastPortal.mjs
-var React72 = __toESM(require_react(), 1);
-
-// engine/node_modules/@base-ui/react/utils/FloatingPortalLite.mjs
-var React71 = __toESM(require_react(), 1);
-var ReactDOM8 = __toESM(require_react_dom(), 1);
-var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var FloatingPortalLite = /* @__PURE__ */ React71.forwardRef(function FloatingPortalLite(componentProps, forwardedRef) {
-  const {
-    children,
-    container,
-    className,
-    render,
-    style,
-    ...elementProps
-  } = componentProps;
-  const {
-    node: portalNode,
-    subtree: portalSubtree
-  } = useFloatingPortalNode({
-    container,
-    ref: forwardedRef,
-    componentProps,
-    elementProps
-  });
-  if (!portalSubtree && !portalNode) {
-    return null;
-  }
-  return /* @__PURE__ */ import_jsx_runtime15.jsxs(React71.Fragment, {
-    children: [portalSubtree, portalNode && /* @__PURE__ */ ReactDOM8.createPortal(children, portalNode)]
-  });
-});
-if (false)
-  ;
-
-// engine/node_modules/@base-ui/react/toast/portal/ToastPortal.mjs
-var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
-"use client";
-var ToastPortal = /* @__PURE__ */ React72.forwardRef(function ToastPortal(props, forwardedRef) {
-  return /* @__PURE__ */ import_jsx_runtime16.jsx(FloatingPortalLite, {
-    ref: forwardedRef,
-    ...props
-  });
-});
-if (false)
-  ;
-// engine/node_modules/@base-ui/react/internals/useAnchorPositioning.mjs
-var React75 = __toESM(require_react(), 1);
-
 // engine/node_modules/@base-ui/react/floating-ui-react/hooks/useFloating.mjs
-var React73 = __toESM(require_react(), 1);
+var React56 = __toESM(require_react(), 1);
 "use client";
 function useBaseUIFloating(options) {
   const {
@@ -27151,10 +25987,10 @@ function useBaseUIFloating(options) {
   const domReferenceElement = store.useState("domReferenceElement");
   const open = store.useState("open");
   const floatingId = store.useState("floatingId");
-  const [positionReference, setPositionReferenceRaw] = React73.useState(null);
-  const domReferenceRef = React73.useRef(null);
+  const [positionReference, setPositionReferenceRaw] = React56.useState(null);
+  const domReferenceRef = React56.useRef(null);
   const tree = useFloatingTree(externalTree);
-  const storeElements = React73.useMemo(() => ({
+  const storeElements = React56.useMemo(() => ({
     reference: referenceElement,
     floating: floatingElement,
     domReference: domReferenceElement
@@ -27168,7 +26004,7 @@ function useBaseUIFloating(options) {
       }
     }
   });
-  const setPositionReference = React73.useCallback((node) => {
+  const setPositionReference = React56.useCallback((node) => {
     const computedPositionReference = isElement(node) ? {
       getBoundingClientRect: () => node.getBoundingClientRect(),
       getClientRects: () => node.getClientRects(),
@@ -27177,16 +26013,16 @@ function useBaseUIFloating(options) {
     setPositionReferenceRaw(computedPositionReference);
     position.refs.setReference(computedPositionReference);
   }, [position.refs]);
-  const refs = React73.useMemo(() => ({
+  const refs = React56.useMemo(() => ({
     ...position.refs,
     setPositionReference,
     domReference: domReferenceRef
   }), [position.refs, setPositionReference]);
-  const elements = React73.useMemo(() => ({
+  const elements = React56.useMemo(() => ({
     ...position.elements,
     domReference: domReferenceElement
   }), [position.elements, domReferenceElement]);
-  const context = React73.useMemo(() => ({
+  const context = React56.useMemo(() => ({
     ...position,
     dataRef: store.context.dataRef,
     open,
@@ -27210,7 +26046,7 @@ function useBaseUIFloating(options) {
       node.context = context;
     }
   });
-  return React73.useMemo(() => ({
+  return React56.useMemo(() => ({
     ...position,
     context,
     refs,
@@ -27220,13 +26056,13 @@ function useBaseUIFloating(options) {
 }
 
 // engine/node_modules/@base-ui/react/internals/direction-context/DirectionContext.mjs
-var React74 = __toESM(require_react(), 1);
+var React57 = __toESM(require_react(), 1);
 "use client";
-var DirectionContext = /* @__PURE__ */ React74.createContext(undefined);
+var DirectionContext = /* @__PURE__ */ React57.createContext(undefined);
 if (false)
   ;
 function useDirection() {
-  const context = React74.useContext(DirectionContext);
+  const context = React57.useContext(DirectionContext);
   return context?.direction ?? "ltr";
 }
 
@@ -27410,7 +26246,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
   const mountedRef = useValueAsRef(mounted);
   const direction = useDirection();
   const isRtl = direction === "rtl";
-  const [mountPlacement, setMountPlacement] = React75.useState(null);
+  const [mountPlacement, setMountPlacement] = React58.useState(null);
   if (!mounted && mountPlacement !== null) {
     setMountPlacement(null);
   }
@@ -27452,7 +26288,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
     boundary: collisionBoundary === "clipping-ancestors" ? "clippingAncestors" : collisionBoundary,
     padding: collisionPadding
   };
-  const arrowRef = React75.useRef(null);
+  const arrowRef = React58.useRef(null);
   const sideOffsetRef = useValueAsRef(sideOffset);
   const alignOffsetRef = useValueAsRef(alignOffset);
   const sideOffsetDep = typeof sideOffset !== "function" ? sideOffset : 0;
@@ -27586,7 +26422,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
       });
     }
   }, [mounted, floatingRootContext]);
-  const autoUpdateOptions = React75.useMemo(() => ({
+  const autoUpdateOptions = React58.useMemo(() => ({
     ancestorScroll: !disableAnchorTracking,
     elementResize: !disableAnchorTracking && typeof ResizeObserver !== "undefined",
     layoutShift: !disableAnchorTracking && typeof IntersectionObserver !== "undefined"
@@ -27617,7 +26453,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
     sideY
   } = middlewareData.adaptiveOrigin || DEFAULT_SIDES;
   const resolvedPosition = isPositioned ? positionMethod : "fixed";
-  const floatingStyles = React75.useMemo(() => {
+  const floatingStyles = React58.useMemo(() => {
     let base;
     if (!isPositioned) {
       base = {
@@ -27644,7 +26480,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
     }
     return base;
   }, [adaptiveOrigin, resolvedPosition, sideX, x, sideY, y, originalFloatingStyles, isPositioned]);
-  const registeredPositionReferenceRef = React75.useRef(null);
+  const registeredPositionReferenceRef = React58.useRef(null);
   useIsoLayoutEffect(() => {
     if (!mounted) {
       return;
@@ -27658,7 +26494,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
       registeredPositionReferenceRef.current = finalAnchor;
     }
   }, [mounted, refs, anchorDep, anchorValueRef]);
-  React75.useEffect(() => {
+  React58.useEffect(() => {
     if (!mounted) {
       return;
     }
@@ -27671,7 +26507,7 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
       registeredPositionReferenceRef.current = anchorValue.current;
     }
   }, [mounted, refs, anchorDep, anchorValueRef]);
-  React75.useEffect(() => {
+  React58.useEffect(() => {
     if (keepMounted && mounted && elements.reference && elements.floating) {
       return autoUpdate(elements.reference, elements.floating, update, autoUpdateOptions);
     }
@@ -27686,13 +26522,13 @@ function useAnchorPositioningWithHook(params, useFloatingHook) {
       setMountPlacement(renderedPlacement);
     }
   }, [lazyFlip, lockAlign, mounted, isPositioned, renderedPlacement, renderedSide, renderedAlign, side, placementAlign]);
-  const arrowStyles = React75.useMemo(() => ({
+  const arrowStyles = React58.useMemo(() => ({
     position: "absolute",
     top: middlewareData.arrow?.y,
     left: middlewareData.arrow?.x
   }), [middlewareData.arrow]);
   const arrowUncentered = middlewareData.arrow?.centerOffset !== 0;
-  return React75.useMemo(() => ({
+  return React58.useMemo(() => ({
     positionerStyles: floatingStyles,
     arrowStyles,
     arrowRef,
@@ -27744,12 +26580,12 @@ function usePositioner(componentProps, state, {
 }
 
 // engine/node_modules/@base-ui/react/toast/useToastManager.mjs
-var React76 = __toESM(require_react(), 1);
+var React59 = __toESM(require_react(), 1);
 "use client";
 function useToastManager() {
   const store = useToastProviderContext();
   const toasts = store.useState("toasts");
-  return React76.useMemo(() => ({
+  return React59.useMemo(() => ({
     toasts,
     add: store.addToast,
     close: store.closeToast,
@@ -28117,7 +26953,7 @@ var openUrl = (url) => {
 var capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 var SERVER_DOWN = "The board server does not answer";
 var RESTART = "To start the daemon again, run `celetis daemon start` in a terminal, in the main checkout.";
-var toastServerDown = () => toast(SERVER_DOWN, { detail: RESTART, isError: true });
+var toastServerDown = (failure) => toast(failure, { detail: `${SERVER_DOWN}. ${RESTART}`, isError: true });
 async function send(path, value, failure) {
   try {
     const response = await fetch(path, {
@@ -28132,7 +26968,7 @@ async function send(path, value, failure) {
     toast(failure, { detail: error, isError: true });
     return { error };
   } catch {
-    toastServerDown();
+    toastServerDown(failure);
     return { error: SERVER_DOWN };
   }
 }
@@ -28230,15 +27066,1186 @@ var TYPES = {
 };
 
 // engine/board/page/app/icon.tsx
-var jsx_runtime2 = __toESM(require_jsx_runtime());
+var jsx_runtime = __toESM(require_jsx_runtime());
 function Icon({ name }) {
-  return /* @__PURE__ */ jsx_runtime2.jsx("svg", {
+  return /* @__PURE__ */ jsx_runtime.jsx("svg", {
     className: `icon i-${name} size-4 flex-none fill-none stroke-current stroke-[1.5] [stroke-linecap:round] [stroke-linejoin:round] [&_.fill]:fill-current [&_.fill]:stroke-none [&_.track]:opacity-30`,
     viewBox: "0 0 16 16",
     "aria-hidden": "true",
     children: (ICONS[name] ?? []).map(([tag, { class: className, ...attributes }], at) => import_react3.createElement(tag, { key: at, className, ...attributes }))
   });
 }
+
+// engine/board/page/ui/button.tsx
+var jsx_runtime2 = __toESM(require_jsx_runtime());
+var TAP = 'phone:relative phone:before:absolute phone:before:top-1/2 phone:before:left-1/2 phone:before:h-[max(100%,44px)] phone:before:w-[max(100%,44px)] phone:before:content-[""] phone:before:[transform:translate(-50%,-50%)]';
+var LABEL = "text-sm leading-none font-medium whitespace-nowrap";
+var FADE = "[transition:background-color_.15s,border-color_.15s,color_.15s,opacity_.15s,scale_.1s,transform_.1s]";
+var variants = cva("group/button inline-flex shrink-0 select-none items-center justify-center rounded-lg border border-transparent py-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] aria-busy:cursor-progress aria-busy:opacity-70 motion-safe:aria-busy:[&_.icon]:animate-turn aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] aria-disabled:active:scale-100 aria-busy:aria-disabled:cursor-progress aria-busy:aria-disabled:opacity-70 [&_svg]:shrink-0", {
+  variants: {
+    variant: {
+      primary: `${TAP} select-auto ${FADE} bg-primary text-primary-foreground [&:hover:not([aria-disabled=true])]:opacity-[0.88]`,
+      secondary: `${TAP} select-auto ${FADE} border-border bg-secondary text-foreground [&:hover:not([aria-disabled=true])]:border-border-strong [&:hover:not([aria-disabled=true])]:bg-accent`,
+      quiet: `${TAP} select-auto ${FADE} bg-transparent text-card-foreground [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground`,
+      icon: `${TAP} grid select-auto justify-normal place-items-center ${FADE} border-0 bg-transparent text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground`
+    },
+    size: {
+      default: `h-7 gap-1.5 px-[11px] ${LABEL} [&_svg]:pointer-events-none [&_.icon]:size-[13px]`,
+      action: `min-h-7 gap-1.5 px-[11px] ${LABEL} [&_.icon]:size-[13px]`,
+      icon: "size-[26px] rounded-[7px] p-0 [&_.icon]:size-3.5"
+    }
+  },
+  defaultVariants: { variant: "primary", size: "default" }
+});
+var buttonVariants = (props) => cn(variants(props));
+function Button2({
+  className,
+  variant = "primary",
+  size = "default",
+  isBusy = false,
+  children,
+  ...props
+}) {
+  return /* @__PURE__ */ jsx_runtime2.jsxs(Button, {
+    "data-slot": "button",
+    "aria-busy": isBusy || undefined,
+    className: buttonVariants({ variant, size, className }),
+    ...props,
+    children: [
+      isBusy && /* @__PURE__ */ jsx_runtime2.jsx(Icon, {
+        name: "works"
+      }),
+      children
+    ]
+  });
+}
+
+// engine/node_modules/@base-ui/react/dialog/root/useRenderDialogRoot.mjs
+var React63 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/dialog/root/useDialogRoot.mjs
+var React60 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/useScrollLock.mjs
+"use client";
+var originalHtmlStyles = {};
+var originalBodyStyles = {};
+var originalHtmlScrollBehavior = "";
+function getViewportScroller(html, body) {
+  return isOverflowElement(html) ? html : body;
+}
+function isPageScrollLocked(win, html, body) {
+  return /hidden|clip/.test(win.getComputedStyle(getViewportScroller(html, body)).overflowY);
+}
+function hasInsetScrollbars(referenceElement) {
+  if (typeof document === "undefined") {
+    return false;
+  }
+  const doc = ownerDocument(referenceElement);
+  const win = getWindow(doc);
+  return win.innerWidth - doc.documentElement.clientWidth > 0;
+}
+function supportsStableScrollbarGutter(referenceElement) {
+  const supported = typeof CSS !== "undefined" && CSS.supports && CSS.supports("scrollbar-gutter", "stable");
+  if (!supported || typeof document === "undefined") {
+    return false;
+  }
+  const doc = ownerDocument(referenceElement);
+  const html = doc.documentElement;
+  const body = doc.body;
+  const scrollContainer = getViewportScroller(html, body);
+  const originalScrollContainerOverflowY = scrollContainer.style.overflowY;
+  const originalHtmlStyleGutter = html.style.scrollbarGutter;
+  html.style.scrollbarGutter = "stable";
+  scrollContainer.style.overflowY = "scroll";
+  const before = scrollContainer.offsetWidth;
+  scrollContainer.style.overflowY = "hidden";
+  const after = scrollContainer.offsetWidth;
+  scrollContainer.style.overflowY = originalScrollContainerOverflowY;
+  html.style.scrollbarGutter = originalHtmlStyleGutter;
+  return before === after;
+}
+function preventScrollOverlayScrollbars(referenceElement) {
+  const doc = ownerDocument(referenceElement);
+  const html = doc.documentElement;
+  const body = doc.body;
+  const elementToLock = getViewportScroller(html, body);
+  const originalElementToLockStyles = {
+    overflowY: elementToLock.style.overflowY,
+    overflowX: elementToLock.style.overflowX
+  };
+  Object.assign(elementToLock.style, {
+    overflowY: "hidden",
+    overflowX: "hidden"
+  });
+  return () => {
+    Object.assign(elementToLock.style, originalElementToLockStyles);
+  };
+}
+function preventScrollInsetScrollbars(referenceElement) {
+  const doc = ownerDocument(referenceElement);
+  const html = doc.documentElement;
+  const body = doc.body;
+  const win = getWindow(html);
+  let scrollTop = 0;
+  let scrollLeft = 0;
+  let updateGutterOnly = false;
+  const resizeFrame = AnimationFrame.create();
+  if (exports_engine.webkit && (win.visualViewport?.scale ?? 1) !== 1) {
+    return () => {};
+  }
+  function lockScroll() {
+    const htmlStyles = win.getComputedStyle(html);
+    const bodyStyles = win.getComputedStyle(body);
+    const htmlScrollbarGutterValue = htmlStyles.scrollbarGutter || "";
+    const hasBothEdges = htmlScrollbarGutterValue.includes("both-edges");
+    const scrollbarGutterValue = hasBothEdges ? "stable both-edges" : "stable";
+    scrollTop = html.scrollTop;
+    scrollLeft = html.scrollLeft;
+    originalHtmlStyles = {
+      scrollbarGutter: html.style.scrollbarGutter,
+      overflowY: html.style.overflowY,
+      overflowX: html.style.overflowX
+    };
+    originalHtmlScrollBehavior = html.style.scrollBehavior;
+    originalBodyStyles = {
+      position: body.style.position,
+      height: body.style.height,
+      width: body.style.width,
+      boxSizing: body.style.boxSizing,
+      overflowY: body.style.overflowY,
+      overflowX: body.style.overflowX,
+      scrollBehavior: body.style.scrollBehavior
+    };
+    const isScrollableY = html.scrollHeight > html.clientHeight;
+    const isScrollableX = html.scrollWidth > html.clientWidth;
+    const hasConstantOverflowY = htmlStyles.overflowY === "scroll" || bodyStyles.overflowY === "scroll";
+    const hasConstantOverflowX = htmlStyles.overflowX === "scroll" || bodyStyles.overflowX === "scroll";
+    const scrollbarWidth = Math.max(0, win.innerWidth - body.clientWidth);
+    const scrollbarHeight = Math.max(0, win.innerHeight - body.clientHeight);
+    const marginY = parseFloat(bodyStyles.marginTop) + parseFloat(bodyStyles.marginBottom);
+    const marginX = parseFloat(bodyStyles.marginLeft) + parseFloat(bodyStyles.marginRight);
+    const elementToLock = getViewportScroller(html, body);
+    updateGutterOnly = supportsStableScrollbarGutter(referenceElement);
+    if (updateGutterOnly) {
+      html.style.scrollbarGutter = scrollbarGutterValue;
+      elementToLock.style.overflowY = "hidden";
+      elementToLock.style.overflowX = "hidden";
+      return;
+    }
+    Object.assign(html.style, {
+      scrollbarGutter: scrollbarGutterValue,
+      overflowY: "hidden",
+      overflowX: "hidden"
+    });
+    if (isScrollableY || hasConstantOverflowY) {
+      html.style.overflowY = "scroll";
+    }
+    if (isScrollableX || hasConstantOverflowX) {
+      html.style.overflowX = "scroll";
+    }
+    Object.assign(body.style, {
+      position: "relative",
+      height: marginY || scrollbarHeight ? `calc(100dvh - ${marginY + scrollbarHeight}px)` : "100dvh",
+      width: marginX || scrollbarWidth ? `calc(100vw - ${marginX + scrollbarWidth}px)` : "100vw",
+      boxSizing: "border-box",
+      overflowY: "hidden",
+      overflowX: "hidden",
+      scrollBehavior: "unset"
+    });
+    body.scrollTop = scrollTop;
+    body.scrollLeft = scrollLeft;
+    html.setAttribute("data-base-ui-scroll-locked", "");
+    html.style.scrollBehavior = "unset";
+  }
+  function cleanup() {
+    Object.assign(html.style, originalHtmlStyles);
+    Object.assign(body.style, originalBodyStyles);
+    if (!updateGutterOnly) {
+      html.scrollTop = scrollTop;
+      html.scrollLeft = scrollLeft;
+      html.removeAttribute("data-base-ui-scroll-locked");
+      html.style.scrollBehavior = originalHtmlScrollBehavior;
+    }
+  }
+  function handleResize() {
+    cleanup();
+    resizeFrame.request(lockScroll);
+  }
+  lockScroll();
+  const unsubscribeResize = addEventListener2(win, "resize", handleResize);
+  return () => {
+    resizeFrame.cancel();
+    cleanup();
+    if (typeof win.removeEventListener === "function") {
+      unsubscribeResize();
+    }
+  };
+}
+
+class ScrollLocker {
+  lockCount = 0;
+  restore = null;
+  timeoutLock = Timeout.create();
+  timeoutUnlock = Timeout.create();
+  acquire(referenceElement) {
+    this.lockCount += 1;
+    if (this.lockCount === 1 && this.restore === null) {
+      this.timeoutLock.start(0, () => this.lock(referenceElement));
+    }
+    return this.release;
+  }
+  release = () => {
+    this.lockCount -= 1;
+    if (this.lockCount === 0 && this.restore) {
+      this.timeoutUnlock.start(0, this.unlock);
+    }
+  };
+  unlock = () => {
+    if (this.lockCount === 0 && this.restore) {
+      this.restore?.();
+      this.restore = null;
+    }
+  };
+  lock(referenceElement) {
+    if (this.lockCount === 0 || this.restore !== null) {
+      return;
+    }
+    const doc = ownerDocument(referenceElement);
+    const html = doc.documentElement;
+    const body = doc.body;
+    const win = getWindow(html);
+    if (isPageScrollLocked(win, html, body)) {
+      const observer = new win.MutationObserver(() => {
+        if (isPageScrollLocked(win, html, body)) {
+          return;
+        }
+        observer.disconnect();
+        this.restore = null;
+        this.lock(referenceElement);
+      });
+      const options = {
+        attributes: true
+      };
+      observer.observe(html, options);
+      observer.observe(body, options);
+      this.restore = () => observer.disconnect();
+      return;
+    }
+    const hasOverlayScrollbars = exports_os.ios || !hasInsetScrollbars(referenceElement);
+    this.restore = hasOverlayScrollbars ? preventScrollOverlayScrollbars(referenceElement) : preventScrollInsetScrollbars(referenceElement);
+  }
+}
+var SCROLL_LOCKER = new ScrollLocker;
+function useScrollLock(enabled = true, referenceElement = null) {
+  useIsoLayoutEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    return SCROLL_LOCKER.acquire(referenceElement);
+  }, [enabled, referenceElement]);
+}
+
+// engine/node_modules/@base-ui/react/dialog/root/useDialogRoot.mjs
+"use client";
+function DialogInteractions({
+  store,
+  parentContext,
+  isDrawer
+}) {
+  const open = store.useState("open");
+  const mounted = store.useState("mounted");
+  const disablePointerDismissal = store.useState("disablePointerDismissal");
+  const modal = store.useState("modal");
+  const popupElement = store.useState("popupElement");
+  const floatingRootContext = store.useState("floatingRootContext");
+  const [ownNestedOpenDialogs, setOwnNestedOpenDialogs] = React60.useState(0);
+  const [ownNestedOpenDrawers, setOwnNestedOpenDrawers] = React60.useState(0);
+  const isTopmost = ownNestedOpenDialogs === 0;
+  const dismiss = useDismiss(floatingRootContext, {
+    outsidePressEvent() {
+      if (store.context.internalBackdropRef.current || store.context.backdropRef.current) {
+        return "intentional";
+      }
+      return {
+        mouse: modal === "trap-focus" ? "sloppy" : "intentional",
+        touch: "sloppy"
+      };
+    },
+    outsidePress(event) {
+      if (!store.context.outsidePressEnabledRef.current) {
+        return false;
+      }
+      if ("button" in event && event.button !== 0) {
+        return false;
+      }
+      if ("touches" in event) {
+        if (event.type === "touchend") {
+          if (event.changedTouches.length !== 1 || event.touches.length !== 0) {
+            return false;
+          }
+        } else if (event.touches.length !== 1) {
+          return false;
+        }
+      }
+      const target = getTarget(event);
+      if (isTopmost && !disablePointerDismissal) {
+        if (modal) {
+          const internalBackdrop = store.context.internalBackdropRef.current;
+          const backdrop = store.context.backdropRef.current;
+          return internalBackdrop || backdrop ? internalBackdrop === target || backdrop === target || contains(target, popupElement) && !target?.hasAttribute("data-base-ui-portal") : true;
+        }
+        return true;
+      }
+      return false;
+    },
+    escapeKey: isTopmost
+  });
+  useScrollLock(open && modal === true, popupElement);
+  store.useContextCallback("onNestedDialogOpen", (dialogCount, drawerCount) => {
+    if (!store.select("open") && !store.select("mounted")) {
+      return;
+    }
+    setOwnNestedOpenDialogs(dialogCount);
+    setOwnNestedOpenDrawers(drawerCount);
+  });
+  useIsoLayoutEffect(() => {
+    if (!open && !mounted) {
+      setOwnNestedOpenDialogs(0);
+      setOwnNestedOpenDrawers(0);
+    }
+  }, [open, mounted]);
+  useIsoLayoutEffect(() => {
+    if (parentContext?.onNestedDialogOpen) {
+      if (open) {
+        parentContext.onNestedDialogOpen(ownNestedOpenDialogs + 1, ownNestedOpenDrawers + (isDrawer ? 1 : 0));
+      }
+    }
+    return () => {
+      if (parentContext?.onNestedDialogOpen && open) {
+        parentContext.onNestedDialogOpen(0, 0);
+      }
+    };
+  }, [isDrawer, open, ownNestedOpenDialogs, ownNestedOpenDrawers, parentContext]);
+  usePopupInteractionProps(store, {
+    activeTriggerProps: dismiss.reference,
+    inactiveTriggerProps: dismiss.trigger,
+    popupProps: dismiss.floating,
+    nestedOpenDialogCount: ownNestedOpenDialogs,
+    nestedOpenDrawerCount: ownNestedOpenDrawers
+  });
+  return null;
+}
+
+// engine/node_modules/@base-ui/react/dialog/root/DialogRootContext.mjs
+var React61 = __toESM(require_react(), 1);
+"use client";
+var DialogRootContext = /* @__PURE__ */ React61.createContext(undefined);
+if (false)
+  ;
+function useDialogRootContext(optional) {
+  const store = React61.useContext(DialogRootContext);
+  if (!optional && store === undefined) {
+    throw new Error(formatErrorMessage_default(27));
+  }
+  return store;
+}
+
+// engine/node_modules/@base-ui/react/dialog/store/DialogStore.mjs
+var React62 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/utils/NullStore.mjs
+class NullStore extends ReactStore {
+  setState(_newState) {}
+  update(_changes) {}
+  set(_key, _value) {}
+  notifyAll() {}
+}
+
+// engine/node_modules/@base-ui/react/dialog/store/DialogStore.mjs
+var selectors3 = {
+  ...popupStoreSelectors,
+  modal: (state) => state.modal,
+  nested: (state) => state.nested,
+  nestedOpenDialogCount: (state) => state.nestedOpenDialogCount,
+  nestedOpenDrawerCount: (state) => state.nestedOpenDrawerCount,
+  disablePointerDismissal: (state) => state.disablePointerDismissal,
+  openMethod: (state) => state.openMethod,
+  descriptionElementId: (state) => state.descriptionElementId,
+  titleElementId: (state) => state.titleElementId,
+  viewportElement: (state) => state.viewportElement,
+  role: (state) => state.role
+};
+
+class DialogStore extends ReactStore {
+  constructor(initialState, floatingId, nested) {
+    const triggerElements = new PopupTriggerMap;
+    const state = createInitialState(initialState, triggerElements, floatingId, nested);
+    super(state, createInitialContext(triggerElements), selectors3);
+  }
+  setOpen = (nextOpen, eventDetails) => {
+    eventDetails.preventUnmountOnClose = () => {
+      this.set("preventUnmountingOnClose", true);
+    };
+    if (!nextOpen && eventDetails.trigger == null && this.state.activeTriggerId != null) {
+      eventDetails.trigger = this.state.activeTriggerElement ?? undefined;
+    }
+    this.context.onOpenChange?.(nextOpen, eventDetails);
+    if (eventDetails.isCanceled) {
+      return;
+    }
+    this.state.floatingRootContext.dispatchOpenChange(nextOpen, eventDetails);
+    this.update(createPopupOpenState(this.state, nextOpen, eventDetails.trigger));
+  };
+}
+function createNullDialogStore() {
+  const triggerElements = new PopupTriggerMap;
+  return new NullStore(Object.freeze(createInitialState(undefined, triggerElements)), Object.freeze(createInitialContext(triggerElements)), selectors3);
+}
+function createInitialState(initialState, triggerElements, floatingId, nested = false) {
+  const state = {
+    ...createInitialPopupStoreState(triggerElements, floatingId, nested),
+    modal: true,
+    disablePointerDismissal: false,
+    viewportElement: null,
+    descriptionElementId: undefined,
+    titleElementId: undefined,
+    openMethod: null,
+    nested: false,
+    nestedOpenDialogCount: 0,
+    nestedOpenDrawerCount: 0,
+    role: "dialog",
+    ...initialState
+  };
+  return state;
+}
+function createInitialContext(triggerElements) {
+  return {
+    popupRef: /* @__PURE__ */ React62.createRef(),
+    backdropRef: /* @__PURE__ */ React62.createRef(),
+    internalBackdropRef: /* @__PURE__ */ React62.createRef(),
+    outsidePressEnabledRef: {
+      current: true
+    },
+    triggerElements,
+    onOpenChange: undefined,
+    onOpenChangeComplete: undefined
+  };
+}
+
+// engine/node_modules/@base-ui/react/dialog/root/useRenderDialogRoot.mjs
+var import_jsx_runtime13 = __toESM(require_jsx_runtime(), 1);
+"use client";
+function useRenderDialogRoot(mode, props) {
+  const {
+    children,
+    open: openProp,
+    defaultOpen = false,
+    onOpenChange,
+    onOpenChangeComplete,
+    disablePointerDismissal: disablePointerDismissalProp = false,
+    modal: modalProp = true,
+    actionsRef,
+    handle,
+    triggerId: triggerIdProp,
+    defaultTriggerId: defaultTriggerIdProp = null
+  } = props;
+  const isDrawer = mode === "drawer";
+  const isAlertDialog = mode === "alert-dialog";
+  const modal = isAlertDialog ? true : modalProp;
+  const disablePointerDismissal = isAlertDialog || disablePointerDismissalProp;
+  const role = isAlertDialog ? "alertdialog" : "dialog";
+  const parentStore = useDialogRootContext(true);
+  const nested = parentStore != null;
+  const rootState = {
+    modal,
+    disablePointerDismissal,
+    nested,
+    role
+  };
+  const store = usePopupRootStore((floatingId, floatingNested) => new DialogStore({
+    open: defaultOpen,
+    openProp,
+    activeTriggerId: defaultTriggerIdProp,
+    triggerIdProp,
+    ...rootState
+  }, floatingId, floatingNested), true);
+  store.useControlledProp("openProp", openProp);
+  store.useControlledProp("triggerIdProp", triggerIdProp);
+  store.useSyncedValues(rootState);
+  store.useContextCallback("onOpenChange", onOpenChange);
+  store.useContextCallback("onOpenChangeComplete", onOpenChangeComplete);
+  const open = store.useState("open");
+  const mounted = store.useState("mounted");
+  const payload = store.useState("payload");
+  usePopupRootSync(store, open);
+  useImplicitActiveTrigger(store);
+  const {
+    forceUnmount
+  } = useOpenStateTransitions(open, store);
+  React63.useImperativeHandle(actionsRef, () => ({
+    unmount: forceUnmount,
+    close: () => store.setOpen(false, createChangeEventDetails(imperativeAction))
+  }), [forceUnmount, store]);
+  const shouldRenderInteractions = open || mounted || handle != null;
+  return /* @__PURE__ */ import_jsx_runtime13.jsxs(DialogRootContext.Provider, {
+    value: store,
+    children: [handle && /* @__PURE__ */ import_jsx_runtime13.jsx(PopupHandleAttachment, {
+      handle,
+      store
+    }), shouldRenderInteractions && /* @__PURE__ */ import_jsx_runtime13.jsx(DialogInteractions, {
+      store,
+      parentContext: parentStore?.context,
+      isDrawer
+    }), typeof children === "function" ? children({
+      payload
+    }) : children]
+  });
+}
+
+// engine/node_modules/@base-ui/react/alert-dialog/root/AlertDialogRoot.mjs
+"use client";
+function AlertDialogRoot(props) {
+  return useRenderDialogRoot("alert-dialog", props);
+}
+// engine/node_modules/@base-ui/react/dialog/backdrop/DialogBackdrop.mjs
+var React64 = __toESM(require_react(), 1);
+"use client";
+var DialogBackdrop = /* @__PURE__ */ React64.forwardRef(function DialogBackdrop(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    forceRender = false,
+    ...elementProps
+  } = componentProps;
+  const store = useDialogRootContext();
+  const open = store.useState("open");
+  const nested = store.useState("nested");
+  const mounted = store.useState("mounted");
+  const transitionStatus = store.useState("transitionStatus");
+  const state = {
+    open,
+    transitionStatus
+  };
+  return useRenderElement("div", componentProps, {
+    state,
+    ref: [store.context.backdropRef, forwardedRef],
+    stateAttributesMapping: popupTransitionStateMapping,
+    props: [{
+      role: "presentation",
+      hidden: !mounted,
+      style: {
+        userSelect: "none",
+        WebkitUserSelect: "none"
+      }
+    }, elementProps],
+    enabled: forceRender || !nested
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/close/DialogClose.mjs
+var React65 = __toESM(require_react(), 1);
+"use client";
+var DialogClose = /* @__PURE__ */ React65.forwardRef(function DialogClose(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    disabled = false,
+    nativeButton = true,
+    ...elementProps
+  } = componentProps;
+  const store = useDialogRootContext();
+  const open = store.useState("open");
+  const {
+    getButtonProps,
+    buttonRef
+  } = useButton({
+    disabled,
+    native: nativeButton
+  });
+  const state = {
+    disabled
+  };
+  function handleClick(event) {
+    if (open) {
+      store.setOpen(false, createChangeEventDetails(closePress, event.nativeEvent));
+    }
+  }
+  return useRenderElement("button", componentProps, {
+    state,
+    ref: [forwardedRef, buttonRef],
+    props: [{
+      onClick: handleClick
+    }, elementProps, getButtonProps]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/description/DialogDescription.mjs
+var React66 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/internals/useBaseUiId.mjs
+"use client";
+function useBaseUiId(idOverride) {
+  return useId(idOverride, "base-ui");
+}
+
+// engine/node_modules/@base-ui/react/dialog/description/DialogDescription.mjs
+"use client";
+var DialogDescription = /* @__PURE__ */ React66.forwardRef(function DialogDescription(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    id: idProp,
+    ...elementProps
+  } = componentProps;
+  const store = useDialogRootContext();
+  const id = useBaseUiId(idProp);
+  store.useSyncedValueWithCleanup("descriptionElementId", id);
+  return useRenderElement("p", componentProps, {
+    ref: forwardedRef,
+    props: [{
+      id
+    }, elementProps]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/popup/DialogPopup.mjs
+var React68 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/dialog/portal/DialogPortalContext.mjs
+var React67 = __toESM(require_react(), 1);
+"use client";
+var DialogPortalContext = /* @__PURE__ */ React67.createContext(undefined);
+if (false)
+  ;
+function useDialogPortalContext() {
+  const value = React67.useContext(DialogPortalContext);
+  if (value === undefined) {
+    throw new Error(formatErrorMessage_default(26));
+  }
+  return value;
+}
+
+// engine/node_modules/@base-ui/react/internals/composite/composite.mjs
+var ARROW_UP2 = "ArrowUp";
+var ARROW_DOWN2 = "ArrowDown";
+var ARROW_LEFT2 = "ArrowLeft";
+var ARROW_RIGHT2 = "ArrowRight";
+var HOME = "Home";
+var END = "End";
+var COMPOSITE_KEYS = new Set([ARROW_UP2, ARROW_DOWN2, ARROW_LEFT2, ARROW_RIGHT2, HOME, END]);
+var SHIFT = "Shift";
+var MODIFIER_KEYS = [SHIFT, "Control", "Alt", "Meta"];
+function isInputElement(element) {
+  return isHTMLElement(element) && element.tagName === "INPUT";
+}
+function isNativeInput(element) {
+  if (isInputElement(element) && element.selectionStart != null) {
+    return true;
+  }
+  if (isHTMLElement(element) && element.tagName === "TEXTAREA") {
+    return true;
+  }
+  return false;
+}
+function scrollIntoViewIfNeeded(scrollContainer, element, direction, orientation) {
+  if (!scrollContainer || !element || !element.scrollTo) {
+    return;
+  }
+  let targetX = scrollContainer.scrollLeft;
+  let targetY = scrollContainer.scrollTop;
+  const isOverflowingX = scrollContainer.clientWidth < scrollContainer.scrollWidth;
+  const isOverflowingY = scrollContainer.clientHeight < scrollContainer.scrollHeight;
+  if (isOverflowingX && orientation !== "vertical") {
+    const elementOffsetLeft = getOffset(scrollContainer, element, "left");
+    const containerStyles = getStyles(scrollContainer);
+    const elementStyles = getStyles(element);
+    if (direction === "ltr") {
+      if (elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight > scrollContainer.scrollLeft + scrollContainer.clientWidth - containerStyles.scrollPaddingRight) {
+        targetX = elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight - scrollContainer.clientWidth + containerStyles.scrollPaddingRight;
+      } else if (elementOffsetLeft - elementStyles.scrollMarginLeft < scrollContainer.scrollLeft + containerStyles.scrollPaddingLeft) {
+        targetX = elementOffsetLeft - elementStyles.scrollMarginLeft - containerStyles.scrollPaddingLeft;
+      }
+    }
+    if (direction === "rtl") {
+      if (elementOffsetLeft - elementStyles.scrollMarginLeft < scrollContainer.scrollLeft + containerStyles.scrollPaddingLeft) {
+        targetX = elementOffsetLeft - elementStyles.scrollMarginLeft - containerStyles.scrollPaddingLeft;
+      } else if (elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight > scrollContainer.scrollLeft + scrollContainer.clientWidth - containerStyles.scrollPaddingRight) {
+        targetX = elementOffsetLeft + element.offsetWidth + elementStyles.scrollMarginRight - scrollContainer.clientWidth + containerStyles.scrollPaddingRight;
+      }
+    }
+  }
+  if (isOverflowingY && orientation !== "horizontal") {
+    const elementOffsetTop = getOffset(scrollContainer, element, "top");
+    const containerStyles = getStyles(scrollContainer);
+    const elementStyles = getStyles(element);
+    if (elementOffsetTop - elementStyles.scrollMarginTop < scrollContainer.scrollTop + containerStyles.scrollPaddingTop) {
+      targetY = elementOffsetTop - elementStyles.scrollMarginTop - containerStyles.scrollPaddingTop;
+    } else if (elementOffsetTop + element.offsetHeight + elementStyles.scrollMarginBottom > scrollContainer.scrollTop + scrollContainer.clientHeight - containerStyles.scrollPaddingBottom) {
+      targetY = elementOffsetTop + element.offsetHeight + elementStyles.scrollMarginBottom - scrollContainer.clientHeight + containerStyles.scrollPaddingBottom;
+    }
+  }
+  scrollContainer.scrollTo({
+    left: targetX,
+    top: targetY,
+    behavior: "auto"
+  });
+}
+function getOffset(ancestor, element, side) {
+  const propName = side === "left" ? "offsetLeft" : "offsetTop";
+  let result = 0;
+  while (element.offsetParent) {
+    result += element[propName];
+    if (element.offsetParent === ancestor) {
+      break;
+    }
+    element = element.offsetParent;
+  }
+  return result;
+}
+function getStyles(element) {
+  const styles = getComputedStyle(element);
+  return {
+    scrollMarginTop: parseFloat(styles.scrollMarginTop) || 0,
+    scrollMarginRight: parseFloat(styles.scrollMarginRight) || 0,
+    scrollMarginBottom: parseFloat(styles.scrollMarginBottom) || 0,
+    scrollMarginLeft: parseFloat(styles.scrollMarginLeft) || 0,
+    scrollPaddingTop: parseFloat(styles.scrollPaddingTop) || 0,
+    scrollPaddingRight: parseFloat(styles.scrollPaddingRight) || 0,
+    scrollPaddingBottom: parseFloat(styles.scrollPaddingBottom) || 0,
+    scrollPaddingLeft: parseFloat(styles.scrollPaddingLeft) || 0
+  };
+}
+
+// engine/node_modules/@base-ui/react/dialog/popup/DialogPopupCssVars.mjs
+var nestedDialogs = "--nested-dialogs";
+
+// engine/node_modules/@base-ui/react/dialog/popup/DialogPopupDataAttributes.mjs
+var open2 = open;
+var closed2 = closed;
+var startingStyle4 = startingStyle2;
+var endingStyle4 = endingStyle2;
+var nestedDialogOpen = "data-nested-dialog-open";
+
+// engine/node_modules/@base-ui/react/dialog/utils/stateAttributesMapping.mjs
+var dialogStateAttributesMapping = {
+  ...popupStateMapping,
+  ...transitionStatusMapping,
+  nestedDialogOpen(value) {
+    return value ? {
+      [nestedDialogOpen]: ""
+    } : null;
+  }
+};
+
+// engine/node_modules/@base-ui/react/dialog/popup/DialogPopup.mjs
+var import_jsx_runtime14 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var DialogPopup = /* @__PURE__ */ React68.forwardRef(function DialogPopup(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    finalFocus,
+    initialFocus,
+    ...elementProps
+  } = componentProps;
+  const store = useDialogRootContext();
+  const descriptionElementId = store.useState("descriptionElementId");
+  const disablePointerDismissal = store.useState("disablePointerDismissal");
+  const floatingRootContext = store.useState("floatingRootContext");
+  const rootPopupProps = store.useState("popupProps");
+  const modal = store.useState("modal");
+  const mounted = store.useState("mounted");
+  const nested = store.useState("nested");
+  const nestedOpenDialogCount = store.useState("nestedOpenDialogCount");
+  const open = store.useState("open");
+  const openMethod = store.useState("openMethod");
+  const titleElementId = store.useState("titleElementId");
+  const transitionStatus = store.useState("transitionStatus");
+  const role = store.useState("role");
+  const floatingId = floatingRootContext.useState("floatingId");
+  useDialogPortalContext();
+  useOpenChangeComplete({
+    open,
+    ref: store.context.popupRef,
+    onComplete() {
+      if (open) {
+        store.context.onOpenChangeComplete?.(true);
+      }
+    }
+  });
+  const resolvedInitialFocus = initialFocus === undefined ? createDefaultInitialFocus(store.context.popupRef) : initialFocus;
+  const nestedDialogOpen = nestedOpenDialogCount > 0;
+  const setPopupElement = store.useStateSetter("popupElement");
+  const state = {
+    open,
+    nested,
+    transitionStatus,
+    nestedDialogOpen
+  };
+  const element = useRenderElement("div", componentProps, {
+    state,
+    props: [rootPopupProps, {
+      id: floatingId,
+      "aria-labelledby": titleElementId,
+      "aria-describedby": descriptionElementId,
+      role,
+      ...FOCUSABLE_POPUP_PROPS,
+      hidden: !mounted,
+      onKeyDown(event) {
+        if (COMPOSITE_KEYS.has(event.key)) {
+          event.stopPropagation();
+        }
+      },
+      style: {
+        [nestedDialogs]: nestedOpenDialogCount
+      }
+    }, elementProps],
+    ref: [forwardedRef, store.context.popupRef, setPopupElement],
+    stateAttributesMapping: dialogStateAttributesMapping
+  });
+  return /* @__PURE__ */ import_jsx_runtime14.jsx(FloatingFocusManager, {
+    context: floatingRootContext,
+    openInteractionType: openMethod,
+    disabled: !mounted,
+    closeOnFocusOut: !disablePointerDismissal,
+    initialFocus: resolvedInitialFocus,
+    returnFocus: finalFocus,
+    modal: modal !== false,
+    restoreFocus: "popup",
+    children: element
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/portal/DialogPortal.mjs
+var React70 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/utils/InternalBackdrop.mjs
+var React69 = __toESM(require_react(), 1);
+var import_jsx_runtime15 = __toESM(require_jsx_runtime(), 1);
+var InternalBackdrop = /* @__PURE__ */ React69.forwardRef(function InternalBackdrop(props, ref) {
+  const {
+    cutout,
+    ...otherProps
+  } = props;
+  let clipPath;
+  if (cutout) {
+    const rect = cutout.getBoundingClientRect();
+    clipPath = `polygon(0% 0%,100% 0%,100% 100%,0% 100%,0% 0%,${rect.left}px ${rect.top}px,${rect.left}px ${rect.bottom}px,${rect.right}px ${rect.bottom}px,${rect.right}px ${rect.top}px,${rect.left}px ${rect.top}px)`;
+  }
+  return /* @__PURE__ */ import_jsx_runtime15.jsx("div", {
+    ref,
+    role: "presentation",
+    "data-base-ui-inert": "",
+    ...otherProps,
+    style: {
+      position: "fixed",
+      inset: 0,
+      userSelect: "none",
+      WebkitUserSelect: "none",
+      clipPath
+    }
+  });
+});
+if (false)
+  ;
+
+// engine/node_modules/@base-ui/react/dialog/portal/DialogPortal.mjs
+var import_jsx_runtime16 = __toESM(require_jsx_runtime(), 1);
+"use client";
+var DialogPortal = /* @__PURE__ */ React70.forwardRef(function DialogPortal(props, forwardedRef) {
+  const {
+    keepMounted = false,
+    ...portalProps
+  } = props;
+  const store = useDialogRootContext();
+  const mounted = store.useState("mounted");
+  const modal = store.useState("modal");
+  const open = store.useState("open");
+  const shouldRender = mounted || keepMounted;
+  if (!shouldRender) {
+    return null;
+  }
+  return /* @__PURE__ */ import_jsx_runtime16.jsx(DialogPortalContext.Provider, {
+    value: keepMounted,
+    children: /* @__PURE__ */ import_jsx_runtime16.jsxs(FloatingPortal, {
+      ref: forwardedRef,
+      ...portalProps,
+      children: [mounted && modal === true && /* @__PURE__ */ import_jsx_runtime16.jsx(InternalBackdrop, {
+        ref: store.context.internalBackdropRef,
+        inert: inertValue(!open)
+      }), props.children]
+    })
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/title/DialogTitle.mjs
+var React71 = __toESM(require_react(), 1);
+"use client";
+var DialogTitle = /* @__PURE__ */ React71.forwardRef(function DialogTitle(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    id: idProp,
+    ...elementProps
+  } = componentProps;
+  const store = useDialogRootContext();
+  const id = useBaseUiId(idProp);
+  store.useSyncedValueWithCleanup("titleElementId", id);
+  return useRenderElement("h2", componentProps, {
+    ref: forwardedRef,
+    props: [{
+      id
+    }, elementProps]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/trigger/DialogTrigger.mjs
+var React75 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/react/utils/useOpenInteractionType.mjs
+var React74 = __toESM(require_react(), 1);
+
+// engine/node_modules/@base-ui/utils/useEnhancedClickHandler.mjs
+var React72 = __toESM(require_react(), 1);
+"use client";
+function useEnhancedClickHandler(handler) {
+  const lastClickInteractionTypeRef = React72.useRef("");
+  const handlePointerDown = React72.useCallback((event) => {
+    if (event.defaultPrevented) {
+      return;
+    }
+    lastClickInteractionTypeRef.current = event.pointerType;
+    handler(event, event.pointerType);
+  }, [handler]);
+  const handleClick = React72.useCallback((event) => {
+    if (event.detail === 0) {
+      handler(event, "keyboard");
+      return;
+    }
+    if ("pointerType" in event) {
+      handler(event, event.pointerType);
+    } else {
+      handler(event, lastClickInteractionTypeRef.current);
+    }
+    lastClickInteractionTypeRef.current = "";
+  }, [handler]);
+  return {
+    onClick: handleClick,
+    onPointerDown: handlePointerDown
+  };
+}
+
+// engine/node_modules/@base-ui/react/internals/useValueChanged.mjs
+var React73 = __toESM(require_react(), 1);
+"use client";
+function useValueChanged(value, onChange) {
+  const valueRef = React73.useRef(value);
+  const onChangeCallback = useStableCallback(onChange);
+  useIsoLayoutEffect(() => {
+    if (valueRef.current !== value) {
+      onChangeCallback(valueRef.current);
+    }
+    valueRef.current = value;
+  }, [value, onChangeCallback]);
+}
+
+// engine/node_modules/@base-ui/react/utils/useOpenInteractionType.mjs
+"use client";
+function useOpenMethodTriggerProps(open, setOpenMethod) {
+  const handleTriggerClick = useStableCallback((_, interactionType) => {
+    const isOpen = typeof open === "function" ? open() : open;
+    if (!isOpen) {
+      setOpenMethod(interactionType || (exports_os.ios ? "touch" : ""));
+    }
+  });
+  const {
+    onClick,
+    onPointerDown
+  } = useEnhancedClickHandler(handleTriggerClick);
+  return React74.useMemo(() => ({
+    onClick,
+    onPointerDown
+  }), [onClick, onPointerDown]);
+}
+function useOpenInteractionType(open) {
+  const [openMethod, setOpenMethod] = React74.useState(null);
+  const triggerProps = useOpenMethodTriggerProps(open, setOpenMethod);
+  useValueChanged(open, (previousOpen) => {
+    if (previousOpen && !open) {
+      setOpenMethod(null);
+    }
+  });
+  return React74.useMemo(() => ({
+    openMethod,
+    triggerProps
+  }), [openMethod, triggerProps]);
+}
+
+// engine/node_modules/@base-ui/react/dialog/trigger/DialogTrigger.mjs
+"use client";
+var DialogTrigger = fastComponentRef(function DialogTrigger(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    disabled = false,
+    nativeButton = true,
+    id: idProp,
+    payload,
+    handle,
+    ...elementProps
+  } = componentProps;
+  const dialogRootStore = useDialogRootContext(true);
+  const handleStore = usePopupHandleStore(handle);
+  const store = handleStore ?? dialogRootStore;
+  if (!store) {
+    throw new Error(formatErrorMessage_default(79));
+  }
+  const thisTriggerId = useBaseUiId(idProp);
+  const floatingContext = store.useState("floatingRootContext");
+  const isOpenedByThisTrigger = store.useState("isOpenedByTrigger", thisTriggerId);
+  const popupId = store.useState("triggerPopupId", thisTriggerId);
+  const triggerElementRef = React75.useRef(null);
+  const {
+    registerTrigger,
+    isMountedByThisTrigger
+  } = useTriggerDataForwarding(thisTriggerId, triggerElementRef, store, {
+    payload
+  });
+  const {
+    getButtonProps,
+    buttonRef
+  } = useButton({
+    disabled,
+    native: nativeButton
+  });
+  const click = useClick(floatingContext);
+  const interactionTypeProps = useOpenMethodTriggerProps(() => store.select("open"), (interactionType) => {
+    store.set("openMethod", interactionType);
+  });
+  const state = {
+    disabled,
+    open: isOpenedByThisTrigger
+  };
+  const rootTriggerProps = store.useState("triggerProps", isMountedByThisTrigger);
+  return useRenderElement("button", componentProps, {
+    state,
+    ref: [buttonRef, forwardedRef, registerTrigger, triggerElementRef],
+    props: [click.reference, rootTriggerProps, interactionTypeProps, {
+      [CLICK_TRIGGER_IDENTIFIER]: "",
+      id: thisTriggerId,
+      "aria-haspopup": "dialog",
+      "aria-expanded": isOpenedByThisTrigger,
+      "aria-controls": popupId
+    }, elementProps, getButtonProps],
+    stateAttributesMapping: triggerOpenStateMapping
+  });
+});
+if (false)
+  ;
+
+// engine/node_modules/@base-ui/react/alert-dialog/trigger/AlertDialogTrigger.mjs
+"use client";
+var AlertDialogTrigger = DialogTrigger;
+// engine/node_modules/@base-ui/react/dialog/viewport/DialogViewport.mjs
+var React76 = __toESM(require_react(), 1);
+"use client";
+var DialogViewport = /* @__PURE__ */ React76.forwardRef(function DialogViewport(componentProps, forwardedRef) {
+  const {
+    render,
+    className,
+    style,
+    children,
+    ...elementProps
+  } = componentProps;
+  const keepMounted = useDialogPortalContext();
+  const store = useDialogRootContext();
+  const open = store.useState("open");
+  const nested = store.useState("nested");
+  const transitionStatus = store.useState("transitionStatus");
+  const nestedOpenDialogCount = store.useState("nestedOpenDialogCount");
+  const mounted = store.useState("mounted");
+  const setViewportElement = store.useStateSetter("viewportElement");
+  const nestedDialogOpen = nestedOpenDialogCount > 0;
+  const state = {
+    open,
+    nested,
+    transitionStatus,
+    nestedDialogOpen
+  };
+  const shouldRender = keepMounted || mounted;
+  return useRenderElement("div", componentProps, {
+    enabled: shouldRender,
+    state,
+    ref: [forwardedRef, setViewportElement],
+    stateAttributesMapping: dialogStateAttributesMapping,
+    props: [{
+      role: "presentation",
+      hidden: !mounted,
+      style: {
+        pointerEvents: !open ? "none" : undefined
+      },
+      children
+    }, elementProps]
+  });
+});
+if (false)
+  ;
+// engine/node_modules/@base-ui/react/dialog/store/DialogHandle.mjs
+class DialogHandle extends BasePopupHandle {
+  constructor() {
+    super(createNullDialogStore(), "Dialog", false);
+  }
+  open(triggerId) {
+    this.openByTrigger(triggerId);
+  }
+  openWithPayload(payload) {
+    const attachedStore = this.attachedStore;
+    if (attachedStore === null) {
+      if (false) {}
+      return;
+    }
+    attachedStore.set("payload", payload);
+    attachedStore.setOpen(true, createChangeEventDetails(imperativeAction));
+  }
+  close() {
+    this.closePopup();
+  }
+  get isOpen() {
+    return this.attachedStore?.select("open") ?? false;
+  }
+}
+function createDialogHandle() {
+  return new DialogHandle;
+}
+
+// engine/node_modules/@base-ui/react/alert-dialog/handle.mjs
+class AlertDialogHandle extends DialogHandle {
+}
+function createAlertDialogHandle() {
+  return new AlertDialogHandle;
+}
+// engine/node_modules/@base-ui/react/dialog/root/DialogRoot.mjs
+"use client";
+var DialogRoot = fastComponent(function DialogRoot(props) {
+  return useRenderDialogRoot("dialog", props);
+});
+if (false)
+  ;
+// engine/board/page/ui/dialog.tsx
+var import_react4 = __toESM(require_react());
 
 // engine/node_modules/@base-ui/react/use-render/useRender.mjs
 function useRender(params) {
@@ -28346,7 +28353,7 @@ function Dialog({
     }
     wasOpen.current = open;
   });
-  const Part = isAlert ? exports_index_parts : exports_index_parts2;
+  const Part = isAlert ? exports_index_parts2 : exports_index_parts3;
   return /* @__PURE__ */ jsx_runtime4.jsx(Part.Root, {
     open,
     onOpenChange,
@@ -28372,7 +28379,7 @@ function Dialog({
                   id: titleId,
                   ref: titleRef,
                   tabIndex: -1,
-                  className: cn("m-0 min-w-0 flex-1 py-2.5 text-base font-semibold text-balance text-foreground outline-none", TITLE_TRACKING),
+                  className: cn("m-0 min-w-0 flex-1 py-2.5 text-base font-semibold text-balance text-foreground", TITLE_TRACKING),
                   children: title
                 }),
                 /* @__PURE__ */ jsx_runtime4.jsx(DialogCloseButton, {})
@@ -33214,6 +33221,7 @@ function StateText({
   isTurning = false
 }) {
   return /* @__PURE__ */ jsx_runtime6.jsxs("span", {
+    "data-slot": "state",
     className: cn("inline-flex min-w-0 items-start gap-1.5 text-xs leading-4 font-medium", INK[sign.tone]),
     children: [
       /* @__PURE__ */ jsx_runtime6.jsx("span", {
@@ -33291,7 +33299,7 @@ var TARGET = 'relative before:absolute before:top-1/2 before:left-1/2 before:h-[
 var WARNING = "m-0 rounded-lg border border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] px-2.5 py-2 text-xs leading-[1.45] text-foreground [overflow-wrap:anywhere]";
 var MARK = "grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs";
 var LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
-var BOXED = "bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]";
+var BOXED = "bg-accent [box-shadow:inset_0_0_0_1px_var(--line)]";
 var NUM = "whitespace-nowrap text-xs text-card-foreground tabular-nums";
 var NUM_LINK = `inline-flex min-h-6 min-w-6 items-center transition-colors duration-150 [&:hover]:text-foreground ${TAP}`;
 var CHIP = "inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3";
@@ -33321,14 +33329,12 @@ function UnreadDot({ className }) {
 }
 function SectionLabel({
   level: Level,
-  id,
-  title,
   className,
-  children
+  children,
+  ...rest
 }) {
   return /* @__PURE__ */ jsx_runtime7.jsx(Level, {
-    id,
-    title,
+    ...rest,
     className: cn("m-0 text-xs font-semibold text-card-foreground", className),
     children
   });
@@ -33543,7 +33549,8 @@ function IconButton({
   press,
   className = "",
   title = label,
-  id
+  id,
+  isBusy = false
 }) {
   return /* @__PURE__ */ jsx_runtime7.jsx(Button2, {
     variant: "icon",
@@ -33552,6 +33559,7 @@ function IconButton({
     className,
     "aria-label": label,
     title,
+    "aria-busy": isBusy || undefined,
     onClick: (event) => {
       event.stopPropagation();
       press(event);
@@ -33601,7 +33609,7 @@ function ActionButton({
     size: "action",
     className: extra,
     ...shared,
-    "aria-busy": isBusy ? "true" : undefined,
+    "aria-busy": isBusy || action.isBusy ? "true" : undefined,
     onClick: (event) => {
       event.stopPropagation();
       screen.press(card, action);
@@ -33860,14 +33868,6 @@ var replaceOrder = async (order, expectedVersion) => {
     shellStore.handlers().readAgain();
   }
 };
-var retryWait = async (number, waitId) => {
-  const outcome = await post("/api/run", { number, waitId }, "Try again failed", {
-    timeout: 150000
-  });
-  shellStore.handlers().readAgain();
-  if (outcome.status !== "accepted")
-    throw new Error(outcome.error ?? SERVER_DOWN);
-};
 var commit2 = async (next, success) => {
   if (!confirmed || saving || same(next, confirmed.order) || !next.length)
     return;
@@ -33915,12 +33915,18 @@ var retry = async (wait) => {
   retrying.add(wait.waitId);
   redraw();
   try {
-    await retryWait(wait.number, wait.waitId);
+    const request = { number: wait.number, waitId: wait.waitId };
+    const outcome = await post("/api/run", request, "Try again failed", { timeout: 150000 });
+    shellStore.handlers().readAgain();
     say2("");
-    announce2(`Try again requested for #${wait.number}. Its run starts one attempt with the current order.`);
-  } catch (cause) {
-    say2(`Try again of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`, wait.waitId);
-    announce2(notice2);
+    if (outcome.status === "accepted")
+      announce2(`Try again requested for #${wait.number}. Its run starts one attempt with the current order.`);
+    else if (outcome.error === undefined)
+      toastServerDown("Try again failed");
+    else {
+      say2(`Try again of #${wait.number} failed: ${outcome.error}`, wait.waitId);
+      announce2(notice2);
+    }
   } finally {
     retrying.delete(wait.waitId);
     redraw();
@@ -34744,6 +34750,7 @@ var entries2 = [];
 var revision = null;
 var chatAt = null;
 var chatError = null;
+var isRead = false;
 var lines = [];
 var linesAt = null;
 var linesError = null;
@@ -34784,6 +34791,7 @@ var snapshot2 = () => {
     entries: entries2,
     chatAt,
     chatError,
+    isUnread: !isRead && chatError === null && entries2.length === 0 && answers.length === 0 && state !== "none" && state !== "ended",
     lines,
     linesAt,
     linesError,
@@ -34859,6 +34867,7 @@ async function readChat() {
     const taken = take(body.view);
     if (!taken)
       return;
+    isRead = true;
     if (!ended && view3.state !== "none") {
       chatError = body.error;
       const exiting = body.view.state === "starting" && body.view.sessionId === liveId;
@@ -35049,9 +35058,9 @@ var coordinator = {
   send: () => void sendText(),
   interrupt: () => void interrupt(),
   end: () => void end(),
-  go: () => {
+  go: async () => {
     if (view3.sessionId)
-      post("/api/go", { sessionId: view3.sessionId }, "Go failed");
+      await post("/api/go", { sessionId: view3.sessionId }, "Go failed");
   },
   pressKey,
   setText: (next) => {
@@ -35536,7 +35545,7 @@ function Shortcuts() {
           }, name))
         }),
         /* @__PURE__ */ jsx_runtime11.jsx("div", {
-          className: "flex flex-none border-t border-border px-4 py-3",
+          className: "flex flex-none border-t border-border px-4 py-2.5",
           children: /* @__PURE__ */ jsx_runtime11.jsx(SettingsRow, {
             id: "keys-dialog",
             label: "Single-key shortcuts",
@@ -35914,7 +35923,10 @@ var sections = (shown, query) => {
   return parts.map((part) => /* @__PURE__ */ jsx_runtime12.jsxs(ComboboxGroup, {
     children: [
       /* @__PURE__ */ jsx_runtime12.jsx(ComboboxGroupLabel, {
-        className: "px-2.5 pt-2.5 pb-1.5 font-sans text-xs leading-none font-semibold text-card-foreground",
+        render: /* @__PURE__ */ jsx_runtime12.jsx(SectionLabel, {
+          level: "h3"
+        }),
+        className: "px-2.5 pt-2.5 pb-1.5",
         children: part.heading
       }),
       part.options
@@ -52380,7 +52392,7 @@ function TableCell({
 // engine/board/page/board/markdown.tsx
 var jsx_runtime21 = __toESM(require_jsx_runtime());
 var LINK = "underline";
-var BODY = cn("flex min-w-0 flex-col gap-3 text-sm text-foreground [overflow-wrap:anywhere]", "[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty", "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold", "[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm", "[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-2", "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground", "[&_:not(pre)>code]:inline-code", "[&_strong]:font-semibold", "[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border");
+var BODY = cn("flex min-w-0 flex-col gap-3 text-sm text-foreground [overflow-wrap:anywhere]", "[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty", "[&_:is(h1,h2,h3,h4,h5,h6)]:mt-1 [&_:is(h1,h2,h3,h4,h5,h6)]:leading-[1.3] [&_:is(h1,h2,h3,h4,h5,h6)]:font-semibold", "[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm", "[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-2", "[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px]", "[&_:not(pre)>code]:inline-code", "[&_strong]:font-semibold", "[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border");
 var PRE = "overflow-x-auto rounded-lg bg-secondary p-2.5 font-mono text-xs leading-[1.55] font-normal whitespace-pre [overflow-wrap:normal]";
 var issueUrl = (url, key, tag, images) => {
   if (tag === "img" && key === "src")
@@ -52627,6 +52639,7 @@ function StateSign({ sign, isNamed = false }) {
   return /* @__PURE__ */ jsx_runtime23.jsx("span", {
     className: cn("grid size-5 flex-none place-items-center", INK[sign.tone], sign.icon === "works" && "motion-safe:[&>.icon]:animate-turn-slow"),
     title: sign.word,
+    "data-slot": "state",
     ...isNamed ? { role: "img", "aria-label": sign.word } : { "aria-hidden": true },
     children: /* @__PURE__ */ jsx_runtime23.jsx(Icon, {
       name: sign.icon
@@ -52717,7 +52730,7 @@ function TitleButton({
     "data-control": control,
     onClick: onOpen,
     children: /* @__PURE__ */ jsx_runtime23.jsx("span", {
-      className: cn("block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid", textClassName),
+      className: cn("block rounded-lg group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid", textClassName),
       children
     })
   });
@@ -52742,10 +52755,16 @@ function IssueRow({
 }) {
   const name = cn("min-w-0 [overflow-wrap:anywhere]", isRead ? "font-normal text-muted-foreground" : "font-medium text-foreground", SIZE2[size].title);
   const line = [
-    ...sign ? [{ key: "sign", content: /* @__PURE__ */ jsx_runtime23.jsx("span", {
-      className: cn("font-medium", INK[sign.tone]),
-      children: sign.word
-    }) }] : [],
+    ...sign ? [
+      {
+        key: "sign",
+        content: /* @__PURE__ */ jsx_runtime23.jsx("span", {
+          "data-slot": "state",
+          className: cn("font-medium", INK[sign.tone]),
+          children: sign.word
+        })
+      }
+    ] : [],
     ...step ? [{ key: "step", content: step }] : [],
     { key: "number", content: /* @__PURE__ */ jsx_runtime23.jsx("span", {
       className: "tabular-nums",
@@ -53214,12 +53233,25 @@ function IssueTitle({ number }) {
   });
 }
 function IssueStatus({ number }) {
-  const { data } = useIssue(number);
+  const { data, error } = useIssue(number);
+  const failure = error && /* @__PURE__ */ jsx_runtime24.jsx("p", {
+    className: WARNING,
+    role: "status",
+    children: failedRead("issue", error.message, data ? true : undefined)
+  });
   if (!data)
-    return null;
-  return /* @__PURE__ */ jsx_runtime24.jsx("p", {
-    className: TEXT2,
-    children: data.state === "open" ? "This issue has no card on the board. No run belongs to it." : "This issue is closed. No run belongs to it."
+    return failure || /* @__PURE__ */ jsx_runtime24.jsx("p", {
+      className: "m-0 text-sm text-muted-foreground",
+      children: readingOf("issue")
+    });
+  return /* @__PURE__ */ jsx_runtime24.jsxs(jsx_runtime24.Fragment, {
+    children: [
+      failure,
+      /* @__PURE__ */ jsx_runtime24.jsx("p", {
+        className: TEXT2,
+        children: data.state === "open" ? "This issue has no card on the board. No run belongs to it." : "This issue is closed. No run belongs to it."
+      })
+    ]
   });
 }
 function OpenLink({ url, shortcut }) {
@@ -53304,7 +53336,7 @@ function Details({ source }) {
         className: "relative flex min-h-12 flex-none items-center gap-1 pr-2.5 pb-px pl-4 phone:min-h-14",
         children: [
           /* @__PURE__ */ jsx_runtime24.jsx("div", {
-            className: "flex min-w-0 flex-1 items-center gap-2 overflow-hidden text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center",
+            className: "-my-1 -ml-1 flex min-w-0 flex-1 items-center gap-2 overflow-hidden py-1 pl-1 text-xs leading-none font-normal whitespace-nowrap text-muted-foreground phone:[&_a]:inline-flex phone:[&_a]:min-h-11 phone:[&_a]:items-center",
             children: head
           }),
           /* @__PURE__ */ jsx_runtime24.jsx(Place, {
@@ -53563,6 +53595,13 @@ function accept3(view) {
     retired.add(old.id);
   submitted = view;
 }
+var FAILURES = {
+  add: "Add to queue failed",
+  move: "Move failed",
+  remove: "Remove from queue failed",
+  continue: "Continue failed",
+  retry: "Try again failed"
+};
 var request = async (action) => {
   if (busy2 || !authoritative())
     return;
@@ -53570,6 +53609,7 @@ var request = async (action) => {
   announce("Saving the queue");
   emit4();
   let isDown = false;
+  const signal = AbortSignal.timeout(150000);
   try {
     const response = await fetch("/api/queue", {
       method: "POST",
@@ -53578,7 +53618,7 @@ var request = async (action) => {
         action,
         ...action.kind === "add" && chosenHost(submitted?.record) ? { agent: chosenHost(submitted?.record) } : {}
       }),
-      signal: AbortSignal.timeout(150000)
+      signal
     }).catch((cause) => {
       isDown = cause instanceof TypeError;
       throw cause;
@@ -53591,9 +53631,14 @@ var request = async (action) => {
   } catch (error) {
     uncertain = true;
     if (isDown)
-      toastServerDown();
-    else
+      toastServerDown(FAILURES[action.kind]);
+    else if (signal.aborted)
       toast("Queue action needs a refresh", {
+        detail: "No answer came in time. Check the saved queue before another attempt.",
+        isError: true
+      });
+    else
+      toast(FAILURES[action.kind], {
         detail: error instanceof Error ? error.message : String(error),
         isError: true
       });
@@ -54015,10 +54060,10 @@ var withCode = (text) => {
 // engine/board/page/toast/toaster.tsx
 var jsx_runtime26 = __toESM(require_jsx_runtime());
 var ROOT = "fixed bottom-12 left-1/2 z-20 flex w-max max-w-[min(560px,calc(100vw-32px))] items-center gap-2.5 rounded-xl bg-card py-2.5 pr-2 pl-3 text-[0.8125rem] leading-normal text-foreground [box-shadow:var(--float)] [overflow-wrap:anywhere] [transform:translate(calc(-50%_+_var(--toast-swipe-movement-x,0px)),var(--toast-swipe-movement-y,0px))] animate-rise data-ending-style:hidden phone:bottom-[calc(var(--dock)+12px)]";
-var MARK2 = "grid size-5 flex-none place-items-center rounded-sm [&_.icon]:size-[13px]";
+var MARK2 = "grid size-5 flex-none place-items-center rounded-xs [&_.icon]:size-[13px]";
 var OK = "bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready";
 var ERROR2 = "bg-[color-mix(in_srgb,var(--danger)_13%,transparent)] text-destructive";
-var DETAIL = "m-0 mt-px block text-[0.8125rem] text-card-foreground first-letter:uppercase";
+var DETAIL = "m-0 mt-px block text-[0.8125rem] text-card-foreground first-letter:uppercase [&_.inline-code]:inline-block";
 function ToastItem({ toast }) {
   const isError = toast.type === "error";
   const detail = toast.data?.detail ?? "";
@@ -54352,7 +54397,7 @@ function ScreenHeader({
       views && /* @__PURE__ */ jsx_runtime28.jsxs(jsx_runtime28.Fragment, {
         children: [
           /* @__PURE__ */ jsx_runtime28.jsx("span", {
-            className: "h-4 w-px flex-none bg-border-strong",
+            className: "h-4 w-px flex-none bg-border",
             "aria-hidden": "true"
           }),
           /* @__PURE__ */ jsx_runtime28.jsx("div", {
@@ -54385,7 +54430,7 @@ function ScreenBody({ isNarrow = false, children }) {
 }
 
 // engine/board/page/queue/queue.tsx
-var import_react31 = __toESM(require_react());
+var import_react32 = __toESM(require_react());
 
 // engine/board/page/ui/focused-key.ts
 var import_react28 = __toESM(require_react());
@@ -54417,7 +54462,7 @@ function useFocusedKey(root, keyOf) {
 }
 
 // engine/board/page/queue/add.tsx
-var import_react30 = __toESM(require_react());
+var import_react31 = __toESM(require_react());
 
 // engine/board/domains.ts
 var NO_DOMAIN = "none";
@@ -55238,9 +55283,8 @@ function FilterMenu() {
                       className: "min-w-0 flex-1 wrap-anywhere",
                       children: label(name)
                     }),
-                    /* @__PURE__ */ jsx_runtime30.jsx("span", {
-                      className: "text-xs text-muted-foreground tabular-nums",
-                      children: counts.get(name)
+                    /* @__PURE__ */ jsx_runtime30.jsx(IssueCount, {
+                      count: counts.get(name) ?? 0
                     })
                   ]
                 }, name))
@@ -55262,7 +55306,7 @@ function FilterMenu() {
           type: "button",
           title: "Clear the filter and show them",
           "aria-label": plural2(hidden, "hidden issue needs you", "hidden issues need you"),
-          className: "inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2",
+          className: "inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs [transition:background-color_.15s,border-color_.15s,color_.15s,scale_.1s] active:scale-[0.97] hover:border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2",
           onClick: clear,
           children: [
             /* @__PURE__ */ jsx_runtime30.jsx("span", {
@@ -55284,6 +55328,7 @@ function FilterMenu() {
 }
 
 // engine/board/page/queue/controls.tsx
+var import_react30 = __toESM(require_react());
 var jsx_runtime31 = __toESM(require_jsx_runtime());
 var PHONE_TAP = "phone:min-h-11 phone:min-w-11";
 var isEnabled = (node) => node.getAttribute("aria-disabled") !== "true";
@@ -55291,6 +55336,18 @@ var pressed3 = (action) => (event) => {
   if (isEnabled(event.currentTarget))
     action();
 };
+function useRun(action) {
+  const [isRunning, setRunning] = import_react30.useState(false);
+  const run = async () => {
+    setRunning(true);
+    try {
+      await action();
+    } finally {
+      setRunning(false);
+    }
+  };
+  return [isRunning, pressed3(run)];
+}
 function TextButton({
   text,
   control,
@@ -55299,6 +55356,7 @@ function TextButton({
   isDisabled = false,
   action
 }) {
+  const [isRunning, press] = useRun(action);
   return /* @__PURE__ */ jsx_runtime31.jsx(Button2, {
     variant,
     size: "action",
@@ -55306,7 +55364,8 @@ function TextButton({
     "data-control": control,
     "aria-label": label,
     "aria-disabled": isDisabled,
-    onClick: pressed3(action),
+    isBusy: isRunning,
+    onClick: press,
     children: text
   });
 }
@@ -55318,6 +55377,7 @@ function IconControl({
   isDisabled,
   action
 }) {
+  const [isRunning, press] = useRun(action);
   return /* @__PURE__ */ jsx_runtime31.jsx(Button2, {
     variant: "icon",
     size: "icon",
@@ -55326,12 +55386,13 @@ function IconControl({
     title,
     "data-control": control,
     "aria-disabled": isDisabled,
+    "aria-busy": isRunning || undefined,
     onClick: (event) => {
       event.stopPropagation();
-      pressed3(action)(event);
+      press(event);
     },
     children: /* @__PURE__ */ jsx_runtime31.jsx(Icon, {
-      name
+      name: isRunning ? "works" : name
     })
   });
 }
@@ -55362,7 +55423,7 @@ var READY = { tone: "neutral", icon: "pending", word: "Ready to add" };
 var wasOpen = false;
 function AddList({ queue }) {
   const picked = useDomains();
-  const [isOpen, setOpen] = import_react30.useState(wasOpen);
+  const [isOpen, setOpen] = import_react31.useState(wasOpen);
   const { board, submitted, isBusy, isAuthoritative, chosen, available } = queue;
   if (!board)
     return null;
@@ -55452,6 +55513,7 @@ function AddList({ queue }) {
                 onOpen: () => openIssue(number, "status", "history"),
                 sign: cardSign(card),
                 step: card.state ? card.step : null,
+                facts: card.failure ? [{ key: "failure", content: card.failure.label }] : [],
                 acts: /* @__PURE__ */ jsx_runtime32.jsx(TextButton, {
                   text: "Add",
                   control: `add-${number}`,
@@ -55633,17 +55695,17 @@ var TITLE = cn("m-0 text-lg font-semibold text-foreground", TITLE_TRACKING);
 var scrollOffset = 0;
 var controlKey = (node) => node.dataset.control ?? null;
 function QueueBody() {
-  const root = import_react31.useRef(null);
+  const root = import_react32.useRef(null);
   const focused = useFocusedKey(root, controlKey);
   const queue = useQueue((state) => state);
   const { board, submitted, isBusy, isUncertain, state, isAuthoritative } = queue;
-  import_react31.useLayoutEffect(() => {
+  import_react32.useLayoutEffect(() => {
     if (!root.current)
       return;
     root.current.scrollTop = scrollOffset;
     scrollOffset = root.current.scrollTop;
   }, []);
-  import_react31.useLayoutEffect(() => {
+  import_react32.useLayoutEffect(() => {
     const section = root.current;
     const key = focused.current;
     if (!section || key === null)
@@ -55754,7 +55816,7 @@ function Queue() {
 }
 
 // engine/board/page/board/history.tsx
-var import_react32 = __toESM(require_react());
+var import_react33 = __toESM(require_react());
 var jsx_runtime36 = __toESM(require_jsx_runtime());
 var makeVisual = async (number) => {
   if (screen.visualPresses().has(number))
@@ -55884,7 +55946,7 @@ function Landed({
           }, entry.number))
         }),
         history2?.url && /* @__PURE__ */ jsx_runtime36.jsx(Link, {
-          className: "mt-3 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]",
+          className: "mt-4 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]",
           anchorClassName: TARGET,
           url: history2.url,
           children: `View ${history2.trunk}`
@@ -55895,7 +55957,7 @@ function Landed({
 }
 function History() {
   const isShown = useShellStore((state) => state.shell.tab === "history");
-  const [wasShown, setShown] = import_react32.useState(isShown);
+  const [wasShown, setShown] = import_react33.useState(isShown);
   if (isShown && !wasShown)
     setShown(true);
   const history2 = useScreen((state) => state.read?.history);
@@ -55931,7 +55993,7 @@ function History() {
 }
 
 // engine/board/page/board/views.tsx
-var import_react35 = __toESM(require_react());
+var import_react36 = __toESM(require_react());
 var import_react_dom6 = __toESM(require_react_dom());
 
 // engine/board/stages.ts
@@ -55942,10 +56004,10 @@ function shownStage(stages, pressed) {
 }
 
 // engine/board/page/board/card.tsx
-var import_react34 = __toESM(require_react());
+var import_react35 = __toESM(require_react());
 
 // engine/board/page/board/held.tsx
-var import_react33 = __toESM(require_react());
+var import_react34 = __toESM(require_react());
 var jsx_runtime37 = __toESM(require_jsx_runtime());
 var short = (sha) => sha.slice(0, 7);
 function Moved({ card, held, id }) {
@@ -55955,6 +56017,7 @@ function Moved({ card, held, id }) {
     return /* @__PURE__ */ jsx_runtime37.jsx("p", {
       id,
       className: WARNING,
+      role: "status",
       children: `The board cannot read the branch tip of #${card.number}, so Land is off. Check the lane branch.`
     });
   const host = commandHost(screen.read());
@@ -55964,6 +56027,7 @@ function Moved({ card, held, id }) {
       /* @__PURE__ */ jsx_runtime37.jsx("p", {
         id,
         className: WARNING,
+        role: "status",
         children: `The lane branch moved from head ${short(held.head)} to ${short(held.tip)}. Land takes it only while it still carries the held change.`
       }),
       /* @__PURE__ */ jsx_runtime37.jsx(Command, {
@@ -55977,23 +56041,23 @@ function Moved({ card, held, id }) {
 }
 function HeldPanel({ card }) {
   const { held } = card;
-  const noteId = import_react33.useId();
-  const [isOpen, setOpen] = import_react33.useState(false);
-  const [pressed, setPressed] = import_react33.useState(null);
-  const [refused, setRefused] = import_react33.useState(null);
-  const pressing = import_react33.useRef(false);
-  const cancel = import_react33.useRef(null);
+  const noteId = import_react34.useId();
+  const [isOpen, setOpen] = import_react34.useState(false);
+  const [pressed, setPressed] = import_react34.useState(null);
+  const [refused, setRefused] = import_react34.useState(null);
+  const pressing = import_react34.useRef(false);
+  const cancel = import_react34.useRef(null);
   const isLanding = pressed === "land" || Boolean(card.landing);
   const isDiscarding = pressed === "discard";
   const isBusy = isLanding || isDiscarding;
   const isOff = held?.state === "held" && held.tip === null;
-  import_react33.useEffect(() => {
+  import_react34.useEffect(() => {
     if (isLanding) {
       announce("Landing");
       setOpen(false);
     }
   }, [isLanding]);
-  import_react33.useEffect(() => {
+  import_react34.useEffect(() => {
     if (isDiscarding)
       announce("Discarding");
   }, [isDiscarding]);
@@ -56038,7 +56102,7 @@ function HeldPanel({ card }) {
                       type: "button",
                       "aria-label": `Copy the full head SHA ${short(held.head)}`,
                       title: "Copy the full head SHA",
-                      className: `${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`,
+                      className: `${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-lg border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring`,
                       onClick: () => void copy(held.head, "head SHA"),
                       children: short(held.head)
                     })
@@ -56059,7 +56123,7 @@ function HeldPanel({ card }) {
                 size: "action",
                 "aria-disabled": isOff || isBusy ? "true" : undefined,
                 "aria-describedby": held.state === "held" && held.tip !== held.head ? noteId : undefined,
-                "aria-busy": isLanding ? "true" : undefined,
+                isBusy: isLanding,
                 onClick: land,
                 children: isLanding ? "Landing" : "Land"
               }),
@@ -56067,7 +56131,7 @@ function HeldPanel({ card }) {
                 variant: "quiet",
                 size: "action",
                 "aria-disabled": isBusy ? "true" : undefined,
-                "aria-busy": isDiscarding ? "true" : undefined,
+                isBusy: isDiscarding,
                 onClick: () => {
                   if (!isBusy)
                     setOpen(true);
@@ -56137,7 +56201,7 @@ function PathLine({ path }) {
       /* @__PURE__ */ jsx_runtime38.jsx("code", {
         className: "min-w-0 flex-1 text-xs leading-normal font-normal text-foreground [overflow-wrap:normal]",
         title: path,
-        children: shortPath(path).split("/").map((part, index) => /* @__PURE__ */ jsx_runtime38.jsx(import_react34.Fragment, {
+        children: shortPath(path).split("/").map((part, index) => /* @__PURE__ */ jsx_runtime38.jsx(import_react35.Fragment, {
           children: index ? [/* @__PURE__ */ jsx_runtime38.jsx("wbr", {}, "w"), `/${part}`] : part
         }, index))
       }),
@@ -56175,7 +56239,7 @@ var NOTE2 = "m-0 text-xs leading-[1.45] [overflow-wrap:anywhere]";
 function StartLine({ number, launch }) {
   const now = useScreen((state) => state.now);
   const isSlow = launch.phase === "pending" && now - launch.at >= SLOW_START;
-  import_react34.useEffect(() => {
+  import_react35.useEffect(() => {
     if (isSlow)
       screen.announceStart(number);
   }, [isSlow, number]);
@@ -56237,7 +56301,7 @@ function CardMenu({
     ]
   });
 }
-var Card2 = import_react34.memo(function Card2({
+var Card2 = import_react35.memo(function Card2({
   card,
   cardKey,
   column,
@@ -56252,10 +56316,10 @@ var Card2 = import_react34.memo(function Card2({
   failure,
   launch
 }) {
-  const node = import_react34.useRef(null);
-  const more = import_react34.useRef(null);
-  const columnOf = import_react34.useRef(null);
-  import_react34.useEffect(() => {
+  const node = import_react35.useRef(null);
+  const more = import_react35.useRef(null);
+  const columnOf = import_react35.useRef(null);
+  import_react35.useEffect(() => {
     const col = node.current?.closest(".col");
     columnOf.current = col ? columnId(col) : null;
   });
@@ -56400,6 +56464,7 @@ var Card2 = import_react34.memo(function Card2({
         }),
         aside && /* @__PURE__ */ jsx_runtime38.jsx("p", {
           className: WARNING,
+          role: "status",
           children: aside
         }),
         refusal && /* @__PURE__ */ jsx_runtime38.jsx("p", {
@@ -56563,9 +56628,9 @@ var targetOf = (mark) => {
 };
 var handed = null;
 var useRescue = (menu) => {
-  const mark = import_react35.useRef(null);
+  const mark = import_react36.useRef(null);
   mark.current = markOf(document.activeElement, menu);
-  import_react35.useLayoutEffect(() => {
+  import_react36.useLayoutEffect(() => {
     const lost = mark.current ?? handed;
     handed = null;
     if (!lost || lost.node.isConnected && lost.node.checkVisibility() || screen.cause() === "quiet")
@@ -56577,7 +56642,7 @@ var useRescue = (menu) => {
       return;
     (targetOf(lost) ?? stageStop() ?? areaStop()).focus({ preventScroll: true });
   });
-  import_react35.useLayoutEffect(() => () => {
+  import_react36.useLayoutEffect(() => () => {
     handed = markOf(document.activeElement, null);
     queueMicrotask(() => {
       handed = null;
@@ -56610,22 +56675,22 @@ var measureOf = (columns, isPipeline) => {
 };
 var sameMeasure = (a, b) => a.isMeasured === b.isMeasured && a.text === b.text && a.fade === b.fade && a.below.size === b.below.size && [...a.below].every((key) => b.below.has(key));
 var useMeasure = (columns, isPipeline) => {
-  const [measure, setMeasure] = import_react35.useState(UNMEASURED);
+  const [measure, setMeasure] = import_react36.useState(UNMEASURED);
   const update = () => {
     if (!columns.current)
       return;
     const next = measureOf(columns.current, isPipeline);
     setMeasure((was) => sameMeasure(was, next) ? was : next);
   };
-  const latest = import_react35.useRef(update);
+  const latest = import_react36.useRef(update);
   latest.current = update;
-  const frame = import_react35.useRef(0);
-  const later = import_react35.useRef(() => {
+  const frame = import_react36.useRef(0);
+  const later = import_react36.useRef(() => {
     cancelAnimationFrame(frame.current);
     frame.current = requestAnimationFrame(() => latest.current());
   });
-  import_react35.useLayoutEffect(() => later.current());
-  import_react35.useEffect(() => {
+  import_react36.useLayoutEffect(() => later.current());
+  import_react36.useEffect(() => {
     const board = columns.current?.parentElement;
     const measureLater = later.current;
     board?.addEventListener("scroll", measureLater, true);
@@ -56695,6 +56760,7 @@ function HumanPill({
 }) {
   const isTurn = isYourTurn(card, screen.seenTurn);
   const [go] = actionsOf(card);
+  const isGoing = useScreen((state) => go !== undefined && state.pressing.has(pressId(card, go)));
   const isDialog = card.waitFor === "dialog";
   const isAlert = isTurn || isDialog;
   return /* @__PURE__ */ jsx_runtime39.jsxs("div", {
@@ -56715,11 +56781,11 @@ function HumanPill({
             registry
           }),
           /* @__PURE__ */ jsx_runtime39.jsx("span", {
-            className: cn("max-w-[14em] shrink-0 overflow-hidden leading-[1.3] text-ellipsis text-foreground phone:min-w-0 phone:shrink", isTurn && "font-semibold"),
+            className: cn("max-w-[14em] shrink-0 overflow-hidden py-0.5 text-ellipsis text-foreground phone:min-w-0 phone:shrink", isTurn && "font-semibold"),
             children: card.title || "A session"
           }),
           /* @__PURE__ */ jsx_runtime39.jsx("i", {
-            className: cn("size-1.5 flex-none rounded-[50%]", isAlert ? "bg-needs" : card.state === "works" ? "bg-working" : "bg-muted-foreground")
+            className: cn("size-1.5 flex-none rounded-[50%]", isAlert ? "bg-needs" : card.state === "works" ? "bg-working" : "bg-card-foreground")
           }),
           /* @__PURE__ */ jsx_runtime39.jsx("span", {
             className: cn("min-w-0 flex-[0_100_auto] overflow-hidden text-ellipsis phone:flex-none", isAlert ? "text-needs" : card.state === "works" && "text-working"),
@@ -56735,7 +56801,8 @@ function HumanPill({
       go && /* @__PURE__ */ jsx_runtime39.jsx(IconButton, {
         name: "go",
         label: go.name,
-        press: () => go.run?.(),
+        isBusy: isGoing,
+        press: () => screen.press(card, go),
         className: "human-go mr-0.5 min-h-[26px] phone:min-h-11 phone:w-11"
       })
     ]
@@ -56820,7 +56887,7 @@ function WaitingRow2({
   });
 }
 var cardAt = (target) => target instanceof Element ? target.closest(".card[data-key]") : null;
-var useColumnEvents = (columns) => import_react35.useEffect(() => {
+var useColumnEvents = (columns) => import_react36.useEffect(() => {
   const board = columns.current;
   if (!board)
     return;
@@ -56869,7 +56936,7 @@ var useColumnEvents = (columns) => import_react35.useEffect(() => {
 });
 var useUnread = () => {
   const listed = useInbox((state, last) => state === null || last === null ? "" : Object.keys(state.entries).filter((number) => isUnread(state, last, number)).join(" "));
-  return import_react35.useMemo(() => new Set(listed.split(" ")), [listed]);
+  return import_react36.useMemo(() => new Set(listed.split(" ")), [listed]);
 };
 var useEnv = (read) => {
   const registry = read?.registry;
@@ -56881,7 +56948,7 @@ var useEnv = (read) => {
   const next = read?.next ?? null;
   const starts = read?.starts ?? null;
   const tracker = read?.tracker ?? null;
-  return import_react35.useMemo(() => registry === undefined ? null : { registry, flow, auto, agents, noRun, record, next, starts, tracker }, [registry, flow, auto, agents, noRun, record, next, starts, tracker]);
+  return import_react36.useMemo(() => registry === undefined ? null : { registry, flow, auto, agents, noRun, record, next, starts, tracker }, [registry, flow, auto, agents, noRun, record, next, starts, tracker]);
 };
 function Board() {
   const shell = useShellStore((state) => state.shell);
@@ -56899,8 +56966,8 @@ function Board() {
   const waitingOpen = useScreen((state) => state.waitingOpen);
   const holdOpen = useScreen((state) => state.holdOpen);
   const isPhone = useShellStore((state) => state.isPhone);
-  const [pressedStage, setPressedStage] = import_react35.useState(null);
-  const columns = import_react35.useRef(null);
+  const [pressedStage, setPressedStage] = import_react36.useState(null);
+  const columns = import_react36.useRef(null);
   const isPipeline = shell.tab === "pipeline";
   useRescue(menu);
   useColumnEvents(columns);
@@ -56908,16 +56975,16 @@ function Board() {
   const env = useEnv(read);
   const picked = useDomains();
   const whole = read && screen.board();
-  const live = import_react35.useMemo(() => whole ? { ...whole, columns: filterColumns(whole.columns, picked) } : whole, [whole, picked]);
+  const live = import_react36.useMemo(() => whole ? { ...whole, columns: filterColumns(whole.columns, picked) } : whole, [whole, picked]);
   const isFiltered = picked.length > 0;
-  const now = import_react35.useMemo(() => ({ read, board: live }), [read, live]);
-  const [shown, setShown] = import_react35.useState(now);
+  const now = import_react36.useMemo(() => ({ read, board: live }), [read, live]);
+  const [shown, setShown] = import_react36.useState(now);
   const isCalm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isHeld = shown.read !== read && shown.board !== null && live !== null && !document.hidden && !isCalm && (menu === null || screen.index().byKey.has(menu.key)) && columns.current?.checkVisibility() === true && layoutOf(shown.board, view()) !== layoutOf(live, view());
-  const latest = import_react35.useRef(now);
+  const latest = import_react36.useRef(now);
   latest.current = now;
-  const [isMoving, setMoving] = import_react35.useState(false);
-  import_react35.useEffect(() => {
+  const [isMoving, setMoving] = import_react36.useState(false);
+  import_react36.useEffect(() => {
     if (shown === now || isMoving)
       return;
     const scope = columns.current?.parentElement;
@@ -56929,7 +56996,7 @@ function Board() {
     moveCards(scope, () => import_react_dom6.flushSync(() => setShown(latest.current))).then(() => setMoving(false));
   });
   const board = isHeld ? shown.board : live;
-  const heldIndex = import_react35.useMemo(() => isHeld && board ? indexCards(board, view()) : null, [isHeld, board]);
+  const heldIndex = import_react36.useMemo(() => isHeld && board ? indexCards(board, view()) : null, [isHeld, board]);
   useKeptScroll(() => {
     const root = columns.current?.parentElement;
     return root ? [root, ...root.querySelectorAll(".col-body")] : [];
@@ -57001,7 +57068,7 @@ function Board() {
       children: [
         /* @__PURE__ */ jsx_runtime39.jsxs("button", {
           type: "button",
-          className: "epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent",
+          className: "epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-none font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent",
           tabIndex: group === stop ? 0 : -1,
           id: `${id}-row`,
           "data-epic": epic.number,
@@ -57015,11 +57082,11 @@ function Board() {
               isOpen
             }),
             /* @__PURE__ */ jsx_runtime39.jsx("span", {
-              className: "min-w-0 flex-1 truncate",
+              className: "min-w-0 flex-1 truncate py-0.5",
               children: epic.title
             }),
             /* @__PURE__ */ jsx_runtime39.jsx("span", {
-              className: "flex-none text-xs leading-[1.125rem] font-normal text-card-foreground tabular-nums @max-[260px]:hidden",
+              className: "flex-none text-xs leading-none font-normal text-card-foreground tabular-nums @max-[260px]:hidden",
               children: `#${epic.number}`
             }),
             /* @__PURE__ */ jsx_runtime39.jsx(IssueCount, {
@@ -57138,7 +57205,7 @@ function Board() {
           hidden: measure.text === "",
           children: /* @__PURE__ */ jsx_runtime39.jsxs("button", {
             type: "button",
-            className: "tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise transition-colors duration-150 [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90",
+            className: "tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise [transition:background-color_.15s,border-color_.15s,color_.15s,scale_.1s] active:scale-[0.97] [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90",
             "aria-label": measure.text,
             onClick: () => {
               const first = [...document.querySelectorAll(".col-needs .card[data-key]")].find((node) => measure.below.has(node.dataset.key ?? ""));
@@ -57178,7 +57245,7 @@ function Board() {
     const holdStop = stopOf("hold-title", isPhone || holdOpen ? holdItems : []);
     return [
       hold.length > 0 && (shownKey === null || shownKey === "hold") && /* @__PURE__ */ jsx_runtime39.jsx("section", {
-        className: cn("col col-span-full min-w-0", isPhone && "flex min-h-0 w-full flex-none flex-col gap-3 py-2"),
+        className: cn("col col-span-full min-w-0 [&_summary]:focus-visible:-outline-offset-2", isPhone && "flex min-h-0 w-full flex-none flex-col gap-3 py-2"),
         "aria-labelledby": "hold-title",
         children: isPhone ? /* @__PURE__ */ jsx_runtime39.jsxs(jsx_runtime39.Fragment, {
           children: [
@@ -57208,7 +57275,7 @@ function Board() {
           isOpen: holdOpen,
           onOpen: screen.setHoldOpen,
           children: /* @__PURE__ */ jsx_runtime39.jsx("div", {
-            className: "grid max-h-[40vh] grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 scroll-cue-y overflow-y-auto pt-1 pb-2",
+            className: "-mx-1 grid max-h-[40vh] px-1 grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-2 scroll-cue-y overflow-y-auto pt-1 pb-2",
             children: holdItems.map((item) => itemOf(item, holdStop))
           })
         })
@@ -57376,7 +57443,7 @@ function BoardArea() {
             acts: /* @__PURE__ */ jsx_runtime40.jsx(FilterMenu, {})
           }),
           (tab === "agents" || tab === "pipeline") && /* @__PURE__ */ jsx_runtime40.jsx("div", {
-            className: `flex min-h-0 flex-1 flex-col gap-2.5 px-4 pt-4 phone:scroll-pb-[calc(var(--dock)+8px)] phone:px-3 phone:pt-3 @max-[780px]:[--panel:var(--bg)] ${tab === "pipeline" ? "overflow-hidden pb-4 phone:pb-3" : "overflow-y-auto pb-0 @min-[780px]:overflow-hidden @min-[780px]:pb-4"}`,
+            className: `flex min-h-0 flex-1 flex-col gap-4 px-4 pt-4 phone:scroll-pb-[calc(var(--dock)+8px)] phone:gap-2.5 phone:px-3 phone:pt-3 @max-[780px]:[--panel:var(--bg)] ${tab === "pipeline" ? "overflow-hidden pb-4 phone:pb-3" : "overflow-y-auto pb-1 phone:pb-0 @min-[780px]:overflow-hidden @min-[780px]:pb-4"}`,
             id: "tp-board",
             role: "tabpanel",
             "aria-labelledby": `tab-${tab}`,
@@ -57423,7 +57490,7 @@ function ChatMark({ state, stale, className }) {
 }
 
 // engine/board/page/coordinator/panel.tsx
-var import_react39 = __toESM(require_react());
+var import_react40 = __toESM(require_react());
 
 // engine/board/page/ui/textarea.tsx
 var jsx_runtime42 = __toESM(require_jsx_runtime());
@@ -57436,10 +57503,10 @@ function Textarea({ className, ...props }) {
 }
 
 // engine/board/page/coordinator/log.tsx
-var import_react38 = __toESM(require_react());
+var import_react39 = __toESM(require_react());
 
 // engine/node_modules/use-stick-to-bottom/dist/useStickToBottom.js
-var import_react36 = __toESM(require_react(), 1);
+var import_react37 = __toESM(require_react(), 1);
 /*!---------------------------------------------------------------------------------------------
  *  Copyright (c) StackBlitz. All rights reserved.
  *  Licensed under the MIT License. See License.txt in the project root for license information.
@@ -57463,12 +57530,12 @@ globalThis.document?.addEventListener("click", () => {
   mouseDown2 = false;
 });
 var useStickToBottom = (options = {}) => {
-  const [escapedFromLock, updateEscapedFromLock] = import_react36.useState(false);
-  const [isAtBottom, updateIsAtBottom] = import_react36.useState(options.initial !== false);
-  const [isNearBottom, setIsNearBottom] = import_react36.useState(false);
-  const optionsRef = import_react36.useRef(null);
+  const [escapedFromLock, updateEscapedFromLock] = import_react37.useState(false);
+  const [isAtBottom, updateIsAtBottom] = import_react37.useState(options.initial !== false);
+  const [isNearBottom, setIsNearBottom] = import_react37.useState(false);
+  const optionsRef = import_react37.useRef(null);
   optionsRef.current = options;
-  const isSelecting = import_react36.useCallback(() => {
+  const isSelecting = import_react37.useCallback(() => {
     if (!mouseDown2) {
       return false;
     }
@@ -57479,15 +57546,15 @@ var useStickToBottom = (options = {}) => {
     const range = selection.getRangeAt(0);
     return range.commonAncestorContainer.contains(scrollRef.current) || scrollRef.current?.contains(range.commonAncestorContainer);
   }, []);
-  const setIsAtBottom = import_react36.useCallback((isAtBottom) => {
+  const setIsAtBottom = import_react37.useCallback((isAtBottom) => {
     state.isAtBottom = isAtBottom;
     updateIsAtBottom(isAtBottom);
   }, []);
-  const setEscapedFromLock = import_react36.useCallback((escapedFromLock) => {
+  const setEscapedFromLock = import_react37.useCallback((escapedFromLock) => {
     state.escapedFromLock = escapedFromLock;
     updateEscapedFromLock(escapedFromLock);
   }, []);
-  const state = import_react36.useMemo(() => {
+  const state = import_react37.useMemo(() => {
     let lastCalculation;
     return {
       escapedFromLock,
@@ -57547,7 +57614,7 @@ var useStickToBottom = (options = {}) => {
       }
     };
   }, []);
-  const scrollToBottom = import_react36.useCallback((scrollOptions = {}) => {
+  const scrollToBottom = import_react37.useCallback((scrollOptions = {}) => {
     if (typeof scrollOptions === "string") {
       scrollOptions = { animation: scrollOptions };
     }
@@ -57632,11 +57699,11 @@ var useStickToBottom = (options = {}) => {
     }
     return next();
   }, [setIsAtBottom, isSelecting, state]);
-  const stopScroll = import_react36.useCallback(() => {
+  const stopScroll = import_react37.useCallback(() => {
     setEscapedFromLock(true);
     setIsAtBottom(false);
   }, [setEscapedFromLock, setIsAtBottom]);
-  const handleScroll = import_react36.useCallback(({ target }) => {
+  const handleScroll = import_react37.useCallback(({ target }) => {
     if (target !== scrollRef.current) {
       return;
     }
@@ -57675,7 +57742,7 @@ var useStickToBottom = (options = {}) => {
       }
     }, 1);
   }, [setEscapedFromLock, setIsAtBottom, isSelecting, state]);
-  const handleWheel = import_react36.useCallback(({ target, deltaY }) => {
+  const handleWheel = import_react37.useCallback(({ target, deltaY }) => {
     let element = target;
     while (!["scroll", "auto"].includes(getComputedStyle(element).overflow)) {
       if (!element.parentElement) {
@@ -57746,7 +57813,7 @@ var useStickToBottom = (options = {}) => {
   };
 };
 function useRefCallback(callback, deps) {
-  const result = import_react36.useCallback((ref) => {
+  const result = import_react37.useCallback((ref) => {
     result.current = ref;
     return callback(ref);
   }, deps);
@@ -57777,7 +57844,7 @@ function mergeAnimations(...animations) {
 }
 
 // engine/board/page/coordinator/entries.tsx
-var import_react37 = __toESM(require_react());
+var import_react38 = __toESM(require_react());
 var jsx_runtime43 = __toESM(require_jsx_runtime());
 var VERBS = { runs: "Running", done: "Used", failed: "Failed", waits: "Waiting" };
 var MARKS2 = { runs: "works", done: "check", failed: "xcircle", waits: "target" };
@@ -57864,7 +57931,7 @@ function Block({ part }) {
     }
     case "quote":
       return /* @__PURE__ */ jsx_runtime43.jsx("blockquote", {
-        className: "m-0 border-l-2 border-border-strong pl-[18px] text-card-foreground",
+        className: "m-0 border-l-2 border-border-strong pl-[18px]",
         children: /* @__PURE__ */ jsx_runtime43.jsx(Blocks, {
           parts: part.c
         })
@@ -57932,7 +57999,7 @@ function Call({ call, onToggle }) {
             name: MARKS2[call.state]
           }),
           /* @__PURE__ */ jsx_runtime43.jsx("span", {
-            className: cn("flex-none", call.state === "runs" && "text-card-foreground", call.state === "failed" && "text-destructive"),
+            className: cn("flex-none", call.state === "failed" && "text-destructive"),
             children: VERBS[call.state]
           }),
           " ",
@@ -57985,7 +58052,7 @@ function Run({ entry, onToggle }) {
     render: /* @__PURE__ */ jsx_runtime43.jsx("li", {}),
     children: [
       /* @__PURE__ */ jsx_runtime43.jsxs(CollapsibleTrigger2, {
-        className: cn(TRIGGER2, isLive && "text-card-foreground", !isLive && !failed && "[&_.i-check]:text-ready", failed && "[&_.i-alert]:text-destructive"),
+        className: cn(TRIGGER2, !isLive && !failed && "[&_.i-check]:text-ready", failed && "[&_.i-alert]:text-destructive"),
         "data-row": row,
         children: [
           /* @__PURE__ */ jsx_runtime43.jsx(FoldChevron, {
@@ -58012,7 +58079,7 @@ function Run({ entry, onToggle }) {
     ]
   });
 }
-var Entry = import_react37.memo(function Entry({ entry, onToggle }) {
+var Entry = import_react38.memo(function Entry({ entry, onToggle }) {
   switch (entry.kind) {
     case "you":
       return /* @__PURE__ */ jsx_runtime43.jsx("li", {
@@ -58152,22 +58219,23 @@ function Entries2({ items, onToggle }) {
 
 // engine/board/page/coordinator/log.tsx
 var jsx_runtime44 = __toESM(require_jsx_runtime());
-var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
+var CoordinatorLog = import_react39.memo(function CoordinatorLog() {
   const entries = useCoordinator((state) => state.entries);
   const answers = useCoordinator((state) => state.answers);
   const lines = useCoordinator((state) => state.lines);
   const shown = useCoordinator((state) => state.shown);
   const view = useCoordinator((state) => state.view);
   const scrollAsks = useCoordinator((state) => state.scrollAsks);
+  const isUnread = useCoordinator((state) => state.isUnread);
   const sessionId = useCoordinator((state) => state.view.sessionId);
   const { scrollRef, contentRef, scrollToBottom, stopScroll, isAtBottom, state } = useStickToBottom({
     initial: "instant",
     resize: "instant"
   });
-  const heldAtEnd = import_react38.useRef(null);
-  const openedHeight = import_react38.useRef(null);
-  const toEnd = import_react38.useRef(null);
-  const reachEnd = import_react38.useCallback(() => {
+  const heldAtEnd = import_react39.useRef(null);
+  const openedHeight = import_react39.useRef(null);
+  const toEnd = import_react39.useRef(null);
+  const reachEnd = import_react39.useCallback(() => {
     openedHeight.current = null;
     const log = scrollRef.current;
     if (heldAtEnd.current === null || !log) {
@@ -58177,15 +58245,15 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
     log.scrollTop = log.scrollHeight;
     heldAtEnd.current = true;
   }, [scrollRef, scrollToBottom]);
-  import_react38.useLayoutEffect(() => {
+  import_react39.useLayoutEffect(() => {
     if (scrollAsks > 0)
       reachEnd();
   }, [scrollAsks, reachEnd]);
-  const lastSession = import_react38.useRef(sessionId);
-  const sessionAtEnd = import_react38.useRef(false);
-  const readerAbove = import_react38.useRef(false);
-  const sessionTop = import_react38.useRef(false);
-  import_react38.useLayoutEffect(() => {
+  const lastSession = import_react39.useRef(sessionId);
+  const sessionAtEnd = import_react39.useRef(false);
+  const readerAbove = import_react39.useRef(false);
+  const sessionTop = import_react39.useRef(false);
+  import_react39.useLayoutEffect(() => {
     if (lastSession.current === sessionId)
       return;
     lastSession.current = sessionId;
@@ -58204,13 +58272,13 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
     if (selection === null || selection.isCollapsed || !scrollRef.current?.contains(selection.anchorNode))
       heldAtEnd.current = null;
   }, [sessionId, scrollRef, state]);
-  import_react38.useLayoutEffect(() => {
+  import_react39.useLayoutEffect(() => {
     if (!sessionAtEnd.current || entries.length === 0)
       return;
     sessionAtEnd.current = false;
     reachEnd();
   }, [entries, reachEnd]);
-  import_react38.useEffect(() => {
+  import_react39.useEffect(() => {
     const log = scrollRef.current;
     const content = contentRef.current;
     if (!log || !content)
@@ -58238,7 +58306,7 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
     observer.observe(content);
     return () => observer.disconnect();
   }, [scrollRef, contentRef, scrollToBottom, state, stopScroll]);
-  import_react38.useEffect(() => {
+  import_react39.useEffect(() => {
     const log = scrollRef.current;
     if (!log)
       return;
@@ -58285,11 +58353,11 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
     };
   }, [scrollRef, scrollToBottom, state, stopScroll]);
   const toEndHadFocus = toEnd.current !== null && document.activeElement === toEnd.current;
-  import_react38.useLayoutEffect(() => {
+  import_react39.useLayoutEffect(() => {
     if (isAtBottom && toEndHadFocus)
       scrollRef.current?.focus({ preventScroll: true });
   }, [isAtBottom, toEndHadFocus, scrollRef]);
-  const onToggle = import_react38.useCallback((row, isOpen) => {
+  const onToggle = import_react39.useCallback((row, isOpen) => {
     const wasFollowing = state.isAtBottom || openedHeight.current !== null;
     coordinator.setRowOpen(row, isOpen);
     openedHeight.current = null;
@@ -58314,13 +58382,19 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
         role: "log",
         tabIndex: 0,
         "aria-label": "Conversation with the coordinator",
-        children: /* @__PURE__ */ jsx_runtime44.jsx("ol", {
+        children: /* @__PURE__ */ jsx_runtime44.jsxs("ol", {
           ref: contentRef,
           className: "m-0 flex min-h-full list-none flex-col gap-3.5 p-0",
-          children: /* @__PURE__ */ jsx_runtime44.jsx(Entries2, {
-            items,
-            onToggle
-          })
+          children: [
+            isUnread && /* @__PURE__ */ jsx_runtime44.jsx("li", {
+              className: "text-muted-foreground",
+              children: readingOf("conversation")
+            }),
+            /* @__PURE__ */ jsx_runtime44.jsx(Entries2, {
+              items,
+              onToggle
+            })
+          ]
         })
       }),
       /* @__PURE__ */ jsx_runtime44.jsxs(Button2, {
@@ -58328,7 +58402,7 @@ var CoordinatorLog = import_react38.memo(function CoordinatorLog() {
         type: "button",
         variant: "secondary",
         size: "action",
-        className: "absolute bottom-2.5 left-1/2 border-border-strong bg-card shadow-raise [&:hover:not([aria-disabled=true])]:bg-card [transform:translateX(-50%)] active:scale-100 active:[transform:translateX(-50%)_scale(0.97)] phone:absolute phone:min-h-11 [&_.icon]:[transform:rotate(90deg)]",
+        className: "absolute bottom-2.5 left-1/2 bg-card shadow-raise [&:hover:not([aria-disabled=true])]:bg-(--card-veil) [transform:translateX(-50%)] active:scale-100 active:[transform:translateX(-50%)_scale(0.97)] phone:absolute phone:min-h-11 [&_.icon]:[transform:rotate(90deg)]",
         id: "coordinator-to-end",
         hidden: isAtBottom,
         onClick: goToEnd,
@@ -58380,6 +58454,7 @@ function CoordinatorPanel() {
     host,
     chatAt,
     chatError,
+    isUnread,
     linesAt,
     linesError,
     text,
@@ -58389,13 +58464,22 @@ function CoordinatorPanel() {
   } = state;
   const registry = useScreen((each) => each.read?.registry);
   const agent = registry ? agentOf({ agent: host }, registry) : null;
-  const root = import_react39.useRef(null);
+  const agentName = agent?.name ?? host;
+  const root = import_react40.useRef(null);
+  const [isGoing, setIsGoing] = import_react40.useState(false);
+  const go = async () => {
+    if (isGoing)
+      return;
+    setIsGoing(true);
+    await coordinator.go();
+    setIsGoing(false);
+  };
   const hadFocus = root.current?.contains(document.activeElement) === true;
-  import_react39.useLayoutEffect(() => {
+  import_react40.useLayoutEffect(() => {
     if (focusAsks > 0)
       focusEntry();
   }, [focusAsks]);
-  import_react39.useLayoutEffect(() => {
+  import_react40.useLayoutEffect(() => {
     if (!isOpen || !hadFocus)
       return;
     const active = document.activeElement;
@@ -58415,7 +58499,7 @@ function CoordinatorPanel() {
   const block = sendBlock({ busy, state: shown, canSay: can("say"), text });
   const [hint, tone] = hintOf({ text, busy, line, state: shown });
   const startLine = line?.act === "open" ? line.text : null;
-  const empty = emptyOf({ entries, answers, state: shown });
+  const empty = isUnread ? null : emptyOf({ entries, answers, state: shown });
   const startButton = absent && view.actions.includes("open") && /* @__PURE__ */ jsx_runtime45.jsx(Button2, {
     type: "button",
     variant: "primary",
@@ -58441,39 +58525,34 @@ function CoordinatorPanel() {
       /* @__PURE__ */ jsx_runtime45.jsx(ScreenHeader, {
         id: "coordinator-title",
         title: "Coordinator",
-        meta: /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
-          children: [
-            /* @__PURE__ */ jsx_runtime45.jsx("span", {
-              className: "text-xs leading-none font-normal text-muted-foreground phone:hidden",
-              id: "coordinator-host",
-              children: agent?.name ?? host
-            }),
-            /* @__PURE__ */ jsx_runtime45.jsx("span", {
-              id: "coordinator-head-state",
-              className: "inline-flex min-w-0 phone:[&_span:has(>.time)]:hidden",
-              children: /* @__PURE__ */ jsx_runtime45.jsx(MetaLine, {
-                parts: [
-                  {
-                    key: "state",
-                    content: /* @__PURE__ */ jsx_runtime45.jsx(StateText, {
-                      sign: SIGNS[shown],
-                      note: null,
-                      isTurning: shown === "starting"
-                    })
-                  },
-                  ...age ? [
-                    {
-                      key: "age",
-                      content: /* @__PURE__ */ jsx_runtime45.jsx(Timed, {
-                        iso: age,
-                        isFine: shown === "starting" || shown === "works" || shown === "dialog"
-                      })
-                    }
-                  ] : []
-                ]
-              })
-            })
-          ]
+        meta: /* @__PURE__ */ jsx_runtime45.jsx("span", {
+          id: "coordinator-head-state",
+          className: "inline-flex min-w-0 phone:[&_span:has(>.time)]:hidden phone:[&_span:has(>#coordinator-host)]:hidden",
+          children: /* @__PURE__ */ jsx_runtime45.jsx(MetaLine, {
+            parts: [
+              ...agentName ? [{ key: "host", content: /* @__PURE__ */ jsx_runtime45.jsx("span", {
+                id: "coordinator-host",
+                children: agentName
+              }) }] : [],
+              {
+                key: "state",
+                content: /* @__PURE__ */ jsx_runtime45.jsx(StateText, {
+                  sign: SIGNS[shown],
+                  note: null,
+                  isTurning: shown === "starting"
+                })
+              },
+              ...age ? [
+                {
+                  key: "age",
+                  content: /* @__PURE__ */ jsx_runtime45.jsx(Timed, {
+                    iso: age,
+                    isFine: shown === "starting" || shown === "works" || shown === "dialog"
+                  })
+                }
+              ] : []
+            ]
+          })
         }),
         acts: /* @__PURE__ */ jsx_runtime45.jsxs(jsx_runtime45.Fragment, {
           children: [
@@ -58484,7 +58563,7 @@ function CoordinatorPanel() {
               className: "phone:min-h-11 phone:px-2",
               id: "coordinator-interrupt",
               hidden: !can("interrupt"),
-              "aria-busy": busy === "interrupt",
+              isBusy: busy === "interrupt",
               ...gate(busy && busy !== "interrupt" ? wait : null, "Press the stop key in the session"),
               onClick: () => coordinator.interrupt(),
               children: /* @__PURE__ */ jsx_runtime45.jsx("span", {
@@ -58499,7 +58578,7 @@ function CoordinatorPanel() {
               className: "phone:min-h-11 phone:px-2",
               id: "coordinator-end",
               hidden: !can("end"),
-              "aria-busy": busy === "end",
+              isBusy: busy === "end",
               ...gate(busy && busy !== "end" ? wait : null, "Send the exit request of the host to the session"),
               onClick: () => coordinator.end(),
               children: /* @__PURE__ */ jsx_runtime45.jsx("span", {
@@ -58513,17 +58592,18 @@ function CoordinatorPanel() {
               size: "action",
               className: "phone:min-h-11 phone:w-11 phone:px-0 phone:[&_.label]:hidden",
               id: "coordinator-go",
-              "aria-label": "Go",
+              "aria-label": isGoing ? "Focusing" : "Go",
+              "aria-busy": isGoing,
               title: "Show the tab of the session in the Herdr app",
               hidden: !can("go") || !view.sessionId,
-              onClick: () => coordinator.go(),
+              onClick: go,
               children: [
                 /* @__PURE__ */ jsx_runtime45.jsx(Icon, {
                   name: "go"
                 }),
                 /* @__PURE__ */ jsx_runtime45.jsx("span", {
                   className: "label",
-                  children: "Go"
+                  children: isGoing ? "Focusing" : "Go"
                 })
               ]
             })
@@ -58568,7 +58648,7 @@ function CoordinatorPanel() {
         ]
       }),
       /* @__PURE__ */ jsx_runtime45.jsxs("div", {
-        className: "flex flex-none flex-col gap-2 px-[max(14px,calc((100%-94ch)/2-14px))] pb-3.5 text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5",
+        className: "flex flex-none flex-col gap-2 px-[max(14px,calc((100%-94ch)/2))] pb-3.5 text-[0.78125rem] leading-[1.5] font-normal phone:px-2.5 phone:pb-2.5",
         children: [
           /* @__PURE__ */ jsx_runtime45.jsxs("form", {
             className: "flex flex-col overflow-hidden rounded-xl border border-border-strong bg-card font-sans text-[0.8125rem] leading-[1.5] shadow-raise has-[textarea:focus-visible]:outline-2 has-[textarea:focus-visible]:outline-offset-2 has-[textarea:focus-visible]:outline-solid has-[textarea:focus-visible]:outline-ring has-[textarea[aria-invalid=true]]:border-[color-mix(in_srgb,var(--danger)_55%,transparent)]",
@@ -58604,7 +58684,7 @@ function CoordinatorPanel() {
                     size: "action",
                     className: "phone:min-h-11",
                     id: "coordinator-send",
-                    "aria-busy": busy === "say",
+                    isBusy: busy === "say",
                     ...gate(block, "Send the message (Enter)"),
                     children: /* @__PURE__ */ jsx_runtime45.jsx("span", {
                       className: "label",
@@ -58876,25 +58956,25 @@ function SidebarMenuButton({ className, render, ...props }) {
 }
 
 // engine/board/page/app/control.tsx
-var import_react42 = __toESM(require_react());
+var import_react43 = __toESM(require_react());
 
 // engine/board/page/agents/agents.tsx
-var import_react41 = __toESM(require_react());
+var import_react42 = __toESM(require_react());
 var import_react_dom7 = __toESM(require_react_dom());
 
 // engine/board/page/agents/drag.ts
-var import_react40 = __toESM(require_react());
+var import_react41 = __toESM(require_react());
 var THRESHOLD = 4;
 function useHandleDrag({
   list,
   marker,
   preview
 }) {
-  const [dragging, setDragging] = import_react40.useState(null);
-  const press = import_react40.useRef(null);
-  const top = import_react40.useRef(0);
-  const suppressClick = import_react40.useRef(false);
-  const clear = import_react40.useCallback(() => {
+  const [dragging, setDragging] = import_react41.useState(null);
+  const press = import_react41.useRef(null);
+  const top = import_react41.useRef(0);
+  const suppressClick = import_react41.useRef(false);
+  const clear = import_react41.useCallback(() => {
     const current = press.current;
     if (!current)
       return;
@@ -58905,11 +58985,11 @@ function useHandleDrag({
       current.handle.releasePointerCapture(current.pointer);
     setDragging(null);
   }, [marker]);
-  import_react40.useEffect(() => () => {
+  import_react41.useEffect(() => () => {
     agentStore.setDrag(null);
     clear();
   }, [clear]);
-  import_react40.useEffect(() => {
+  import_react41.useEffect(() => {
     const onPress = ({ target }) => {
       if (target instanceof Node && list.current?.contains(target))
         suppressClick.current = false;
@@ -58917,7 +58997,7 @@ function useHandleDrag({
     addEventListener("pointerdown", onPress, true);
     return () => removeEventListener("pointerdown", onPress, true);
   }, [list]);
-  import_react40.useLayoutEffect(() => {
+  import_react41.useLayoutEffect(() => {
     const current = press.current;
     const node = preview.current;
     if (dragging === null || !current || !node)
@@ -59026,7 +59106,7 @@ function useHandleDrag({
 // engine/board/page/agents/agents.tsx
 var jsx_runtime48 = __toESM(require_jsx_runtime());
 var ROOT2 = "group/order relative font-sans text-[0.8125rem] leading-normal font-normal whitespace-normal text-foreground data-[dragging]:cursor-grabbing";
-var HANDLE = "grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-sm border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 transition-colors duration-150 [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground";
+var HANDLE = "grid h-7 w-6 flex-none cursor-grab touch-none place-items-center rounded-lg border-0 bg-transparent text-muted-foreground group-data-[dragging]/order:cursor-grabbing aria-disabled:cursor-default focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-solid focus-visible:outline-ring phone:min-h-11 phone:min-w-11 transition-colors duration-150 [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground";
 var LIST_ROW = cn(SETTINGS_ROW, "flex min-h-12 items-center gap-2.5 py-2.5 select-none transition-colors duration-150 hover:bg-secondary [&>:first-child]:-ms-[7px] phone:[&>:first-child]:-ms-3");
 var NOTICE = "mx-4 phone:mx-3 my-1.5 text-[0.75rem] wrap-anywhere text-card-foreground";
 var GRIP = [2.5, 7.5].flatMap((cx) => [2.5, 7, 11.5].map((cy) => ({ cx, cy })));
@@ -59094,10 +59174,10 @@ function WaitLine({ wait, isBusy }) {
       /* @__PURE__ */ jsx_runtime48.jsx(Button2, {
         variant: "secondary",
         size: "action",
-        className: "phone:min-h-11 active:scale-none active:[transform:scale(0.97)]",
+        className: "phone:min-h-11",
         "data-wait": wait.waitId,
         "aria-label": `${label} #${wait.number}`,
-        "aria-busy": isBusy ? "true" : undefined,
+        isBusy,
         onClick: () => void agentStore.retry(wait),
         children: label
       })
@@ -59105,24 +59185,24 @@ function WaitLine({ wait, isBusy }) {
   });
 }
 function AgentOrderBody() {
-  const root = import_react41.useRef(null);
-  const list = import_react41.useRef(null);
-  const marker = import_react41.useRef(null);
-  const preview = import_react41.useRef(null);
+  const root = import_react42.useRef(null);
+  const list = import_react42.useRef(null);
+  const marker = import_react42.useRef(null);
+  const preview = import_react42.useRef(null);
   const drag = useHandleDrag({ list, marker, preview });
   const focused = useFocusedKey(root, keyOf3);
-  const pressedWith = import_react41.useRef(null);
-  const lastHost = import_react41.useRef(null);
-  const wasOutsidePress = import_react41.useRef(false);
-  const knownNames = import_react41.useRef(new Map);
-  const drawnToggle = import_react41.useRef({ host: null, isIncluded: false });
+  const pressedWith = import_react42.useRef(null);
+  const lastHost = import_react42.useRef(null);
+  const wasOutsidePress = import_react42.useRef(false);
+  const knownNames = import_react42.useRef(new Map);
+  const drawnToggle = import_react42.useRef({ host: null, isIncluded: false });
   const shown = useAgents((state) => state.shown);
   const live = useAgents((state) => state.live);
   const menuFor = useAgents((state) => state.menuFor);
   if (menuFor)
     lastHost.current = menuFor;
   const anchorHost = menuFor ?? lastHost.current;
-  const rows = import_react41.useMemo(() => shown ? [
+  const rows = import_react42.useMemo(() => shown ? [
     ...shown.order.map((host, at) => ({ host, rank: at + 1 })),
     ...shown.excluded.map((host) => ({ host, rank: null }))
   ].map((row) => {
@@ -59130,7 +59210,7 @@ function AgentOrderBody() {
     knownNames.current.set(row.host, name);
     return { ...row, name, detail: agentStore.detail(row.host) };
   }) : [], [shown]);
-  import_react41.useEffect(() => {
+  import_react42.useEffect(() => {
     const onPress = ({ target }) => {
       const handle = target instanceof Element ? target.closest("[data-handle]") : null;
       pressedWith.current = handle && root.current?.contains(handle) ? agentStore.get().menuFor : null;
@@ -59138,7 +59218,7 @@ function AgentOrderBody() {
     addEventListener("pointerdown", onPress, true);
     return () => removeEventListener("pointerdown", onPress, true);
   }, []);
-  import_react41.useLayoutEffect(() => {
+  import_react42.useLayoutEffect(() => {
     const section = root.current;
     const key = focused.current;
     if (!section || key === null)
@@ -59152,7 +59232,7 @@ function AgentOrderBody() {
     (control ?? section.querySelector("[data-handle]"))?.focus({ preventScroll: true });
   });
   const isIncluded = Boolean(menuFor && shown?.order.includes(menuFor));
-  import_react41.useEffect(() => {
+  import_react42.useEffect(() => {
     const was = drawnToggle.current;
     drawnToggle.current = { host: menuFor, isIncluded };
     if (!menuFor || was.host !== menuFor || was.isIncluded === isIncluded)
@@ -59163,7 +59243,7 @@ function AgentOrderBody() {
       items[0]?.focus({ preventScroll: true });
   }, [menuFor, isIncluded]);
   const ghost = drag.dragging ? rows.find((row) => row.host === drag.dragging) : undefined;
-  const anchor = import_react41.useCallback(() => handleOf(root.current, anchorHost), [anchorHost]);
+  const anchor = import_react42.useCallback(() => handleOf(root.current, anchorHost), [anchorHost]);
   const finalFocus = () => {
     const wasOutside = wasOutsidePress.current;
     wasOutsidePress.current = false;
@@ -59369,7 +59449,10 @@ function Automation({ daemon, isDown }) {
       /* @__PURE__ */ jsx_runtime49.jsx(SettingsRow, {
         id: "ctl-auto-mode",
         label: "Auto mode",
-        value: isDown ? SERVER_DOWN : auto ? capital(auto) : "Not read yet",
+        value: isDown ? /* @__PURE__ */ jsx_runtime49.jsx("span", {
+          className: "text-caution",
+          children: SERVER_DOWN
+        }) : auto ? capital(auto) : "Not read yet",
         help: isDown ? undefined : "The daemon starts each auto step by itself."
       }),
       command && /* @__PURE__ */ jsx_runtime49.jsx("div", {
@@ -59421,8 +59504,8 @@ function StatusRow({
   });
 }
 var useNow = () => {
-  const [now, setNow] = import_react42.useState(Date.now);
-  import_react42.useEffect(() => {
+  const [now, setNow] = import_react43.useState(Date.now);
+  import_react43.useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(timer);
   }, []);
@@ -59627,7 +59710,7 @@ function Control() {
 }
 
 // engine/board/page/app/home.tsx
-var import_react44 = __toESM(require_react());
+var import_react45 = __toESM(require_react());
 
 // engine/board/page/inbox/issues.tsx
 var import_react_dom8 = __toESM(require_react_dom());
@@ -59821,7 +59904,7 @@ function DoneFrame({ board, rows, looked, now, isAlone }) {
 }
 
 // engine/board/page/inbox/side.tsx
-var import_react43 = __toESM(require_react());
+var import_react44 = __toESM(require_react());
 
 // engine/board/page/inbox/curve.ts
 var W = 1000;
@@ -59881,6 +59964,7 @@ var jsx_runtime51 = __toESM(require_jsx_runtime());
 var SMALL = "text-xs text-muted-foreground tabular-nums";
 var NAME = cn(FRAME_TITLE, "mr-auto");
 var TITLE2 = "line-clamp-2 text-sm wrap-anywhere";
+var ROW2 = "flex min-h-11 w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid";
 function Panel2({
   title,
   aside,
@@ -59909,8 +59993,7 @@ function Panel2({
 function AgentsPanel({ board, now }) {
   const { working, max, error, line } = board.slots;
   const listed = agentSessions(board);
-  const over = max !== null && working > max;
-  const [isExplained, setExplained] = import_react43.useState(false);
+  const [isExplained, setExplained] = import_react44.useState(false);
   return /* @__PURE__ */ jsx_runtime51.jsxs(Panel2, {
     title: "Agents",
     isFocusTarget: true,
@@ -59928,7 +60011,7 @@ function AgentsPanel({ board, now }) {
         /* @__PURE__ */ jsx_runtime51.jsxs(CollapsibleTrigger2, {
           render: /* @__PURE__ */ jsx_runtime51.jsx(Button2, {
             variant: "quiet",
-            className: cn("-mr-2 h-7 gap-1 px-2 tabular-nums phone:h-11 phone:min-w-11", over && "text-needs [&:hover:not([aria-disabled=true])]:text-needs")
+            className: "-mr-[11px] h-7 gap-1 tabular-nums phone:h-11 phone:min-w-11"
           }),
           children: [
             /* @__PURE__ */ jsx_runtime51.jsx(FoldChevron, {
@@ -59987,7 +60070,7 @@ function AgentsPanel({ board, now }) {
             "data-key": keyOf(card),
             children: /* @__PURE__ */ jsx_runtime51.jsxs("button", {
               type: "button",
-              className: "flex min-h-11 w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid",
+              className: ROW2,
               onClick: () => openDetails(keyOf(card)),
               children: [
                 /* @__PURE__ */ jsx_runtime51.jsx(Mark, {
@@ -60016,42 +60099,55 @@ function AgentsPanel({ board, now }) {
               ]
             })
           }, keyOf(card))),
-          line.map((waiter, at) => /* @__PURE__ */ jsx_runtime51.jsxs("li", {
-            className: "flex items-start gap-2.5 px-2 py-2",
-            "data-key": waiter.id,
-            children: [
-              /* @__PURE__ */ jsx_runtime51.jsx("span", {
-                className: "grid size-[18px] flex-none place-items-center text-muted-foreground",
-                children: /* @__PURE__ */ jsx_runtime51.jsx(Icon, {
-                  name: "clock"
-                })
-              }),
-              /* @__PURE__ */ jsx_runtime51.jsxs("span", {
-                className: "grid min-w-0 gap-0.5",
-                children: [
-                  /* @__PURE__ */ jsx_runtime51.jsx("span", {
-                    className: cn(TITLE2, "text-card-foreground"),
-                    children: cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`
-                  }),
-                  /* @__PURE__ */ jsx_runtime51.jsx(MetaLine, {
-                    parts: [
-                      {
-                        key: "state",
-                        content: /* @__PURE__ */ jsx_runtime51.jsx("span", {
-                          className: "font-medium text-card-foreground",
-                          children: at === 0 ? "Starts next" : "Waits for a slot"
-                        })
-                      },
-                      { key: "step", content: waiter.step },
-                      { key: "number", content: `#${waiter.issue}` },
-                      { key: "reason", content: waiter.reason },
-                      { key: "age", content: age(iso(waiter.at), now) }
-                    ]
+          line.map((waiter, at) => {
+            const card = cardOf(board, waiter.issue);
+            const row = /* @__PURE__ */ jsx_runtime51.jsxs(jsx_runtime51.Fragment, {
+              children: [
+                /* @__PURE__ */ jsx_runtime51.jsx("span", {
+                  className: "grid size-[18px] flex-none place-items-center text-muted-foreground",
+                  children: /* @__PURE__ */ jsx_runtime51.jsx(Icon, {
+                    name: "clock"
                   })
-                ]
+                }),
+                /* @__PURE__ */ jsx_runtime51.jsxs("span", {
+                  className: "grid min-w-0 gap-0.5",
+                  children: [
+                    /* @__PURE__ */ jsx_runtime51.jsx("span", {
+                      className: cn(TITLE2, "text-card-foreground"),
+                      children: card?.title ?? `#${waiter.issue}`
+                    }),
+                    /* @__PURE__ */ jsx_runtime51.jsx(MetaLine, {
+                      parts: [
+                        {
+                          key: "state",
+                          content: /* @__PURE__ */ jsx_runtime51.jsx("span", {
+                            className: "font-medium text-card-foreground",
+                            children: at === 0 ? "Starts next" : "Waits for a slot"
+                          })
+                        },
+                        { key: "step", content: waiter.step },
+                        { key: "number", content: `#${waiter.issue}` },
+                        { key: "reason", content: waiter.reason },
+                        { key: "age", content: age(iso(waiter.at), now) }
+                      ]
+                    })
+                  ]
+                })
+              ]
+            });
+            return /* @__PURE__ */ jsx_runtime51.jsx("li", {
+              "data-key": card ? keyOf(card) : waiter.id,
+              children: card ? /* @__PURE__ */ jsx_runtime51.jsx("button", {
+                type: "button",
+                className: ROW2,
+                onClick: () => openDetails(keyOf(card)),
+                children: row
+              }) : /* @__PURE__ */ jsx_runtime51.jsx("div", {
+                className: "flex items-start gap-2.5 px-2 py-2",
+                children: row
               })
-            ]
-          }, waiter.id))
+            }, waiter.id);
+          })
         ]
       })
     ]
@@ -60150,8 +60246,8 @@ var rowOf = (event) => {
   return node?.parentElement?.dataset.list ? node : null;
 };
 function useNow2() {
-  const [now, setNow] = import_react44.useState(Date.now);
-  import_react44.useEffect(() => {
+  const [now, setNow] = import_react45.useState(Date.now);
+  import_react45.useEffect(() => {
     const timer = setInterval(() => setNow(Date.now()), 30000);
     return () => clearInterval(timer);
   }, []);
@@ -60162,9 +60258,9 @@ function Home() {
   const looked = useInbox((state) => state?.looked ?? null);
   const rows = useRows();
   const now = useNow2();
-  const [tab, setTab] = import_react44.useState("all");
-  const root = import_react44.useRef(null);
-  const spot = import_react44.useRef(null);
+  const [tab, setTab] = import_react45.useState("all");
+  const root = import_react45.useRef(null);
+  const spot = import_react45.useRef(null);
   const count = (kind) => rows.filter((row) => row.kind === kind).length;
   const running = board ? agentSessions(board).length : 0;
   const isTracked = board !== null && board.source.readAt !== null;
@@ -60196,7 +60292,7 @@ function Home() {
         spot.current = null;
     });
   };
-  import_react44.useLayoutEffect(() => {
+  import_react45.useLayoutEffect(() => {
     const was = spot.current;
     const home = root.current;
     if (!was || !home)
@@ -60292,7 +60388,7 @@ function Home() {
 
 // engine/board/page/app/shell.tsx
 var jsx_runtime53 = __toESM(require_jsx_runtime());
-var SKIP2 = "absolute -top-[60px] left-2 z-[200] inline-flex min-h-8 items-center rounded-lg border border-border-strong bg-card px-3 text-[0.78125rem] leading-none font-medium text-foreground focus:top-2 focus:shadow-float phone:min-h-11";
+var SKIP2 = "absolute -top-[60px] left-2 z-[200] inline-flex min-h-8 items-center rounded-lg border border-border bg-card px-3 text-[0.78125rem] leading-none font-medium text-foreground focus:top-2 focus:shadow-float phone:min-h-11";
 var BADGES = {
   home: { id: "home-badge", count: "home" },
   board: { id: "board-badge", count: "board" }
@@ -60489,7 +60585,7 @@ function Sidebar2() {
         onClick: openPalette,
         "aria-label": "Search or run a step: the cards, history, and commands",
         "aria-keyshortcuts": "Control+K Meta+K /",
-        className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-secondary [&:hover:not([aria-disabled=true])]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
+        className: "h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-secondary [&:hover:not([aria-disabled=true])]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5",
         children: [
           /* @__PURE__ */ jsx_runtime53.jsx(Icon, {
             name: "search"
@@ -60553,7 +60649,7 @@ function Work() {
     "data-area": area,
     children: [
       isPhone ? /* @__PURE__ */ jsx_runtime53.jsx(IntakeReason, {
-        className: "mx-3 mt-1.5 max-w-[calc(100%-24px)] flex-none self-end rounded-sm border border-border bg-card px-2 py-1 text-xs text-card-foreground [overflow-wrap:anywhere]"
+        className: "mx-3 mt-1.5 max-w-[calc(100%-24px)] flex-none self-end rounded-lg border border-border bg-card px-2 py-1 text-xs text-card-foreground [overflow-wrap:anywhere]"
       }) : null,
       /* @__PURE__ */ jsx_runtime53.jsxs("div", {
         className: "flex flex-none flex-col gap-2 px-4 py-2.5 not-has-[.banner:not([hidden])]:hidden phone:px-3",
@@ -60685,8 +60781,8 @@ function Shell() {
 
 // engine/board/page/app/app.tsx
 var jsx_runtime54 = __toESM(require_jsx_runtime());
-var Announcer = import_react45.memo(() => {
-  const text = import_react45.useSyncExternalStore(announcement.subscribe, announcement.get);
+var Announcer = import_react46.memo(() => {
+  const text = import_react46.useSyncExternalStore(announcement.subscribe, announcement.get);
   return /* @__PURE__ */ jsx_runtime54.jsx("p", {
     className: "sr-only",
     id: "announce",
@@ -60694,7 +60790,7 @@ var Announcer = import_react45.memo(() => {
     children: text
   });
 });
-var CountAnnouncer = import_react45.memo(() => {
+var CountAnnouncer = import_react46.memo(() => {
   const count = useShellStore((state) => state.inputs.badges.home);
   return /* @__PURE__ */ jsx_runtime54.jsxs("p", {
     className: "sr-only",
@@ -60708,7 +60804,7 @@ var CountAnnouncer = import_react45.memo(() => {
 });
 function App() {
   useGlobalKeys();
-  import_react45.useEffect(() => queueMicrotask(startRead), []);
+  import_react46.useEffect(() => queueMicrotask(startRead), []);
   return /* @__PURE__ */ jsx_runtime54.jsx(CSPProvider, {
     disableStyleElements: true,
     children: /* @__PURE__ */ jsx_runtime54.jsxs(QueryClientProvider, {

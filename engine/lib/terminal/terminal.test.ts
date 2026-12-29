@@ -1,5 +1,5 @@
-import { expect, test } from 'bun:test';
-import { type Exec, terminalState, waitTerminal } from './terminal.ts';
+import { expect, spyOn, test } from 'bun:test';
+import { type Exec, requireTerminals, terminalState, waitTerminal } from './terminal.ts';
 
 const notFound = '{"error":{"hint":"see `hc ls --all`","kind":"not_found","message":"no terminal \\"t9\\""}}';
 
@@ -44,4 +44,14 @@ test('a terminal is ended only on a definite answer', async () => {
   expect(await state(3, '', notFound)).toBe('ended');
   expect(await state(1)).toBe('unknown');
   expect(await state(143)).toBe('unknown');
+});
+
+test('a bad list of spaces names Herdr', async () => {
+  const which = spyOn(Bun, 'which').mockReturnValue('/bin/hc');
+  const exec: Exec = async (command) => ({ code: 0, stdout: command === 'hc' ? '{"terminals":[]}' : '{}', stderr: '' });
+  try {
+    await expect(requireTerminals(exec, {})).rejects.toThrow('Herdr gave no list of spaces');
+  } finally {
+    which.mockRestore();
+  }
 });

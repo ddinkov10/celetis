@@ -66,7 +66,7 @@ export function BoardArea() {
         {(tab === 'agents' || tab === 'pipeline') && (
           <div
             key={tab}
-            className={`flex min-h-0 flex-1 flex-col gap-2.5 px-4 pt-4 phone:scroll-pb-[calc(var(--dock)+8px)] phone:px-3 phone:pt-3 @max-[780px]:[--panel:var(--bg)] ${tab === 'pipeline' ? 'overflow-hidden pb-4 phone:pb-3' : 'overflow-y-auto pb-0 @min-[780px]:overflow-hidden @min-[780px]:pb-4'}`}
+            className={`flex min-h-0 flex-1 flex-col gap-4 px-4 pt-4 phone:scroll-pb-[calc(var(--dock)+8px)] phone:gap-2.5 phone:px-3 phone:pt-3 @max-[780px]:[--panel:var(--bg)] ${tab === 'pipeline' ? 'overflow-hidden pb-4 phone:pb-3' : 'overflow-y-auto pb-1 phone:pb-0 @min-[780px]:overflow-hidden @min-[780px]:pb-4'}`}
             id="tp-board"
             role="tabpanel"
             aria-labelledby={`tab-${tab}`}

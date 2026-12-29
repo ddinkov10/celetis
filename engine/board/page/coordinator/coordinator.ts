@@ -46,6 +46,7 @@ export type PanelState = Readonly<{
   entries: readonly ChatEntry[];
   chatAt: string | null;
   chatError: string | null;
+  isUnread: boolean;
   lines: readonly string[];
   linesAt: string | null;
   linesError: string | null;
@@ -75,6 +76,7 @@ let entries: readonly ChatEntry[] = [];
 let revision: string | null = null;
 let chatAt: string | null = null;
 let chatError: string | null = null;
+let isRead = false;
 let lines: readonly string[] = [];
 let linesAt: string | null = null;
 let linesError: string | null = null;
@@ -114,6 +116,13 @@ const snapshot = (): PanelState => {
     entries,
     chatAt,
     chatError,
+    isUnread:
+      !isRead &&
+      chatError === null &&
+      entries.length === 0 &&
+      answers.length === 0 &&
+      state !== 'none' &&
+      state !== 'ended',
     lines,
     linesAt,
     linesError,
@@ -186,6 +195,7 @@ async function readChat(): Promise<void> {
     if (!response.ok || !body?.view) throw new Error(SERVER_DOWN);
     const taken = take(body.view);
     if (!taken) return;
+    isRead = true;
     if (!ended && view.state !== 'none') {
       chatError = body.error;
       const exiting = body.view.state === 'starting' && body.view.sessionId === liveId;
@@ -370,8 +380,8 @@ export const coordinator = {
   send: () => void sendText(),
   interrupt: () => void interrupt(),
   end: () => void end(),
-  go: () => {
-    if (view.sessionId) void post('/api/go', { sessionId: view.sessionId }, 'Go failed');
+  go: async () => {
+    if (view.sessionId) await post('/api/go', { sessionId: view.sessionId }, 'Go failed');
   },
   pressKey,
   setText: (next: string) => {

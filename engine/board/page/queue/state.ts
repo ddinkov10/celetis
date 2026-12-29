@@ -73,12 +73,20 @@ function accept(view: QueueView): void {
   if (old && next && old.id !== next.id) retired.add(old.id);
   submitted = view;
 }
+const FAILURES: Record<QueueAction['kind'], string> = {
+  add: 'Add to queue failed',
+  move: 'Move failed',
+  remove: 'Remove from queue failed',
+  continue: 'Continue failed',
+  retry: 'Try again failed',
+};
 const request = async (action: QueueAction) => {
   if (busy || !authoritative()) return;
   busy = true;
   announce('Saving the queue');
   emit();
   let isDown = false;
+  const signal = AbortSignal.timeout(150_000);
   try {
     const response = await fetch('/api/queue', {
       method: 'POST',
@@ -87,7 +95,7 @@ const request = async (action: QueueAction) => {
         action,
         ...(action.kind === 'add' && chosenHost(submitted?.record) ? { agent: chosenHost(submitted?.record) } : {}),
       }),
-      signal: AbortSignal.timeout(150_000),
+      signal,
     }).catch((cause: unknown) => {
       isDown = cause instanceof TypeError;
       throw cause;
@@ -99,9 +107,14 @@ const request = async (action: QueueAction) => {
     announce(action.kind === 'add' ? `#${action.number} is saved in the queue` : 'The queue is saved');
   } catch (error) {
     uncertain = true;
-    if (isDown) toastServerDown();
-    else
+    if (isDown) toastServerDown(FAILURES[action.kind]);
+    else if (signal.aborted)
       toast('Queue action needs a refresh', {
+        detail: 'No answer came in time. Check the saved queue before another attempt.',
+        isError: true,
+      });
+    else
+      toast(FAILURES[action.kind], {
         detail: error instanceof Error ? error.message : String(error),
         isError: true,
       });

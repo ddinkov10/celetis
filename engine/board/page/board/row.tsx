@@ -25,6 +25,7 @@ export function StateSign({ sign, isNamed = false }: { sign: Sign; isNamed?: boo
         sign.icon === 'works' && 'motion-safe:[&>.icon]:animate-turn-slow',
       )}
       title={sign.word}
+      data-slot="state"
       {...(isNamed ? { role: 'img', 'aria-label': sign.word } : { 'aria-hidden': true })}
     >
       <Icon name={sign.icon} />
@@ -150,7 +151,7 @@ export function TitleButton({
     >
       <span
         className={cn(
-          'block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid',
+          'block rounded-lg group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid',
           textClassName,
         )}
       >
@@ -201,7 +202,18 @@ export function IssueRow({
     SIZE[size].title,
   );
   const line = [
-    ...(sign ? [{ key: 'sign', content: <span className={cn('font-medium', INK[sign.tone])}>{sign.word}</span> }] : []),
+    ...(sign
+      ? [
+          {
+            key: 'sign',
+            content: (
+              <span data-slot="state" className={cn('font-medium', INK[sign.tone])}>
+                {sign.word}
+              </span>
+            ),
+          },
+        ]
+      : []),
     ...(step ? [{ key: 'step', content: step }] : []),
     { key: 'number', content: <span className="tabular-nums">{`#${number}`}</span> },
     ...facts,

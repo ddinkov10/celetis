@@ -23,7 +23,10 @@ export function StateText({
   isTurning?: boolean;
 }) {
   return (
-    <span className={cn('inline-flex min-w-0 items-start gap-1.5 text-xs leading-4 font-medium', INK[sign.tone])}>
+    <span
+      data-slot="state"
+      className={cn('inline-flex min-w-0 items-start gap-1.5 text-xs leading-4 font-medium', INK[sign.tone])}
+    >
       <span
         className={cn(
           'inline-flex h-4 items-center [&_.icon]:size-[13px]',

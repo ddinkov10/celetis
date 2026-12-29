@@ -6,7 +6,7 @@ import type { PaletteItem } from '../../types.ts';
 import { exactNumber, filterItems } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { INK } from '../board/meta.tsx';
-import { Empty } from '../board/parts.tsx';
+import { Empty, SectionLabel } from '../board/parts.tsx';
 import { Dialog, DialogCloseButton } from '../ui/dialog.tsx';
 import { Kbd } from '../ui/kbd.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
@@ -78,7 +78,7 @@ const sections = (shown: PaletteItem[], query: string) => {
   });
   return parts.map((part) => (
     <Autocomplete.Group key={part.id}>
-      <Autocomplete.GroupLabel className="px-2.5 pt-2.5 pb-1.5 font-sans text-xs leading-none font-semibold text-card-foreground">
+      <Autocomplete.GroupLabel render={<SectionLabel level="h3" />} className="px-2.5 pt-2.5 pb-1.5">
         {part.heading}
       </Autocomplete.GroupLabel>
       {part.options}

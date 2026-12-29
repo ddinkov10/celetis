@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T09:42:18Z",
+  "generatedAt": "2026-12-29T17:12:21Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -90,13 +90,31 @@
         "displayName": "Ink",
         "canonical": "#ededf0",
         "tonalRamp": ["#17171a", "#53535c", "#62626b", "#8d8d97", "#a6a6af", "#efeff2", "#ededf0", "#ffffff"]
+      },
+      "card-veil": {
+        "role": "neutral",
+        "displayName": "Card Veil",
+        "canonical": "color-mix(in srgb, #ffffff 8.5%, #19191d)",
+        "tonalRamp": ["#19191d", "#222226", "#2d2d30", "#353538", "#47474a", "#5e5e61", "#8c8c8e", "#ffffff"]
       }
     },
     "typographyMeta": {
-      "headline": { "displayName": "Headline", "purpose": "The title in the details panel." },
-      "title": { "displayName": "Title", "purpose": "Card titles, clamped to two lines, and the brand name." },
-      "body": { "displayName": "Body", "purpose": "The base text of the page and toasts." },
-      "label": { "displayName": "Label", "purpose": "Buttons, the view switch, and the search field." },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "The title in the details panel."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card titles, clamped to two lines, and the brand name."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "The base text of the page and toasts."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Buttons, the view switch, and the search field."
+      },
       "mono": {
         "displayName": "Mono",
         "purpose": "A preformatted block: terminal lines, code blocks, and tool input and result."
@@ -145,9 +163,21 @@
         "value": "0.15s",
         "purpose": "Color, background, and border changes in hover. The highlight of a menu row and of a search row moves at once."
       },
-      { "name": "press", "value": "transform 0.1s, scale(0.97)", "purpose": "Button press." },
-      { "name": "flow", "value": "1.4s linear infinite", "purpose": "The loading card shimmer." },
-      { "name": "turn", "value": "0.9s linear infinite", "purpose": "Busy and starting spinners." },
+      {
+        "name": "press",
+        "value": "transform 0.1s, scale(0.97)",
+        "purpose": "Button press."
+      },
+      {
+        "name": "flow",
+        "value": "1.4s linear infinite",
+        "purpose": "The loading card shimmer."
+      },
+      {
+        "name": "turn",
+        "value": "0.9s linear infinite",
+        "purpose": "Busy and starting spinners."
+      },
       {
         "name": "dialog",
         "value": "entry 0.2s, exit 0.15s, translateY(8px) scale(0.98)",
@@ -160,9 +190,18 @@
       }
     ],
     "breakpoints": [
-      { "name": "phone", "value": "max-width 719px" },
-      { "name": "rail", "value": "min-width 720px and max-width 1099px" },
-      { "name": "wide", "value": "min-width 1100px" }
+      {
+        "name": "phone",
+        "value": "max-width 719px"
+      },
+      {
+        "name": "rail",
+        "value": "min-width 720px and max-width 1099px"
+      },
+      {
+        "name": "wide",
+        "value": "min-width 1100px"
+      }
     ]
   },
   "components": [
@@ -274,7 +313,7 @@
       "kind": "custom",
       "description": "A table in a message of the Coordinator and in Conversation: hairline cells, the alignment of the column, and a box that scrolls.",
       "html": "<section class=\"ds-table\" aria-label=\"Table: Tab, Shows\" tabindex=\"0\"><table><thead><tr><th scope=\"col\">Tab</th><th scope=\"col\" class=\"ds-right\">Shows</th></tr></thead><tbody><tr><td>Agents</td><td class=\"ds-right\">cards</td></tr></tbody></table></section>",
-      "css": ".ds-table { overflow-x: auto; color: #ededf0; font: 400 13px / 1.55 Geist, system-ui, sans-serif; } .ds-table table { border-collapse: collapse; } .ds-table th, .ds-table td { border: 1px solid rgba(255, 255, 255, 0.07); padding: 6px 10px; vertical-align: top; overflow-wrap: normal; } .ds-table th { font-weight: 600; text-align: left; } .ds-table .ds-right { text-align: right; } .ds-table:focus-visible { border-radius: 6px; outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+      "css": ".ds-table { overflow-x: auto; color: #ededf0; font: 400 13px / 1.55 Geist, system-ui, sans-serif; } .ds-table table { border-collapse: collapse; } .ds-table th, .ds-table td { border: 1px solid rgba(255, 255, 255, 0.07); padding: 6px 10px; vertical-align: top; overflow-wrap: normal; } .ds-table th { font-weight: 600; text-align: left; } .ds-table .ds-right { text-align: right; } .ds-table:focus-visible { border-radius: 8px; outline: 2px solid #5ea2ff; outline-offset: 2px; }"
     },
     {
       "name": "Inline Code",

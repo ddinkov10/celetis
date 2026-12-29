@@ -1,5 +1,5 @@
 import { cn } from 'cn';
-import type { ComponentProps, MouseEvent, ReactNode } from 'react';
+import { type ComponentProps, type MouseEvent, type ReactNode, useState } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { IssueCount } from '../board/parts.tsx';
 import { FRAME } from '../board/row.tsx';
@@ -12,6 +12,19 @@ export const isEnabled = (node: HTMLElement) => node.getAttribute('aria-disabled
 const pressed = (action: () => unknown) => (event: MouseEvent<HTMLButtonElement>) => {
   if (isEnabled(event.currentTarget)) action();
 };
+
+function useRun(action: () => unknown) {
+  const [isRunning, setRunning] = useState(false);
+  const run = async () => {
+    setRunning(true);
+    try {
+      await action();
+    } finally {
+      setRunning(false);
+    }
+  };
+  return [isRunning, pressed(run)] as const;
+}
 
 export function TextButton({
   text,
@@ -28,6 +41,7 @@ export function TextButton({
   isDisabled?: boolean;
   action: () => unknown;
 }) {
+  const [isRunning, press] = useRun(action);
   return (
     <Button
       variant={variant}
@@ -36,7 +50,8 @@ export function TextButton({
       data-control={control}
       aria-label={label}
       aria-disabled={isDisabled}
-      onClick={pressed(action)}
+      isBusy={isRunning}
+      onClick={press}
     >
       {text}
     </Button>
@@ -58,6 +73,7 @@ export function IconControl({
   isDisabled: boolean;
   action: () => unknown;
 }) {
+  const [isRunning, press] = useRun(action);
   return (
     <Button
       variant="icon"
@@ -67,12 +83,13 @@ export function IconControl({
       title={title}
       data-control={control}
       aria-disabled={isDisabled}
+      aria-busy={isRunning || undefined}
       onClick={(event) => {
         event.stopPropagation();
-        pressed(action)(event);
+        press(event);
       }}
     >
-      <Icon name={name} />
+      <Icon name={isRunning ? 'works' : name} />
     </Button>
   );
 }

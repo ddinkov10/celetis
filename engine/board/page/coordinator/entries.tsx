@@ -94,7 +94,7 @@ function Block({ part }: { part: ChatBlock }) {
     }
     case 'quote':
       return (
-        <blockquote className="m-0 border-l-2 border-border-strong pl-[18px] text-card-foreground">
+        <blockquote className="m-0 border-l-2 border-border-strong pl-[18px]">
           <Blocks parts={part.c} />
         </blockquote>
       );
@@ -149,15 +149,7 @@ function Call({ call, onToggle }: { call: ChatCall; onToggle: OnToggle }) {
       >
         <FoldChevron isOpen={isOpen} />
         <Icon name={MARKS[call.state]} />
-        <span
-          className={cn(
-            'flex-none',
-            call.state === 'runs' && 'text-card-foreground',
-            call.state === 'failed' && 'text-destructive',
-          )}
-        >
-          {VERBS[call.state]}
-        </span>{' '}
+        <span className={cn('flex-none', call.state === 'failed' && 'text-destructive')}>{VERBS[call.state]}</span>{' '}
         <span className="flex-none font-medium text-card-foreground">{call.tool}</span>{' '}
         <span className={SUMMARY}>{call.summary}</span>
       </CollapsibleTrigger>
@@ -195,7 +187,6 @@ function Run({ entry, onToggle }: { entry: Extract<ChatEntry, { kind: 'steps' }>
       <CollapsibleTrigger
         className={cn(
           TRIGGER,
-          isLive && 'text-card-foreground',
           !isLive && !failed && '[&_.i-check]:text-ready',
           failed && '[&_.i-alert]:text-destructive',
         )}

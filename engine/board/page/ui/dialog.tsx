@@ -124,7 +124,7 @@ export function Dialog({
                 ref={titleRef}
                 tabIndex={-1}
                 className={cn(
-                  'm-0 min-w-0 flex-1 py-2.5 text-base font-semibold text-balance text-foreground outline-none',
+                  'm-0 min-w-0 flex-1 py-2.5 text-base font-semibold text-balance text-foreground',
                   TITLE_TRACKING,
                 )}
               >

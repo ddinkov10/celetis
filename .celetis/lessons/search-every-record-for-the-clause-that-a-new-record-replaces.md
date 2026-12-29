@@ -2,16 +2,39 @@
 {
   "schema": 1,
   "name": "search-every-record-for-the-clause-that-a-new-record-replaces",
-  "description": "A new ADR missed a record whose Decision held a clause that the change replaced: from the plan alone (ADR-0083 in #283, ADR-0060 in #339), behind a partial supersede of the same paragraph (ADR-0022 in #353), and from a search of literal words only (ADR-0012 and ADR-0029 in #385), and from removed lines only, with no search for the count that an added row changes (ADR-0100 in #407)",
+  "description": "A change left a false decision clause in a record that its search did not reach: the search took its words from the plan alone, stopped at a clause that another record had replaced in part, used one wording of the fact, or left out the count and the siblings of an added member (ADR-0100 in #407, ADR-0109 in #672)",
   "tags": [
     "process",
     "recurring",
     "false-negative"
   ],
-  "date": "2026-11-29",
+  "date": "2026-12-29",
   "status": "active",
-  "source": "The implement session of #407 on Claude Code, Task 3 (the decision record), 2026-11-29\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of #353 on Claude Code, final whole-branch review, 2026-11-20\n\nThe implement session of #339 on Claude Code, final whole-branch review, 2026-11-18\n\nFinal review of ddinkov10/celetis#283 (commit dce0477)",
+  "source": "The implement session of #672 on Claude Code, review of Task 8, 2026-12-29\n\nThe implement session of #407 on Claude Code, Task 3 (the decision record), 2026-11-29\n\nThe implement session of #385 on Claude Code, final whole-branch review, 2026-11-23\n\nThe implement session of #353 on Claude Code, final whole-branch review, 2026-11-20\n\nThe implement session of #339 on Claude Code, final whole-branch review, 2026-11-18\n\nFinal review of ddinkov10/celetis#283 (commit dce0477)",
   "incidents": [
+    {
+      "id": "b7c1e0a4-3d52-4f8e-9a61-672008010001",
+      "date": "2026-12-29",
+      "action": "The documents task of #672 (commit 8aea4041) listed only the hits of the words unattended, sauron, and ADR-0213, and did not edit ADR-0109.",
+      "expected": "Each record clause that lists the run inputs is true after the change adds run accept.",
+      "observed": "ADR-0109 said that each run input other than auto mode, except assist, removes the set-aside number. run accept removes none.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Review of Task 8: \"task-8-report.md lists none beyond the grep for unattended|sauron|ADR-0213.\"",
+        "reference": "#672, Task 8, review of round 0"
+      },
+      "inference": "Probable cause: step 1 of the plan task named one search pattern, and the pattern held only the removed words, not the siblings of the added member. Alternative: the implementer judged the lesson rule as covered by the pattern of the plan.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "8aea4041",
+      "brief": "The sheet of Task 8 names the lesson, and its rule says: \"when the diff adds a row, a site, a list item, or a case to a set, list the set and its sibling items\".",
+      "lesson": {
+        "name": "search-every-record-for-the-clause-that-a-new-record-replaces",
+        "revision": "8aea4041",
+        "digest": "9f86ea2dd566db59cfacf9ca9a02f746294de9f979902c44daf4f7be8c881963"
+      }
+    },
     {
       "id": "INC-407-T3-01",
       "date": "2026-11-29",
@@ -123,7 +146,7 @@
       "revision": "dce0477"
     }
   ],
-  "recurrences": 4,
+  "recurrences": 5,
   "reviews": [
     {
       "id": "3f0c6a2e-8b14-4d7a-9e51-6c2d7b9a1f03",
@@ -198,6 +221,21 @@
         "state": "not-needed",
         "detail": "The rule stays text: a count or an enumeration in prose has no fixed form, and which clause states a decision needs a reading. This review changes lesson data only."
       }
+    },
+    {
+      "id": "dae28692-0a77-4c85-946b-84a3dbc2cd25",
+      "requestDigest": "bccaec95bec963acda3d03d1bd216a3e8a226f258a0f55a9051171c7cc291e06",
+      "date": "2026-12-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #676; claude child opus/high\n\nMerge (reviewer rules): the proposal is a recurrence of the active lesson search-every-record-for-the-clause-that-a-new-record-replaces, which its incident names as not followed, and its own Fix asks for this merge. The survivor adds the part of the plan: the documents task holds the removed literals and the siblings of each added member. It also corrects the rule: it ordered the section `## Supersedes`, which the skill record-architecture-decisions no longer has and which no file of docs/adr/ holds since #439. The skill, \"Write\", act 4, edits a false clause of another record in place, and the rule now says so. The survivor keeps every incident and every prior review. This review read ADR-0109, whose clause now names an acceptance as no such input. The causes stay labeled as inference with their alternatives. The rule widens no permission, weakens no check or gate, and adds no network or credential act. No live or historical lesson holds the incident.",
+      "related": [
+        "search-the-records-for-the-siblings-of-a-new-run-input",
+        "search-every-record-for-the-clause-that-a-new-record-replaces"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "The rule stays text: a count, an enumeration, or a sibling name in prose has no fixed form, and which clause states a decision needs a reading. This review changes lesson data only."
+      }
     }
   ]
 }
@@ -216,6 +254,8 @@ In #385 (2026-11-23), commit 25a81b8 wrote ADR-0135, which replaces the facts th
 
 In #407 (2026-11-29), the plan named the literals that Task 3 searches in `docs/adr/`, all of them names of the decision, and stated that the new record replaces no clause. Task 1 added a row to the background rows of `browser.md`, "The acts". ADR-0100 states "Five rows use the background browser" and names the sixth row as the window row. That count became false. The Task 3 implementer found it, ADR-0162 supersedes the sentence in part, and the task reviewer confirmed the count.
 
+In #672 (2026-12-29), the change removed the unattended mode and added the form `run accept`. The documents task (commit 8aea4041) searched the records only for `unattended`, `sauron`, and `ADR-0213`. ADR-0109 said that each run input other than auto mode, except assist, removes the set-aside number, and `run accept` removes none. The task review found the false clause, and the repair corrected ADR-0109.
+
 ## Root cause
 
 Inferred for #283: the record was written from the list of the plan, with no search of the record store for the literal of each replaced clause. The plan said "at least ADR-0085", which can read as a complete list. The evidence does not show which cause dominated.
@@ -228,13 +268,15 @@ Inferred for #385: the search took its terms from the wording of the removed lin
 
 Inferred for #407: the rule took its literals from each removed or changed line of the diff. An added row removes no line, so the rule gave no literal for a count or an enumeration that the row makes false. Alternative: the plan was written before the diff existed, and its search list was never revised against the diff. The evidence does not separate the two.
 
+Inferred for #672: step 1 of the plan task named one search pattern, and it held only the removed words, not the siblings of the added form. The sheet of the task named this lesson, but no step of the plan carried its part about siblings. Alternative: the implementer judged that the pattern of the plan covered the rule.
+
 ## Fix
 
-Proposed: before the record is committed, derive the literals that the decision replaces from each line that the diff of the change removes or changes in agent text, in a document, or in code that carries a recorded behavior (a printed line, a refusal, a warning), add the literals that the plan names, search each record file for each literal, and classify each match as replaced in part, context, or unchanged. For a match in a clause that a later record already supersedes in part, read the sentences that the later Supersedes item names, and classify each other sentence of the clause on its own. Write the replaced fact as a statement first, and list its likely wordings (the adjective and the noun form, the subject and the verb), because an older record can state the same fact in other words. When the diff adds a row, a site, a list item, or a case to a set, also search the records for the counts and the enumerations of that set (number words and digits, "row", "the only", and the names of the sibling items), because an added member removes no line. A structural check is not proposed: which words of a changed line are a decision literal, whether a match is a clause or only evidence, and which sentence of a clause states a decision need a reading. A possible check that prints, for a new record, the records whose decision text holds a sentence that the diff of the same branch removed from an agent file, is a separate follow-up and is not authorized here.
+Proposed: the plan gives its documents task two lists, the removed or changed literals and the siblings of each added member, and the task completes both lists from the diff. The incidents before #439 speak of the section `## Supersedes`. Since #439 the store holds only current decisions, so a clause that a change makes false is edited in place, and no such section names it. A structural check is not proposed: which words of a changed line are a decision literal, whether a match is a clause or only evidence, and which sentence of a clause states a decision need a reading.
 
 ## Rule
 
-Applies when a new decision record replaces part of earlier decisions (a path, a name, a value, a behavior, or a rule). Action: list each literal that the decision replaces, from each removed or changed line of the diff of the change (agent text, documents, and code lines that carry a recorded behavior, for example a printed warning or a refusal) and from the plan or brief, not from the plan or brief alone; add each other wording of the same fact, for example both `is private` and `private repository`, and both the name of a workflow and the phrase `workflow runs`; when the diff adds a row, a site, a list item, or a case to a set, list the set and its sibling items, and add the count of the set (number words and digits), `row`, `the only`, and each sibling name; search every record file for each one, and add each record whose decision clause holds a match to `## Supersedes`; a match in evidence or context stays out, with its reason. When another record already supersedes the matched clause in part, that earlier item covers only the sentences that it names: compare each other sentence of the clause with the new decision. Check: the report lists the wordings that were searched, also the counts and the enumerations of each set that the diff adds a member to; for each line that the diff removes or changes, the search of its decision literals and their other wordings over the record store finds no decision clause that the new record neither supersedes nor names as unchanged, and each sentence of each matched clause is named by an earlier Supersedes item, named by the new record, or true after the change.
+Applies when a change replaces part of a recorded decision (a path, a name, a value, a behavior, or a rule), or adds a member to a set that a record can list or count (a row, a site, a form, a run input, a state, or a cause), and when a plan writes the documents task of such a change. Action: make two lists from the diff of the change (agent text, documents, and code lines that carry a recorded behavior, for example a printed warning or a refusal) and from the plan or brief, not from the plan or brief alone. The first list holds each literal that the change removes or replaces, with each other wording of the same fact, for example both `is private` and `private repository`. The second list holds, for each added member, the names of its siblings, the count of the set (number words and digits), `row`, `the only`, and `except`. A plan names both lists in the task. Search every record file for each item, read each sentence of each matched decision clause, and edit in place each clause that the change makes false. A match in evidence or context stays, with its reason. Check: the report gives both lists and the result of each search, and each sentence of each matched decision clause is true after the change.
 
 ## Related lessons
 

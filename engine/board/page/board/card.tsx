@@ -296,7 +296,11 @@ export const Card = memo(function Card({
           <p className="m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]">{sentence}</p>
         )}
         {card.warning && <p className={WARNING}>{card.warning}</p>}
-        {aside && <p className={WARNING}>{aside}</p>}
+        {aside && (
+          <p className={WARNING} role="status">
+            {aside}
+          </p>
+        )}
         {refusal && <p className={WARNING}>{refusal}</p>}
         {card.state === 'held' && <HeldPanel card={card} />}
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">

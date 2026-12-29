@@ -225,7 +225,9 @@ test('2b a guard keeps the hover of each caller', async ({ page, board }) => {
   await expect(toEnd).toBeVisible();
   const card_ = await css(toEnd, 'background-color');
   await hovered(toEnd);
-  same({ card: card_, hover: await css(toEnd, 'background-color') });
+  const hover = await css(toEnd, 'background-color');
+  expect(hover).not.toBe(card_);
+  expect(hover, 'an opaque fill, so the log does not show through').not.toMatch(/^rgba|\//);
 });
 
 test('3a an unknown start is a sentence that names no other button', async ({ page, board }) => {

@@ -143,7 +143,7 @@ test('a queue failure with no JSON body names the status', async ({ page, board 
   await openQueue(page);
   await page.locator(`[data-control="down-${A}"]`).click();
   const notice = page.getByRole('region', { name: 'Notifications' });
-  await expect(notice).toContainText('Queue action needs a refresh');
+  await expect(notice).toContainText('Move failed');
   await expect(notice).toContainText('the server answered 500');
 });
 

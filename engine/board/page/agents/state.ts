@@ -1,7 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import type { AgentOrder, Host } from '../../../lib/config/core.ts';
 import type { Registry } from '../../../lib/host/names.ts';
-import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type {
   AgentPickerView,
   AgentReplaceConflict,
@@ -12,7 +11,7 @@ import type {
 } from '../../types.ts';
 import { clock, failedRead } from '../../view.ts';
 import { shellStore } from '../store.ts';
-import { post, SERVER_DOWN } from '../ui.ts';
+import { post, SERVER_DOWN, toastServerDown } from '../ui.ts';
 
 export class OrderConflict extends Error {
   constructor(
@@ -143,14 +142,6 @@ const replaceOrder = async (order: readonly Host[], expectedVersion: string): Pr
     void shellStore.handlers().readAgain();
   }
 };
-const retryWait = async (number: IssueKey, waitId: string) => {
-  const outcome = await post('/api/run', { number, waitId } satisfies RunRequest, 'Try again failed', {
-    timeout: 150_000,
-  });
-  void shellStore.handlers().readAgain();
-  if (outcome.status !== 'accepted') throw new Error(outcome.error ?? SERVER_DOWN);
-};
-
 const commit = async (next: readonly Host[], success: string) => {
   if (!confirmed || saving || same(next, confirmed.order) || !next.length) return;
   const version = confirmed.version;
@@ -200,12 +191,17 @@ const retry = async (wait: QuotaWait) => {
   retrying.add(wait.waitId);
   redraw();
   try {
-    await retryWait(wait.number, wait.waitId);
+    const request = { number: wait.number, waitId: wait.waitId } satisfies RunRequest;
+    const outcome = await post('/api/run', request, 'Try again failed', { timeout: 150_000 });
+    void shellStore.handlers().readAgain();
     say('');
-    announce(`Try again requested for #${wait.number}. Its run starts one attempt with the current order.`);
-  } catch (cause) {
-    say(`Try again of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`, wait.waitId);
-    announce(notice);
+    if (outcome.status === 'accepted')
+      announce(`Try again requested for #${wait.number}. Its run starts one attempt with the current order.`);
+    else if (outcome.error === undefined) toastServerDown('Try again failed');
+    else {
+      say(`Try again of #${wait.number} failed: ${outcome.error}`, wait.waitId);
+      announce(notice);
+    }
   } finally {
     retrying.delete(wait.waitId);
     redraw();

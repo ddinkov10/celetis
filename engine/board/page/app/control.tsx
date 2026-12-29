@@ -37,7 +37,7 @@ function Automation({ daemon, isDown }: { daemon: DaemonView | null; isDown: boo
       <SettingsRow
         id="ctl-auto-mode"
         label="Auto mode"
-        value={isDown ? SERVER_DOWN : auto ? capital(auto) : 'Not read yet'}
+        value={isDown ? <span className="text-caution">{SERVER_DOWN}</span> : auto ? capital(auto) : 'Not read yet'}
         help={isDown ? undefined : 'The daemon starts each auto step by itself.'}
       />
       {command && (

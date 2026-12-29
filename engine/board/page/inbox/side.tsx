@@ -18,6 +18,8 @@ import { agentSessions } from './slots.ts';
 const SMALL = 'text-xs text-muted-foreground tabular-nums';
 const NAME = cn(FRAME_TITLE, 'mr-auto');
 const TITLE = 'line-clamp-2 text-sm wrap-anywhere';
+const ROW =
+  'flex min-h-11 w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid';
 
 function Panel({
   title,
@@ -46,7 +48,6 @@ function Panel({
 export function AgentsPanel({ board, now }: { board: Board; now: number }) {
   const { working, max, error, line } = board.slots;
   const listed = agentSessions(board);
-  const over = max !== null && working > max;
   const [isExplained, setExplained] = useState(false);
   return (
     <Panel
@@ -59,13 +60,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
           <Collapsible className="contents" open={isExplained} onOpenChange={setExplained}>
             <CollapsibleTrigger
               render={
-                <Button
-                  variant="quiet"
-                  className={cn(
-                    '-mr-2 h-7 gap-1 px-2 tabular-nums phone:h-11 phone:min-w-11',
-                    over && 'text-needs [&:hover:not([aria-disabled=true])]:text-needs',
-                  )}
-                />
+                <Button variant="quiet" className="-mr-[11px] h-7 gap-1 tabular-nums phone:h-11 phone:min-w-11" />
               }
             >
               <FoldChevron isOpen={isExplained} />
@@ -99,11 +94,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
         <ol className="m-0 -mx-2 grid list-none p-0" data-list="agents">
           {listed.map((card) => (
             <li key={keyOf(card)} data-key={keyOf(card)}>
-              <button
-                type="button"
-                className="flex min-h-11 w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
-                onClick={() => openDetails(keyOf(card))}
-              >
+              <button type="button" className={ROW} onClick={() => openDetails(keyOf(card))}>
                 <Mark card={card} registry={board.registry} />
                 <span className="grid min-w-0 gap-0.5">
                   <span className={cn(TITLE, 'font-medium text-foreground')}>{card.title}</span>
@@ -121,34 +112,46 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
               </button>
             </li>
           ))}
-          {line.map((waiter, at) => (
-            <li key={waiter.id} className="flex items-start gap-2.5 px-2 py-2" data-key={waiter.id}>
-              <span className="grid size-[18px] flex-none place-items-center text-muted-foreground">
-                <Icon name="clock" />
-              </span>
-              <span className="grid min-w-0 gap-0.5">
-                <span className={cn(TITLE, 'text-card-foreground')}>
-                  {cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`}
+          {line.map((waiter, at) => {
+            const card = cardOf(board, waiter.issue);
+            const row = (
+              <>
+                <span className="grid size-[18px] flex-none place-items-center text-muted-foreground">
+                  <Icon name="clock" />
                 </span>
-                <MetaLine
-                  parts={[
-                    {
-                      key: 'state',
-                      content: (
-                        <span className="font-medium text-card-foreground">
-                          {at === 0 ? 'Starts next' : 'Waits for a slot'}
-                        </span>
-                      ),
-                    },
-                    { key: 'step', content: waiter.step },
-                    { key: 'number', content: `#${waiter.issue}` },
-                    { key: 'reason', content: waiter.reason },
-                    { key: 'age', content: age(iso(waiter.at), now) },
-                  ]}
-                />
-              </span>
-            </li>
-          ))}
+                <span className="grid min-w-0 gap-0.5">
+                  <span className={cn(TITLE, 'text-card-foreground')}>{card?.title ?? `#${waiter.issue}`}</span>
+                  <MetaLine
+                    parts={[
+                      {
+                        key: 'state',
+                        content: (
+                          <span className="font-medium text-card-foreground">
+                            {at === 0 ? 'Starts next' : 'Waits for a slot'}
+                          </span>
+                        ),
+                      },
+                      { key: 'step', content: waiter.step },
+                      { key: 'number', content: `#${waiter.issue}` },
+                      { key: 'reason', content: waiter.reason },
+                      { key: 'age', content: age(iso(waiter.at), now) },
+                    ]}
+                  />
+                </span>
+              </>
+            );
+            return (
+              <li key={waiter.id} data-key={card ? keyOf(card) : waiter.id}>
+                {card ? (
+                  <button type="button" className={ROW} onClick={() => openDetails(keyOf(card))}>
+                    {row}
+                  </button>
+                ) : (
+                  <div className="flex items-start gap-2.5 px-2 py-2">{row}</div>
+                )}
+              </li>
+            );
+          })}
         </ol>
       )}
     </Panel>

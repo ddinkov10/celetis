@@ -97,6 +97,7 @@ export function AddList({ queue }: { queue: QueueState }) {
                 onOpen={() => openIssue(number, 'status', 'history')}
                 sign={cardSign(card)}
                 step={card.state ? card.step : null}
+                facts={card.failure ? [{ key: 'failure', content: card.failure.label }] : []}
                 acts={
                   <TextButton
                     text="Add"
