@@ -5,7 +5,7 @@ import { isAbsolute, join, resolve, sep } from 'node:path';
 export type SkillInfo = { id: string; name: string; description?: string; path: string; content: string };
 
 type SkillDraft = { get(id: string): unknown; add(skill: SkillInfo): void };
-type ToolCall = { tool: string; sessionID: string; id: string; input: Record<string, unknown> };
+type ToolCall = { tool: string; sessionID: string; id: string; input: Record<string, unknown>; codemode?: boolean };
 type ToolResult = ToolCall & ({ status: 'completed'; result: unknown } | { status: 'error'; error: unknown });
 type ToolHook = {
   (name: 'execute.before', handler: (event: ToolCall) => Promise<void>): unknown;
@@ -215,7 +215,7 @@ function resultContent(event: ToolResult): { result: object; content: { type: st
 async function take(ctx: PluginContext, session: Routed, event: ToolResult): Promise<void> {
   const { sessionID, tool, input } = event;
   if (session.off || !openCodeSession.test(sessionID)) return;
-  const output = resultContent(event);
+  const output = event.codemode ? null : resultContent(event);
   const result = output?.content.flatMap((item) => (item.type === 'text' ? (item.text ?? []) : [])).join('\n');
   const row = `${JSON.stringify({ at: Date.now(), tool, input, result })}\n`;
   if (session.directory === undefined) {

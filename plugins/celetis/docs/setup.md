@@ -538,9 +538,8 @@ project plugin `.opencode/plugins/celetis.ts`. The file has the bytes of the plu
 engine that runs setup.
 
 At the start of an OpenCode session, the plugin runs `celetis --agent opencode root`. It adds each
-skill of the `plugins/celetis/skills` folder of that root. OpenCode adds the skill folders and the
-`skills` entries later, and a later skill with the same ID replaces a skill of the plugin. So a
-skill of the person with a Celetis ID wins in a plain session. In a step session, the `skills` entry
+skill of the `plugins/celetis/skills` folder of that root. A skill of the person with a Celetis ID
+wins in a plain session. In a step session, the `skills` entry
 of the session gives the Celetis skills of the engine, and they win.
 
 The plugin needs `celetis` on `PATH`. When it cannot read the skills, it adds none. It then writes

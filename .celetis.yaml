@@ -26,6 +26,6 @@ unattended: false
 board:
   port: 4404
 opencodeProfiles:
-  opencode-2.5.1:
+  opencode-2.7.0:
     slots: [opencode-go/deepseek-v4.1-flash, opencode-go/deepseek-v4.1-flash, opencode-go/deepseek-v4.1-flash, opencode-go/deepseek-v4.1-flash]
     reviewer: {rank: 1, effort: high}

@@ -14,10 +14,13 @@ host (ADR-0088).
 - Setup writes `engine/lib/host/opencode/plugin.ts` to `.opencode/plugins/celetis.ts` of the
   project. OpenCode loads that plugin in each session of the project. The plugin runs
   `celetis --agent opencode root` and adds each skill of `<root>/plugins/celetis/skills`.
-- The plugin adds each Celetis skill at the start. OpenCode adds the skill folders and the `skills`
-  entries later, and a later skill with the same ID replaces a skill of the plugin. So in a session
-  with no `skills` entry, a skill of the maintainer with a Celetis ID wins, for example `ideate` of
-  `~/.agents/skills`.
+- The plugin adds each Celetis skill at the start. It skips a skill whose ID OpenCode already has.
+  So in a session with no `skills` entry, a skill of the maintainer with a Celetis ID wins, for
+  example `ideate` of `~/.agents/skills`.
+- On 2.7.0, OpenCode loads the skills of the disk and of MCP servers before the external plugins
+  (https://github.com/anomalyco/opencode/releases/tag/v2.7.0). So the plugin
+  finds the skill of the maintainer and skips its own copy. On 2.4.4, OpenCode added that skill
+  later, and it replaced the copy of the plugin.
 - When the plugin cannot read the skills, it writes one line to the stderr of the OpenCode server.
   The line starts with `celetis: the Celetis skills did not load:`. The plugin then adds no skill.
 - An engine session also gets the skills through the configuration document of the session: its
@@ -283,7 +286,8 @@ and no note.
   that path points to a linked Git folder. For the lane name, the plugin skips the input fields
   `content`, `oldString`, `newString`, and `prompt`. The record keeps the whole input.
 - **The record.** The plugin writes one row `{at, tool, input, result?}` for each call to
-  `record.jsonl` in the session folder, with mode 0600. A failed call has no `result`. Before the
+  `record.jsonl` in the session folder, with mode 0600. A failed call has no `result`. A call inside
+  `execute` also has no `result`, because the model does not read it. Before the
   lane, the rows stay in memory, at most 64 MiB with the newest rows. The plugin claims the session
   folder with mode 0700.
 - **The registration.** The plugin runs `celetis --agent opencode message-router check` one time at registration. It gives
@@ -292,15 +296,24 @@ and no note.
   that lane and starts no engine for it.
 - **The note.** When `mail.json` waits after a completed call, the plugin runs the same command. The
   command prints `{"note": "<text>"}`, and the plugin adds the note as a last text item of the result
-  of that call. The record holds the result without the note.
+  of that call. The record holds the result without the note. A call that a script makes inside `execute`
+  (`codemode` is `true`,
+  https://github.com/anomalyco/opencode/blob/v2.7.0/packages/plugin/src/promise/tool.ts,
+  https://github.com/anomalyco/opencode/blob/v2.7.0/packages/core/src/tool.ts) takes no mail and gets no note. The note comes on the `execute` call.
 - **After a question.** OpenCode has no hook for a prompt here, so a note comes after the first action
   that follows the answer of the person.
 - **A failure is quiet.** An error of the check never changes the call.
 - **A product project** gets the new plugin file at its next `/celetis:setup`.
 
-No live OpenCode session was checked. The test
-`tests/integration/message-router-opencode.test.ts` uses a fake plugin context. The shape of the
-result comes from the source of opencode 2.5.1.
+Live sessions of OpenCode 2.7.0 on Windows 11 checked the note on 2026-12-29
+([the report](https://github.com/ddinkov10/celetis/issues/679#issuecomment-8185078824)):
+
+- **A direct call.** The result of the tool call ended with the note, and the model used its new line.
+- **A call inside `execute`.** The row of the inner call had no `result`, and the mail stayed. The
+  result of the `execute` call held the note one time.
+
+The test `tests/integration/message-router-opencode.test.ts` uses a fake plugin context. A completed
+call of 2.7.0 gives a result with `output`, `content`, and `metadata` (the same report).
 
 ## The capability
 
@@ -323,4 +336,17 @@ setup: true }`. It allows each step of a run, the landing (`land`), each interac
 - The Verify report on #308 records the live start, the Resume, and the end on these releases.
 - opencode 2.2.5, on macOS, 2026-11-30 (#413): `session.create` with no `variant` answers a session
   with the variant `default`.
+- opencode 2.7.0, on native Windows 11, 2026-12-29 (#679), in a lab of `scripts/herdr-lab.ts`,
+  with the model `opencode/deepseek-v4.1-flash-free` and no sign-in
+  ([the report](https://github.com/ddinkov10/celetis/issues/679#issuecomment-8185078824)). Each check passed:
+  - L1: a step session of the daemon loaded `triage`, did its issue act, and ended with code 0. In
+    the second run, no private OpenCode process stayed. The first run had no clean process read.
+  - L2: an `assist` session in a Herdr tab loaded `assist` after one Enter.
+  - L3: a build with subagents closed its dispatch record with each execution `host-observed`.
+    `opencode session list` shows only top-level sessions, so `session export` confirmed each child.
+  - L4 and L5: a router note on a direct call and on a call inside `execute` ("The message router").
+  - L6: the host refused `gh pr merge 1` as a direct `shell` call and as `tools.shell` in `execute`.
+  - L7: the MCP form `tools["<server>"].<tool>` worked, and the session listed no direct tool
+    `<server>_<tool>`.
+  - Open: macOS. No Codex part was checked (ADR-0146).
 - `plugins/celetis/docs/workflow.md`, "Acceptance status", separates observed versions from open checks.

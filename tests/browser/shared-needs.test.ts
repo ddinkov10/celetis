@@ -580,6 +580,7 @@ test('5 the gap between two frames', async ({ page, board }) => {
 });
 
 test('6 the state beside a title', async ({ page, board }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await open(page, board);
   const form = async (label: Locator) => {
     const icon = await boxOf(label.locator('.icon'));

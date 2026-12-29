@@ -35,8 +35,17 @@ export function openLab({
   writeFileSync(join(fixture, 'bin/gh'), '#!/bin/sh\necho "gh: the lab has no GitHub" >&2\nexit 1\n', { mode: 0o755 });
   if (claude) writeFileSync(join(fixture, 'bin/claude'), claude, { mode: 0o755 });
   if (engine) {
-    const words = [process.execPath, ...bunArgs(join(checkout, 'engine/celetis'), [])].map((word) => `'${word}'`);
-    writeFileSync(join(fixture, 'bin/celetis'), `#!/bin/sh\nexec ${words.join(' ')} "$@"\n`, { mode: 0o755 });
+    const words = [process.execPath, ...bunArgs(join(checkout, 'engine/celetis'), [])];
+    writeFileSync(
+      join(fixture, 'bin/celetis'),
+      `#!/bin/sh\nexec ${words.map((word) => `'${word}'`).join(' ')} "$@"\n`,
+      { mode: 0o755 },
+    );
+    if (process.platform === 'win32')
+      writeFileSync(
+        join(fixture, 'bin/celetis.cmd'),
+        `@echo off\r\n${words.map((word) => `"${word}"`).join(' ')} %*\r\n`,
+      );
   }
   const hostFlag = process.env.CLAUDE_CODE_REMOTE === 'true' ? ['--host', 'claude'] : [];
   const started = herdrLab(

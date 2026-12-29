@@ -55,7 +55,7 @@ writeFileSync(out, JSON.stringify(events.map((event) => (event.result?.content[0
 
 afterAll(() => lab.close(), 120_000);
 
-type Call = { input?: object; status?: string; size?: number; between?: string[] };
+type Call = { input?: object; status?: string; size?: number; between?: string[]; tool?: string; codemode?: boolean };
 
 async function run(
   sessionID: string,
@@ -74,7 +74,8 @@ async function run(
       out,
     }),
   );
-  await lab.inLab(lab.project, 'env', ...(bin ? [`PATH=${bin}:/usr/bin:/bin`] : []), process.execPath, driver, file);
+  if (bin) await lab.inLab(lab.project, 'env', `PATH=${bin}:/usr/bin:/bin`, process.execPath, driver, file);
+  else await lab.inLab(lab.project, process.execPath, driver, file);
   return JSON.parse(readFileSync(out, 'utf8')) as ({ content: { type: string; text: string }[] } | null)[];
 }
 
@@ -175,6 +176,31 @@ test('a waiting mail goes into the result', async () => {
   expect(second?.content).toEqual([{ type: 'text', text: 'old 1' }]);
   expect(existsSync(one.files.mail)).toBe(false);
   expect(rows(one.files.record).map((row) => row.result)).toEqual(['old 0', 'old 0', 'old 1']);
+}, 120_000);
+
+test('a call inside execute leaves the mail for the execute call', async () => {
+  const one = await lane('0000012-nested');
+  const input = { workdir: one.root };
+  const nested = { tool: 'shell', codemode: true, input };
+  await run(one.session, [nested]);
+  expect(existsSync(one.files.session)).toBe(true);
+  send(one.files.mail);
+  const [inner] = await run(one.session, [nested]);
+  expect(inner?.content).toEqual([{ type: 'text', text: 'old 0' }]);
+  expect(existsSync(one.files.mail)).toBe(true);
+  const [outer, next] = await run(one.session, [
+    { tool: 'execute', codemode: false, input },
+    { tool: 'shell', codemode: false, input },
+  ]);
+  expect(outer?.content).toEqual([
+    { type: 'text', text: 'old 0' },
+    { type: 'text', text: noteText([landed()], new Set([commit])) },
+  ]);
+  expect(next?.content).toEqual([{ type: 'text', text: 'old 1' }]);
+  expect(existsSync(one.files.mail)).toBe(false);
+  const kept = rows(one.files.record);
+  expect(kept.map((row) => row.input)).toEqual([input, input, input, input]);
+  expect(kept.map((row) => row.result)).toEqual([undefined, undefined, 'old 0', 'old 1']);
 }, 120_000);
 
 test('a failed call leaves the mail', async () => {

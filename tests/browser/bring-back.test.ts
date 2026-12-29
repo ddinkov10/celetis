@@ -8,11 +8,22 @@ import { boardTest, titles } from './fixture.ts';
 const revision = 'a'.repeat(40);
 
 const installEngine = (home: string) => {
-  const versions = join(home, '.local/share/celetis/versions', revision);
+  const data = join(home, '.local/share/celetis');
+  const versions = join(data, 'versions', revision);
   mkdirSync(versions, { recursive: true });
   symlinkSync(resolve(import.meta.dirname, '../../engine'), join(versions, 'engine'));
-  mkdirSync(join(home, '.local/bin'), { recursive: true });
-  symlinkSync(`../share/celetis/versions/${revision}/engine/celetis`, join(home, '.local/bin/celetis'));
+  const bin = join(home, '.local/bin');
+  mkdirSync(bin, { recursive: true });
+  if (process.platform !== 'win32') {
+    symlinkSync(`../share/celetis/versions/${revision}/engine/celetis`, join(bin, 'celetis'));
+    return;
+  }
+  writeFileSync(join(data, 'current'), `${revision}\n`);
+  writeFileSync(join(bin, 'celetis'), '"$base/.local/share/celetis/versions/$revision/engine/celetis"');
+  writeFileSync(
+    join(bin, 'celetis.cmd'),
+    String.raw`"%CELETIS_HOME%\.local\share\celetis\versions\%revision%\engine\celetis"`,
+  );
 };
 
 const test = boardTest(async (lab, numbers) => {

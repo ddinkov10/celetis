@@ -924,6 +924,13 @@ Claude Code and Codex TUI/CLI only (ADR-0016). A desktop probe has its own recor
 UNRUN desktop probe does not block complete CLI checks, and a desktop success does not close a CLI
 gap. An observed version is no minimum version.
 
+- **OpenCode 2.7.0 (#679).** partial. Hosts: OpenCode 2.7.0 (`@opencode/cli` from npm) on native
+  Windows 11, with the model `opencode/deepseek-v4.1-flash-free` and no sign-in, in a lab of
+  `scripts/herdr-lab.ts` on 2026-12-29. All live checks passed. L1 was a
+  step session of the daemon, and L2 an `assist` session in a tab. L3 was a build with subagents.
+  L4 was a router note on a direct call, and L5 one on a call inside `execute`. L6 was the
+  direct-merge policy, and L7 the MCP call form. Open: macOS, and Codex (ADR-0146). Evidence:
+  [the live checks](https://github.com/ddinkov10/celetis/issues/679#issuecomment-8185078824).
 - **E2e tests in the lanes (#493).** partial. Hosts: Claude Code 2.1.353 and OpenCode 2.5.1 (their
   `--version` output on 2026-12-20). Tools: e2e 0.26.1, @e2e-dev/web 0.17.2, @e2e-dev/mobile 0.13.1,
   agent-device 0.21.45, with an iOS simulator (iPhone 17, iOS 26.3) on macOS with Xcode 27.3. Open:
