@@ -31,12 +31,12 @@ test('a failed retry notice goes with its wait', async ({ page, board }) => {
   await page.goto(board);
   await go(page, 'Control');
   await page.locator('[data-wait="w1"]').click();
-  const notice = page.locator('#agent-picker p:not(.sr-only)', { hasText: `Retry of #${A} failed` });
+  const notice = page.locator('#agent-picker p:not(.sr-only)', { hasText: `Try again of #${A} failed` });
   await expect(notice).toBeVisible();
   isWaiting = false;
   await nextPoll(page);
   await expect(page.locator('[data-wait="w1"]')).toHaveCount(0);
-  await expect(page.locator('#agent-picker p:not(.sr-only)', { hasText: 'Retry of' })).toBeHidden();
+  await expect(page.locator('#agent-picker p:not(.sr-only)', { hasText: 'Try again of' })).toBeHidden();
 });
 
 test('a queue act is closed when the board read fails', async ({ page, board }) => {

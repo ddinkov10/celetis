@@ -860,7 +860,7 @@ test('20 a first read that failed shows the error and no reading line', async ({
     await expect(history.getByText('Reading the history', { exact: true })).toHaveCount(0);
     await expect(page.getByRole('button', { name: `Control, Issues: ${down}` })).toBeVisible();
     await area(page, 'Control');
-    await expect(page.locator('#ctl-auto').getByText('No daemon answers', { exact: true })).toBeVisible();
+    await expect(page.locator('#ctl-auto').getByText(down, { exact: true })).toBeVisible();
   };
   await unread();
   await expect.poll(() => reads, { timeout: 15_000 }).toBeGreaterThan(1);

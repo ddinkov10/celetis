@@ -6,7 +6,7 @@ import { knownAgent } from '../../view.ts';
 import { queueSize } from '../home.ts';
 import { shellStore } from '../store.ts';
 import { toast } from '../toast/toast.ts';
-import { announce } from '../ui.ts';
+import { announce, toastServerDown } from '../ui.ts';
 
 export type QueueState = Readonly<{
   board: Board | null;
@@ -78,6 +78,7 @@ const request = async (action: QueueAction) => {
   busy = true;
   announce('Saving the queue');
   emit();
+  let isDown = false;
   try {
     const response = await fetch('/api/queue', {
       method: 'POST',
@@ -87,6 +88,9 @@ const request = async (action: QueueAction) => {
         ...(action.kind === 'add' && chosenHost(submitted?.record) ? { agent: chosenHost(submitted?.record) } : {}),
       }),
       signal: AbortSignal.timeout(150_000),
+    }).catch((cause: unknown) => {
+      isDown = cause instanceof TypeError;
+      throw cause;
     });
     const body = (await response.json().catch(() => null)) as QueueView | { error?: unknown } | null;
     if (!response.ok || body === null)
@@ -95,10 +99,12 @@ const request = async (action: QueueAction) => {
     announce(action.kind === 'add' ? `#${action.number} is saved in the queue` : 'The queue is saved');
   } catch (error) {
     uncertain = true;
-    toast('Queue action needs a refresh', {
-      detail: error instanceof Error ? error.message : String(error),
-      isError: true,
-    });
+    if (isDown) toastServerDown();
+    else
+      toast('Queue action needs a refresh', {
+        detail: error instanceof Error ? error.message : String(error),
+        isError: true,
+      });
     try {
       const response = await fetch('/api/queue', { signal: AbortSignal.timeout(30_000) });
       if (!response.ok) throw new Error('Queue state is unavailable');

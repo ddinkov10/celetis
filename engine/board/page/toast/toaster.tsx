@@ -12,7 +12,6 @@ const MARK = 'grid size-5 flex-none place-items-center rounded-sm [&_.icon]:size
 const OK = 'bg-[color-mix(in_srgb,var(--ready)_14%,transparent)] text-ready';
 const ERROR = 'bg-[color-mix(in_srgb,var(--danger)_14%,transparent)] text-destructive';
 const DETAIL = 'm-0 mt-px block text-[0.78125rem] text-card-foreground first-letter:uppercase';
-const CODE = 'rounded-xs bg-accent px-[5px] py-px text-[0.75rem] leading-[1.4] font-normal text-foreground';
 
 const withCode = (text: string) => {
   const node: ReactNode[] = [];
@@ -20,7 +19,7 @@ const withCode = (text: string) => {
     if (part)
       node.push(
         index % 2 ? (
-          <code key={index} className={CODE}>
+          <code key={index} className="inline-code">
             {part}
           </code>
         ) : (

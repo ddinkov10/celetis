@@ -72,6 +72,7 @@ function RowBody({ host, rank, name, detail }: { host: Host; rank: number | null
 }
 
 function WaitLine({ wait, isBusy }: { wait: QuotaWait; isBusy: boolean }) {
+  const label = isBusy ? 'Trying again' : 'Try again';
   return (
     <div className="mx-2.5 my-1.5">
       <p className="mx-0 mt-0 mb-1.5 text-[0.75rem] text-card-foreground">
@@ -86,11 +87,11 @@ function WaitLine({ wait, isBusy }: { wait: QuotaWait; isBusy: boolean }) {
         size="action"
         className="phone:min-h-11 active:scale-none active:[transform:scale(0.97)]"
         data-wait={wait.waitId}
-        aria-label={`Retry #${wait.number} with the current agent order`}
+        aria-label={`${label} #${wait.number}`}
         aria-busy={isBusy ? 'true' : undefined}
         onClick={() => void agentStore.retry(wait)}
       >
-        {`Retry #${wait.number}`}
+        {label}
       </Button>
     </div>
   );

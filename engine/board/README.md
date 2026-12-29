@@ -183,8 +183,8 @@ The server reads the page files at each request, but runs the server code and th
 it loaded at its start. A native replacement can remove resources that open work still needs, so
 reload or restart the affected work. Each Assist, Accept, Make visual, and New intake press reads the
 installed engine again. After `celetis update`, the next such press runs the new engine with no
-restart. A Run, Resume, Retry, or queue action goes to the daemon, which runs the engine of the
-board, so a press never meets a daemon of another revision. A fresh session loads changed skills; an
+restart. A Run, Resume, Try again, or queue action goes to the daemon, which runs the engine of the
+board. So a press never meets a daemon of another revision. A fresh session loads changed skills; an
 open session does not. A change of `board.port` needs a restart of the daemon. A change of `gates`
 in the main `.celetis.yaml` shows at the next read ("The data").
 
@@ -508,9 +508,9 @@ sees a live session with no record during the takeover
 | `ready` | Needs you when `started` or `urgent`, else Idle | `next <step>` |
 
 - A row whose live run waits because every included agent is limited makes a card in Needs you, in
-  the group `Paused by usage limits`. Its main button opens the agent order, which has its Retry. A
-  recovery record whose daemon definitely ended adds a warning to the card of its row. Run then
-  starts the step again. A failed read of the daemon keeps the wait.
+  the group `Paused by usage limits`. Its main button opens the agent order, which has its `Try again`
+  button. A recovery record whose daemon definitely ended adds a warning to the card of its row.
+  Run then starts the step again. A failed read of the daemon keeps the wait.
 - Land of a `held` card sends the head and the patch that the card shows, and the daemon refuses a
   mismatch. Land is disabled when the `tip` of a `held` row is `null`, because the board cannot read
   the tip. A `tip` that differs from the `head` gives a warning and keeps Land enabled, because the
@@ -628,9 +628,9 @@ one.
 
 One row for each press or read. The request bodies are the Zod schemas of
 `engine/board/requests.ts`, and the conditions and the refusals of each press are in
-`engine/board/presses.ts`. Run, Resume, Retry, Set aside, Stop, Land, Discard, and each queue action
-are requests of the master daemon: the board opens no tab and starts no terminal for them, and the
-daemon opens any session tab.
+`engine/board/presses.ts`. Run, Resume, Try again, Set aside, Stop, Land, Discard, and each queue
+action are requests of the master daemon. The board opens no tab and starts no terminal for them,
+and the daemon opens any session tab.
 
 | Press or read | What the server does |
 |---|---|
@@ -638,7 +638,7 @@ daemon opens any session tab.
 | Run | One `POST /run`. The daemon opens the session tab `#<n> <step>` in the background. A `Run at <level>` entry sends the level. |
 | Resume | One `POST /resume`. The daemon checks the saved session and opens the session tab as for Run. |
 | A queue action | One `POST /queue/action`. The answer is the persisted `QueueView`. For a new wake, the daemon starts each due queue run in the same request. |
-| Retry | One `POST /retry` ("Retry of a usage-limit wait"). |
+| Try again in Control | One `POST /retry` ("Retry of a usage-limit wait"). |
 | Set aside | One `POST /aside` with the issue number. It opens no tab. |
 | Stop | One `POST /halt` with the issue number and the terminal of the session. The daemon ends the session and sets the issue aside. |
 | Land | One `POST /held-land` with the issue number, the head, and the patch of the card. The daemon writes `## Released` and runs the landing ([The master daemon](../README.md#the-master-daemon), "The requests"). |
@@ -956,11 +956,12 @@ Five rules hold for the start, the argvs, and the data:
    and the command path holds no control character. The page, the data, and a lane cannot supply a
    command path.
 2. **A press starts a fixed argv or sends a fixed request.** Run and Resume send the fixed fields of
-   "The requests of Run and Resume". Retry sends `{number, waitId}`, Set aside sends `{number}`, Stop
-   sends `{number, terminal}`, Land sends `{number, head, patch}`, Discard sends `{number}`, and a
-   queue action sends `{action, selection}`. Land and Discard release content to the trunk or push
-   the lane branch, in the daemon. Hold landing starts the fixed argv `issue <n> hold`, and Bring back starts `issue <n> undefer`. New intake,
-   Assist, and Make visual start their interactive commands ("The argv of a press") and the
+   "The requests of Run and Resume". Try again in Control sends `{number, waitId}`, and Set aside sends
+   `{number}`. Stop sends `{number, terminal}`, and Land sends `{number, head, patch}`. Discard sends
+   `{number}`, and a queue action sends `{action, selection}`. Land and Discard release content to the
+   trunk or push the lane branch, in the daemon. Hold landing starts the fixed argv
+   `issue <n> hold`, and Bring back starts `issue <n> undefer`. New intake, Assist, and Make visual
+   start their interactive commands ("The argv of a press") and the
    selected native host. On macOS and Linux, the login shell of the new terminal gets the argv as
    `"$@"` and reads no item as shell text; the engine starts the first `bun` on the `PATH` of that
    login shell, through its `env -S` shebang. On Windows, the board starts its own Bun with the
@@ -1192,8 +1193,8 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   switches `Notifications` and `Single-key shortcuts`, the row `All shortcuts`, and the choice of the
   theme. A device with no hover hides the two key rows. Automation only reads: the mode of the daemon changes in a terminal with
   `celetis daemon auto on` or `celetis daemon auto off`. The item `Daemon` shows `daemon` of each
-  placement ("The data"), and the page shows a board server that does not answer as a daemon that
-  does not run. The item has no state for a daemon that runs another program.
+  placement ("The data"). When the board server does not answer, `Auto mode` and `Daemon` show
+  `The board server does not answer`. The item has no state for a daemon that runs another program.
 - A human session needs you when its host reports `blocked`, or when its host reports `idle`,
   `done`, or `error` and you have not seen that ended turn. You see a turn when you open the details
   of the session or press its Go; a new hc `turn` is unseen again. The count of what needs you holds
@@ -1272,8 +1273,8 @@ English month in a time with a date.
 - `Cannot read:` with one line in `Board status` means that the last read of the issues failed ("The
   data"). The cards of the last good read stay at full contrast under a message that says so.
 - When a request of the page fails, `Board status` says that the board server does not answer. Then
-  the item `Daemon` shows `Not running`, and a press gives a toast that tells the person to run
-  `celetis daemon start` in a terminal.
+  `Auto mode` and `Daemon` show `The board server does not answer`. A press gives a toast that
+  tells the person to run `celetis daemon start` in a terminal.
 - The `noRun` text above the columns tells the person to commit or stash the main checkout first.
   Run, Resume, and Assist stay disabled with that text until the checkout is clean.
 - A server failure or a lost response of New intake or of a coordinator act says that the outcome is

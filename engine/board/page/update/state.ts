@@ -6,7 +6,7 @@ import type {
   UpdateView,
 } from '../../types.ts';
 import { shellStore } from '../store.ts';
-import { post } from '../ui.ts';
+import { post, SERVER_DOWN } from '../ui.ts';
 
 export type UpdateShown = Readonly<{
   isOpen: boolean;
@@ -375,7 +375,7 @@ const poll = async (forCheck = false) => {
   );
   try {
     const result = await fetch('/api/update', { cache: 'no-store', signal: controller.signal });
-    if (!result.ok) throw new Error('The board server does not answer.');
+    if (!result.ok) throw new Error(`${SERVER_DOWN}.`);
     const next = (await result.json()) as UpdateResponse;
     if (!next.runtime || !next.update) throw new Error('The update status could not be read.');
     if (request === epoch) {

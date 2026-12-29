@@ -28,7 +28,7 @@ function PopoverContent({
         <PopoverPrimitive.Popup
           data-slot="popover-content"
           className={cn(
-            'w-64 max-w-[calc(100vw-24px)] rounded-xl border border-border bg-popover p-3 text-xs text-pretty text-muted-foreground shadow-float outline-none',
+            'w-64 max-w-[calc(100vw-24px)] rounded-xl bg-popover p-3 text-xs text-pretty text-muted-foreground shadow-float outline-none',
             className,
           )}
           {...props}

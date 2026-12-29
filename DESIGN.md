@@ -489,8 +489,9 @@ Shadows are small and have two jobs only.
 - **Raise** (dark: `0 1px 0 rgba(255,255,255,0.035) inset, 0 1px 2px rgba(0,0,0,0.25)`): cards and
   the active view tab. It gives a surface a faint top edge, not a lift.
 - **Float** (dark: `0 16px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08)`): only for
-  layers above the page: the search palette, toasts, menus, and dialogs, the update dialog too,
-  and the details sheet over the tabs of Board.
+  layers above the page. Those are the search palette, toasts, menus, popovers, and dialogs, the
+  update dialog too. The details sheet over the tabs of Board, the drag preview of the agent
+  order, and the focused skip link also have it.
 
 ### Named Rules
 
@@ -611,7 +612,7 @@ Compact, quiet, and exact. A button reads as a tool, not as an invitation.
   grows; the layout stays the same.
 - **Issue row mark:** on Home, an unread row shows the unread dot (see "Unread dot") in the left
   gutter. The title starts where the facts start. A read row shows no dot.
-- **Issue row state:** the sign of a row (tone, icon, and word) comes from `engine/board/tones.ts`. Board cards show the sign of the card. A Started row of Queue shows the sign of its card. With no card, or with a card that has no state, it shows its entry state. The entry state is one of Starting, Works, Waits for a usage limit, Waits for your approval, or Stopped. Only the queue knows it. A Home row shows the sign of its card, except a Done row, which shows a neutral check sign. A needs row or a failed row on Home with no card shows `Waits for your step` or `Failed`. An Up next row shows its place in line, and its state is `Next: <step>`. An Up next row with no step shows no state. An Add from the board row shows a pending icon, with `Ready to add` as its title and accessible name. `engine/board/page/queue/add.tsx` holds this sign, not `engine/board/tones.ts`. It shows the state of its card, and then the step when its card has a state. The failure label is its own fact. A quota wait is neutral. A landed History row has a neutral sign.
+- **Issue row state:** the sign of a row (tone, icon, and word) comes from `engine/board/tones.ts`. Board cards show the sign of the card. A Started row of Queue shows the sign of its card. With no card, or with a card that has no state, it shows its entry state. The entry state is one of Starting, Works, Waits for a usage limit, Waits for your approval, or Stopped. Only the queue knows it. A Home row shows the sign of its card, except a Done row. A Done row shows a neutral check sign, with `Landed` for a landing or `<Step> ended` for an ended step. A needs row or a failed row on Home with no card shows `Waits for your step` or `Failed`. An Up next row shows its place in line, and its state is `Next: <step>`. An Up next row with no step shows no state. An Add from the board row shows a pending icon, with `Ready to add` as its title and accessible name. `engine/board/page/queue/add.tsx` holds this sign, not `engine/board/tones.ts`. It shows the state of its card, and then the step when its card has a state. The failure label is its own fact. A quota wait is neutral. A landed History row shows `Landed` with a neutral sign.
 - **Issue row step bar:** one segment for each step, with the step name in 12px under it. The bar is at most 440px wide. A started row without lane steps shows its step in the line of facts instead. The current step segment has the tone of the state, and its name is Ink.
 - **Issue row acts:** the order tools of Queue (move up, move down, remove) show on hover and when focus is in the row. On a device with no hover, they always show.
   The visual act of History has three forms. When the visual is ready, it is the link `Open visual`. When there is no visual, it is the button `Make visual`, which reads `Starting visual` after a press or while the server reports `starting`. While the visual is made, it is the status line `Making visual`. Each names itself by `aria-label`. Each visual act is 28px high (44px on a phone).
@@ -658,7 +659,7 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
   - The Markdown of a body is 13px on 1.5 in Ink, with 12px blocks of gap and no browser margin.
     Headings are 600 (17px, 14px, then 13px) with 4px more above. A list indents 18px. A quote has
     a 2px strong hairline and 18px of padding. A paragraph, an item, and a quote wrap as pretty text.
-    A code block is Geist Mono, 12px, on Veil, and it scrolls on its own row. Inline code is Geist. A table has hairline cells;
+    A code block is Geist Mono, 12px, on Veil, and it scrolls on its own row. Inline code takes the form of "Shared needs". A table has hairline cells;
     its words wrap at spaces, never inside a word, and its box scrolls when the table is still wider.
     The box is a region named from its first header cells (`Table: Tab, Shows`) with a tab stop.
   - The read that runs, `Reading the issue`, takes the place of the timeline. With no
@@ -783,7 +784,7 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   `Go to the end` is a secondary button on Card Slate with Raise, centred 10px above the bottom edge.
 - **Message:** the message of the maintainer is a right bubble on Veil Strong with a 14px radius,
   at most 80% wide, with its line breaks kept. The message of the coordinator has no bubble. It takes the full width.
-  Its content is paragraphs, headings at 13.5px 600, lists, and quotes. Inline code is on Veil in 12px Geist, and code blocks are in Geist Mono.
+  Its content is paragraphs, headings at 13.5px 600, lists, and quotes. Inline code takes the form of "Shared needs", and code blocks are in Geist Mono.
 - **Note:** a note of the daemon is a small centred pill on Veil, 12px Ink Faint, with its time.
 - **Empty:** with no conversation, the shared Empty with an icon (see "Shared needs") stands in
   place of the chat. It does not show while the session works or a dialog is open.
@@ -892,7 +893,8 @@ The paths in these tables start at `engine/board/`.
 | The empty words | On Home, the lines are `No issue needs you`, `No run failed`, `Nothing waits for you`, and `Nothing finished since you looked`. The side panels show `No agent runs` and `Too few samples yet for the last 24 hours`. The search shows `No card or command matches`. A Queue or History filter with no match shows `No issue matches the filter`. A frame or a panel of Home or Queue reads `Not read yet` when the board did not read its data. | `Empty` in `page/board/parts.tsx`; each screen gives its words | None. |
 | An empty view with an icon | A centred block with a 40px tile that holds the icon. The tile stands 14px above the title. The title is 14px at 600 in Ink, and the text is 13px in Ink Faint. An optional action sits 18px below the text. | `Empty` with an `icon` in `page/board/parts.tsx` | None. |
 | A disabled control | `aria-disabled`, 0.42 opacity, and `cursor: not-allowed`. The focus stays on the control. A control that has a reason keeps it for a screen reader. | `page/ui/button.tsx` | The update control takes 0.7 opacity and a wait cursor while it checks, because it is busy, not refused. A busy button that is also disabled takes the look of an act that runs, because the act runs. The handle of the agent order keeps full opacity and takes `cursor: default` while a save runs, because a notice says `Saving the agent order.` |
-| An act that runs | The busy word is the verb in its `-ing` form, with no `…`. [Buttons](#buttons), "States", gives the look. | `page/ui/button.tsx` | The `Refresh` button keeps its label, because its icon spins. The acts `Interrupt` and `End session` keep their labels, because the line below names the act. A Coordinator key keeps its label and its look, because the line below names the act. The `Retry #<n>` button keeps its label, because the label names the issue. A switch keeps its name, because it has no word to change. An act of Queue keeps its label, because the state beside the Queue title reads `Saving the queue`. The update control shows no spin, because its label names the check. |
+| An act that runs | The busy word is the verb in its `-ing` form, with no `…`. [Buttons](#buttons), "States", gives the look. | `page/ui/button.tsx` | The `Refresh` button keeps its label, because its icon spins. The acts `Interrupt` and `End session` keep their labels, because the line below names the act. A Coordinator key keeps its label and its look, because the line below names the act. A switch keeps its name, because it has no word to change. An act of Queue keeps its label, because the state beside the Queue title reads `Saving the queue`. The update control shows no spin, because its label names the check. |
+| A board server that does not answer | `The board server does not answer`, in `Auto mode`, `Daemon`, and the tracker row of Control, and in each notice that names this state. | `SERVER_DOWN` in `page/ui.ts` | A toast and `Auto mode` also give the command that starts the daemon, because the person must run it. |
 
 #### Controls and behavior
 
@@ -917,6 +919,7 @@ The paths in these tables start at `engine/board/`.
 | The next step | `Next: <step>`. | Written in `page/inbox/issues.tsx`, `page/queue/waiting.tsx`, and `tones.ts` | None. |
 | The time of an end | A landing shows its date and time, such as `Dec 27 18:32`, on Home, in History, and in the details. An ended step in the done rows of Home has the same form. | `clock` in `view.ts` | None. |
 | A key hint | The word beside a key cap starts with a capital, in the foot of the sidebar and in the foot of Search. | `showHints` in `page/board/keys.ts`, and `page/palette/palette.tsx` | None. |
+| A new try | `Try again`, with the name `Try again #<n>`, in Queue and in Control. While the act of Control runs, it is `Trying again`. | Written in `page/queue/started.tsx` and `page/agents/agents.tsx` | `Automatic retry` and `Next retry` name a try that the engine starts by itself. |
 
 #### Emphasis
 
@@ -925,9 +928,12 @@ The paths in these tables start at `engine/board/`.
 | The count of a name or a tab | The Count chip of [Chips](#chips). An unknown count shows nothing. | `IssueCount` in `page/board/parts.tsx` | The orange Badge of Navigation hides at 0, because it is a signal. The count of the Conversation tab says no word, because it counts comments. The stage strip on a phone keeps a Badge with no word, and #642 holds the phone. |
 | A state beside a title | The State label of [Chips](#chips), at 12px and 500, with a 13px icon and a 6px gap. | `StateText` in `page/board/meta.tsx` | None. |
 | A value beside its name (Label and value) | A label is 13px in Ink Faint. Its value is 13px at 400 in Ink, with tabular numbers. The Engine panel, the details facts, and a Throughput tile use it. | `Value` in `page/board/parts.tsx` | A row of Control has an Ink name, because the name is a setting and the value is its state. A value in the details starts at a fixed column, not at the right edge, because a path wraps. |
-| The title of a frame or a screen (Title tracking) | The title of each screen, frame, column, and details sheet has -0.012em letter spacing. So have the Queue and History titles. | `TITLE_TRACKING` in `page/ui/card.tsx` | None. |
+| The title of a frame or a screen (Title tracking) | The title of each screen, frame, column, details sheet, dialog, and empty view with an icon has -0.012em letter spacing. So have the Queue and History titles. | `TITLE_TRACKING` in `page/ui/card.tsx` | None. |
 | Frame heading | The heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the stage `Not in a step` of Pipeline on a phone. | `FRAME_TITLE` in `page/ui/card.tsx` | The 13px label of a Throughput tile names a value, not a frame. |
 | Section label | A heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name. The group headings of the search and of the shortcuts use this form. | `SectionLabel` in `page/board/parts.tsx` | The `Description` head of the Conversation tab is 500, because it stands where a comment shows its author. |
+| Inline code | 12px Geist at 400 on a 16px line, on Veil, with a 4px radius, 4px at the sides, and 1px above and below. It takes the color of its text. | The utility `inline-code` in `page/app.css` | The path line of a card and a command with a copy button stand in a box, because the person copies them. |
+| The underline of a link | 3px below the text. | `body` in `page/app.css` | None. |
+| The bullet of a list | A solid bullet at each level, in the Coordinator and in Conversation. | Written in `page/coordinator/entries.tsx` and `page/board/markdown.tsx` | None. |
 
 #### Spacing and icons
 
@@ -935,8 +941,9 @@ The paths in these tables start at `engine/board/`.
 | --- | --- | --- | --- |
 | The gap between frames | Two frames are 16px apart on each screen, and so are the parts of a screen body. | `ScreenBody` in `page/app/screen.tsx`, and the `gap-4` grids of Home, Queue, and Throughput | Below a pane width of 780px, the three columns of Agents are one list with a 6px gap. |
 | Frame padding | A frame pads its sides by 16px from 720px, and by 12px on a phone. Its parts keep the same sides. | `FRAME_INSET` in `page/ui/card.tsx` | None. |
-| Frame head | A frame head is 44px high at least. Needs you, Done since you looked, each Queue frame, and each Control group use it. | `FRAME_HEAD` in `page/ui/card.tsx`, and `SettingsCard` in `page/ui/settings.tsx` | The side panels of Home are sections of one frame and have no line below their titles. A Control group keeps its note below its title. The top hairline of its first row is the line below the head. |
+| Frame head | A frame head is 44px high at least. One hairline stands below it, with rows and with no row. Needs you, Done since you looked, each Queue frame, and each Control group use it. | `FRAME_HEAD` in `page/ui/card.tsx`, and `SettingsCard` in `page/ui/settings.tsx` | The side panels of Home are sections of one frame and have no line below their titles. A Control group keeps its note below its title. The top hairline of its first row is the line below the head. A closed `Add from the board` has no line, because nothing stands below its head. The Agents group of Control has no line while it reads `Not read yet`, because that note is no row. |
 | The space around the middle dot (Fact line) | Two facts stand 12px apart, with a middle dot between them. Cards, issue rows, the Agents panel, the Coordinator head, and a held card use it. | `MetaLine` in `page/board/meta.tsx` | A line that is one string, such as the foot of a Throughput tile, keeps the spacing of its text. |
+| The edge of a floating layer | A menu, a popover, and a toast have only the ring of Float, and no border. | `--float` in `page/app.css` | A dialog also has a 1px hairline ("Dialog form"), because it stands on a dimmed page. |
 
 ## Do's and Don'ts
 

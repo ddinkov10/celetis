@@ -36,7 +36,7 @@ function Automation({ daemon, isDown }: { daemon: DaemonView | null; isDown: boo
       <SettingsRow
         id="ctl-auto-mode"
         label="Auto mode"
-        value={isDown ? 'No daemon answers' : auto ? capital(auto) : 'Not read yet'}
+        value={isDown ? SERVER_DOWN : auto ? capital(auto) : 'Not read yet'}
         help={isDown ? undefined : 'The daemon starts each auto step by itself.'}
       />
       {command && (
@@ -118,7 +118,7 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
         : '';
   const terminalTone: Tone = terminal?.ok === true ? 'ok' : terminal?.ok === false ? 'fail' : 'wait';
   const daemonItem = isDown
-    ? { text: 'Not running', tone: 'fail' as const, title: 'The board server does not answer.' }
+    ? { text: SERVER_DOWN, tone: 'fail' as const, title: '' }
     : daemon
       ? {
           text: `Auto ${daemon.auto}`,

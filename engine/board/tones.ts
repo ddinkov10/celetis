@@ -59,12 +59,14 @@ export function queueSign(state: 'empty' | 'running' | 'me-gate' | 'error', isBu
   return state === 'error' ? sign('failed', 'An issue of the queue stopped') : sign('works', 'The queue runs');
 }
 
+export const LANDED: Sign = { tone: 'neutral', icon: 'check', word: 'Landed' };
+
 export function homeSign(
   row: Readonly<{ kind: 'needs' | 'failed' | 'done'; ended: Readonly<{ step: string }> | null }>,
   card: Card | undefined,
 ): Sign {
   if (row.kind === 'done') {
-    return { tone: 'neutral', icon: 'check', word: row.ended ? capital(`${row.ended.step} ended`) : 'Landed' };
+    return row.ended ? { ...LANDED, word: capital(`${row.ended.step} ended`) } : LANDED;
   }
   if (card) return cardSign(card);
   return row.kind === 'needs'

@@ -301,7 +301,7 @@ console.log(JSON.stringify(results));`);
   expect(result).toEqual([
     ['runs', 'accepted', null, uuid(4)],
     ['gone', 'recovery: the run of #7 no longer runs; start the run again', 3, null],
-    ['unknown', 'recovery: the daemon of the run of #7 could not be read; press Retry again', 6, null],
+    ['unknown', 'recovery: the daemon of the run of #7 could not be read; press Try again', 6, null],
   ]);
 });
 

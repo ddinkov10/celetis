@@ -7,6 +7,7 @@ import { age, agentOf, clock, knownAgent, LIVE, prFacts } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button, buttonVariants, TAP } from '../ui/button.tsx';
+import { TITLE_TRACKING } from '../ui/card.tsx';
 import { AGENT_ICONS, safeUrl, TYPES } from '../ui.ts';
 import { pressId, screen, useScreen } from './state.ts';
 
@@ -92,7 +93,7 @@ export function Empty({
           <span className="mb-2 grid size-10 place-items-center rounded-xl border border-border bg-card text-card-foreground shadow-raise">
             <Icon name={icon} />
           </span>
-          <h3 className="m-0 text-base font-semibold text-foreground">{title}</h3>
+          <h3 className={cn('m-0 text-base font-semibold text-foreground', TITLE_TRACKING)}>{title}</h3>
           <p className="m-0 text-sm text-pretty text-muted-foreground">{text}</p>
           {action && <div className="mt-3 grid justify-items-center gap-2">{action}</div>}
         </div>
@@ -177,12 +178,7 @@ export function Num({
 
 export function CommitLink({ sha, url }: { sha: string; url: string | null | undefined }) {
   return (
-    <Link
-      className="relative text-muted-foreground [a&]:underline [a&]:underline-offset-[3px]"
-      url={url}
-      label={`Commit ${sha}`}
-      title={sha}
-    >
+    <Link className="relative text-muted-foreground [a&]:underline" url={url} label={`Commit ${sha}`} title={sha}>
       {sha.slice(0, 7)}
     </Link>
   );

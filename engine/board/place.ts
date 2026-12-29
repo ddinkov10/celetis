@@ -87,7 +87,7 @@ export type LaunchFeedback = { step: string | null } & (
 
 const time = (iso: string) => Date.parse(iso);
 const QUOTA_WAIT =
-  'Every included agent reached a usage limit. The run waits; the agent order shows the resets and Retry.';
+  'Every included agent reached a usage limit. The run waits; the agent order shows the resets and Try again.';
 const SLOT_WAIT = 'The agents that work fill the maximum. The step starts when a slot is free.';
 const STOPPING = 'The daemon ends the session. The card moves to Idle when the session has ended.';
 const STOPPABLE: ReadonlySet<RunRow['state']> = new Set(['running', 'waiting', 'checking', 'stopping', 'slot-wait']);
@@ -455,7 +455,7 @@ const daemonView = (status: DaemonStatus): DaemonView => ({ pid: status.daemon.p
 const isRecoveryLine = (message: string) => {
   const key = `#(${keySource()})`;
   const match = new RegExp(
-    `^recovery: (?:${key} (?:has no quota wait|waits with another wait ID; refresh, then use its Retry)|the run of ${key} no longer runs; start the run again|the daemon of the run of ${key} could not be read; press Retry again)$`,
+    `^recovery: (?:${key} (?:has no quota wait|waits with another wait ID; refresh, then use its Try again)|the run of ${key} no longer runs; start the run again|the daemon of the run of ${key} could not be read; press Try again)$`,
   ).exec(message);
   return match !== null && parseKey((match[1] ?? match[2] ?? match[3]) as string) !== null;
 };

@@ -224,6 +224,7 @@ export const capital = (text: string) => text.charAt(0).toUpperCase() + text.sli
 
 export const SERVER_DOWN = 'The board server does not answer';
 const RESTART = 'To start the daemon again, run celetis daemon start in a terminal, in the main checkout.';
+export const toastServerDown = () => toast(SERVER_DOWN, { detail: RESTART, isError: true });
 
 export type PostOutcome =
   | { status: 'accepted'; body: unknown }
@@ -246,7 +247,7 @@ export async function send(
     toast(failure, { detail: error, isError: true });
     return { error };
   } catch {
-    toast(SERVER_DOWN, { detail: RESTART, isError: true });
+    toastServerDown();
     return { error: SERVER_DOWN };
   }
 }

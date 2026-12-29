@@ -152,7 +152,7 @@ export function DoneFrame({ board, rows, looked, now, isAlone }: FrameProps & { 
   const done = rows.filter((row) => row.kind === 'done');
   return (
     <section aria-label="Done" className={cn(FRAME, 'self-start')}>
-      <header className={cn(FRAME_HEAD, 'gap-x-3')}>
+      <header className={cn(FRAME_HEAD, 'gap-x-3 border-b border-border')}>
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
           <h3 className={FRAME_TITLE} tabIndex={-1} data-heading="">
             Done since you looked
@@ -162,16 +162,13 @@ export function DoneFrame({ board, rows, looked, now, isAlone }: FrameProps & { 
         {isAlone && <GotIt rows={rows} />}
       </header>
       {done.length > 0 ? (
-        <ol className={cn(LIST, 'border-t border-border')} data-list="done">
+        <ol className={LIST} data-list="done">
           {done.map((row) => (
             <RowItem key={row.number} row={row} board={board} now={now} />
           ))}
         </ol>
       ) : (
-        <EmptyLine
-          title={board.history === null ? 'Not read yet' : 'Nothing finished since you looked'}
-          className="pt-0"
-        />
+        <EmptyLine title={board.history === null ? 'Not read yet' : 'Nothing finished since you looked'} />
       )}
     </section>
   );

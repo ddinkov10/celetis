@@ -256,14 +256,14 @@ export async function retryQuota(
   if (!seen?.waitId) throw new RecoveryError(`recovery: #${issue} has no quota wait`, exits.prerequisite);
   if (seen.waitId !== expectedWaitId)
     throw new RecoveryError(
-      `recovery: #${issue} waits with another wait ID; refresh, then use its Retry`,
+      `recovery: #${issue} waits with another wait ID; refresh, then use its Try again`,
       exits.prerequisite,
     );
   await updateRecovery(main, issue, async (current) => {
     if (!current?.waitId) throw new RecoveryError(`recovery: #${issue} has no quota wait`, exits.prerequisite);
     if (current.waitId !== expectedWaitId)
       throw new RecoveryError(
-        `recovery: #${issue} waits with another wait ID; refresh, then use its Retry`,
+        `recovery: #${issue} waits with another wait ID; refresh, then use its Try again`,
         exits.prerequisite,
       );
     const state = await waiting(current);
@@ -271,13 +271,13 @@ export async function retryQuota(
       throw new RecoveryError(`recovery: the run of #${issue} no longer runs; start the run again`, exits.prerequisite);
     if (state === 'unknown')
       throw new RecoveryError(
-        `recovery: the daemon of the run of #${issue} could not be read; press Retry again`,
+        `recovery: the daemon of the run of #${issue} could not be read; press Try again`,
         exits.blocked,
       );
     if (current.wake === expectedWaitId) return current;
     if (current.state !== 'waiting')
       throw new RecoveryError(
-        `recovery: #${issue} waits with another wait ID; refresh, then use its Retry`,
+        `recovery: #${issue} waits with another wait ID; refresh, then use its Try again`,
         exits.prerequisite,
       );
     return { ...current, wake: expectedWaitId };

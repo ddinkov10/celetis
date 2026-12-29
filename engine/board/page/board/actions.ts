@@ -269,8 +269,8 @@ export const actionsOf = (card: Card): Action[] => {
       id: 'agent-order',
       label: 'Agent order',
       icon: 'person',
-      name: `Show the agent order and Retry of #${card.number}`,
-      title: 'Show the usage limits and Retry in the agent order (Enter)',
+      name: `Show the agent order and Try again of #${card.number}`,
+      title: 'Show the usage limits and Try again in the agent order (Enter)',
       run: () => shellStore.handlers().agentOrder(),
     });
   if (card.state === 'blocked' && card.epicWait) {

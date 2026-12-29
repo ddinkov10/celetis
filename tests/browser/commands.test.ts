@@ -92,7 +92,7 @@ test('Automation explains the command for the auto mode and for a daemon that do
   await page.route('**/api/board', (route) => route.fulfill({ status: 500, json: { error: 'down' } }));
   await expect(async () => {
     await nextPoll(page);
-    await expect(automation).toContainText('No daemon answers', { timeout: 500 });
+    await expect(automation).toContainText('The board server does not answer', { timeout: 500 });
   }).toPass();
   await before(automation, `This command starts the daemon. ${where}`, 'celetis daemon start');
 });

@@ -135,6 +135,13 @@
   initial-value: 0px;
 }
 
+@utility inline-code {
+  background: var(--fill);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font: 400 0.75rem / 1rem var(--sans);
+}
+
 @utility scroll-cue-x {
   @supports (animation-timeline: scroll()) {
     @media (prefers-reduced-motion: no-preference) {
@@ -273,6 +280,7 @@
     background: var(--bg);
     color: var(--fg2);
     font: 400 0.8125rem / 1.5 var(--sans);
+    text-underline-offset: 3px;
     -webkit-font-smoothing: antialiased;
   }
   ::selection {

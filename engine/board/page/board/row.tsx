@@ -141,7 +141,7 @@ export function TitleButton({
       className={cn(
         TAP,
         'relative before:absolute before:top-1/2 before:left-1/2 before:h-[max(100%,24px)] before:w-[max(100%,24px)] before:content-[""] before:[transform:translate(-50%,-50%)]',
-        'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
+        'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline focus-visible:outline-none',
         className,
       )}
       data-history-key={historyKey}

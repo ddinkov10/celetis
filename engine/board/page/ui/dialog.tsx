@@ -4,6 +4,7 @@ import { cn } from 'cn';
 import { type ComponentProps, type ReactNode, type Ref, useLayoutEffect, useRef } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { Button } from './button.tsx';
+import { TITLE_TRACKING } from './card.tsx';
 
 const BACKDROP =
   'fixed inset-0 isolate z-[110] bg-black/50 backdrop-blur-[2px] transition-opacity ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:opacity-0 data-ending-style:pointer-events-none data-ending-style:opacity-0';
@@ -122,7 +123,10 @@ export function Dialog({
                 id={titleId}
                 ref={titleRef}
                 tabIndex={-1}
-                className="m-0 min-w-0 flex-1 py-2.5 text-base leading-[1.4] font-semibold text-balance text-foreground outline-none"
+                className={cn(
+                  'm-0 min-w-0 flex-1 py-2.5 text-base leading-[1.4] font-semibold text-balance text-foreground outline-none',
+                  TITLE_TRACKING,
+                )}
               >
                 {title}
               </Part.Title>

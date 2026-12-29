@@ -9,7 +9,7 @@ import { Link } from './parts.tsx';
 type Images = Readonly<Record<string, string>>;
 
 const ALIGN: Record<string, string> = { left: 'text-left', center: 'text-center', right: 'text-right' };
-const LINK = 'underline underline-offset-2';
+const LINK = 'underline';
 const CELL = 'border border-border px-2.5 py-1.5 align-top [overflow-wrap:normal]';
 const BODY = cn(
   'flex min-w-0 flex-col gap-3 text-sm leading-normal text-foreground [overflow-wrap:anywhere]',
@@ -18,7 +18,7 @@ const BODY = cn(
   '[&_h1]:text-lg [&_h2]:text-base [&_:is(h3,h4,h5,h6)]:text-sm',
   '[&_:is(ul,ol)]:pl-[18px] [&_ul]:list-disc [&_ol]:list-decimal [&_:is(li,blockquote)>*+*]:mt-[7px]',
   '[&_blockquote]:border-l-2 [&_blockquote]:border-border-strong [&_blockquote]:pl-[18px] [&_blockquote]:text-card-foreground',
-  '[&_:not(pre)>code]:rounded-[4px] [&_:not(pre)>code]:bg-secondary [&_:not(pre)>code]:px-1 [&_:not(pre)>code]:py-px [&_:not(pre)>code]:text-xs',
+  '[&_:not(pre)>code]:inline-code',
   '[&_hr]:border-0 [&_hr]:border-t [&_hr]:border-border',
 );
 const PRE =

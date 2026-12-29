@@ -1088,7 +1088,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
         activeHost: null,
         waitId,
         reason,
-        act: 'Wait for the reset, or use Retry of this issue.',
+        act: 'Wait for the reset, or use Try again of this issue.',
       }),
   };
   const sessionPhase = async (session: Facts): Promise<'missing' | 'live' | 'ended'> => {

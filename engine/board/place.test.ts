@@ -144,9 +144,11 @@ test('the warning of an unproved stop says where to run its commands', () => {
   );
 });
 
-test('the board shows the Retry line of a daemon that could not be read', () => {
+test('the board shows the Try again line of a daemon that could not be read', () => {
   useGrammar('github');
-  const line = 'recovery: the daemon of the run of #7 could not be read; press Retry again';
+  const line = 'recovery: the daemon of the run of #7 could not be read; press Try again';
+  const moved = 'recovery: #7 waits with another wait ID; refresh, then use its Try again';
+  expect(agentCause(new Error(moved))).toBe(moved);
   expect(agentCause(new Error(line))).toBe(line);
   expect(agentCause(new Error(`${line} now`))).toBe(
     'local agent state could not be read or changed; check it in a terminal',

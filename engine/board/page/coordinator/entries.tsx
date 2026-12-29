@@ -12,7 +12,6 @@ import { IN_FLIGHT, KEYS, type LogItem } from './rules.ts';
 
 const VERBS: Record<ChatCall['state'], string> = { runs: 'Running', done: 'Used', failed: 'Failed', waits: 'Waiting' };
 const MARKS: Record<ChatCall['state'], string> = { runs: 'works', done: 'check', failed: 'xcircle', waits: 'target' };
-const INLINE_CODE = 'rounded-[4px] bg-secondary px-1 py-px text-[0.75rem] leading-none font-normal';
 const TEXT =
   'm-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]';
 const TRIGGER =
@@ -35,13 +34,13 @@ function Inline({ parts }: { parts: readonly ChatInline[] }) {
     if (typeof part === 'string') return part;
     if (part.k === 'link')
       return (
-        <Link key={at} className="underline underline-offset-2" url={part.href}>
+        <Link key={at} className="underline" url={part.href}>
           <Inline parts={part.c} />
         </Link>
       );
     const Tag = part.k;
     return (
-      <Tag key={at} className={Tag === 'code' ? INLINE_CODE : undefined}>
+      <Tag key={at} className={Tag === 'code' ? 'inline-code' : undefined}>
         <Inline parts={part.c} />
       </Tag>
     );
@@ -77,7 +76,7 @@ function Block({ part }: { part: ChatBlock }) {
           {items}
         </ol>
       ) : (
-        <ul className="m-0 pl-[18px]">{items}</ul>
+        <ul className="m-0 list-disc pl-[18px]">{items}</ul>
       );
     }
     case 'quote':

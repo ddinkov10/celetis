@@ -2,6 +2,7 @@ import { QueryClient, type QueryFunctionContext, useQuery } from '@tanstack/reac
 import type { IssueKey } from '../../lib/tracker/key.ts';
 import { boardWithoutIntent } from '../heading.ts';
 import type { Board, IssueView } from '../types.ts';
+import { SERVER_DOWN } from './ui.ts';
 
 export const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,7 +26,9 @@ export const readIssue = async ({
   queryKey: [, n],
   signal,
 }: QueryFunctionContext<ReturnType<typeof issueKey>>): Promise<IssueView> => {
-  const response = await fetch(`/api/issue?key=${encodeURIComponent(n)}`, { signal });
+  const response = await fetch(`/api/issue?key=${encodeURIComponent(n)}`, { signal }).catch((cause: unknown) => {
+    throw signal.aborted ? cause : new Error(SERVER_DOWN);
+  });
   if (!response.ok) {
     const answer = (await response.json().catch(() => null)) as { error?: unknown } | null;
     throw new Error(typeof answer?.error === 'string' ? answer.error : response.statusText, {

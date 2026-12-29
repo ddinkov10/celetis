@@ -703,6 +703,9 @@
   .scroll-pb-24 {
     scroll-padding-bottom: calc(var(--spacing) * 24);
   }
+  .list-disc {
+    list-style-type: disc;
+  }
   .list-none {
     list-style-type: none;
   }
@@ -885,6 +888,12 @@
   .overflow-y-auto {
     overflow-y: auto;
   }
+  .inline-code {
+    background: var(--fill);
+    border-radius: 4px;
+    padding: 1px 4px;
+    font: 400 0.75rem / 1rem var(--sans);
+  }
   .rounded-2xl {
     border-radius: 14px;
   }
@@ -899,9 +908,6 @@
   }
   .rounded-\[3px\] {
     border-radius: 3px;
-  }
-  .rounded-\[4px\] {
-    border-radius: 4px;
   }
   .rounded-\[7px\] {
     border-radius: 7px;
@@ -1317,9 +1323,6 @@
   .py-px {
     padding-block: 1px;
   }
-  .pt-0 {
-    padding-top: 0px;
-  }
   .pt-0\.5 {
     padding-top: calc(var(--spacing) * 0.5);
   }
@@ -1678,12 +1681,6 @@
   }
   .decoration-dotted {
     text-decoration-style: dotted;
-  }
-  .underline-offset-2 {
-    text-underline-offset: 2px;
-  }
-  .underline-offset-\[3px\] {
-    text-underline-offset: 3px;
   }
   .caret-ring {
     caret-color: var(--focus);
@@ -2102,9 +2099,6 @@
     }
     .hover\:decoration-border-strong:hover {
       text-decoration-color: var(--line-strong);
-    }
-    .hover\:underline-offset-\[3px\]:hover {
-      text-underline-offset: 3px;
     }
   }
   .focus\:top-2:focus {
@@ -3182,21 +3176,11 @@
   .\[\&_\:is\(ul\,ol\)\]\:pl-\[18px\] :is(ul, ol) {
     padding-left: 18px;
   }
-  .\[\&_\:not\(pre\)\>code\]\:rounded-\[4px\] :not(pre) > code {
+  .\[\&_\:not\(pre\)\>code\]\:inline-code :not(pre) > code {
+    background: var(--fill);
     border-radius: 4px;
-  }
-  .\[\&_\:not\(pre\)\>code\]\:bg-secondary :not(pre) > code {
-    background-color: var(--fill);
-  }
-  .\[\&_\:not\(pre\)\>code\]\:px-1 :not(pre) > code {
-    padding-inline: var(--spacing);
-  }
-  .\[\&_\:not\(pre\)\>code\]\:py-px :not(pre) > code {
-    padding-block: 1px;
-  }
-  .\[\&_\:not\(pre\)\>code\]\:text-xs :not(pre) > code {
-    font-size: var(--text-xs);
-    line-height: var(--tw-leading, var(--text-xs--line-height));
+    padding: 1px 4px;
+    font: 400 0.75rem / 1rem var(--sans);
   }
   .\[\&_\:where\(p\,ul\,ol\,blockquote\,pre\,h1\,h2\,h3\,h4\,h5\,h6\,hr\)\]\:m-0 :where(p, ul, ol, blockquote, pre, h1, h2, h3, h4, h5, h6, hr) {
     margin: 0px;
@@ -3424,9 +3408,6 @@
   a.\[a\&\]\:underline {
     text-decoration-line: underline;
   }
-  a.\[a\&\]\:underline-offset-\[3px\] {
-    text-underline-offset: 3px;
-  }
 }
 @property --tw-animation-delay {
   syntax: "*";
@@ -3650,6 +3631,7 @@
     background: var(--bg);
     color: var(--fg2);
     font: 400 0.8125rem / 1.5 var(--sans);
+    text-underline-offset: 3px;
     -webkit-font-smoothing: antialiased;
   }
   ::selection {

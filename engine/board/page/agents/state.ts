@@ -144,7 +144,9 @@ const replaceOrder = async (order: readonly Host[], expectedVersion: string): Pr
   }
 };
 const retryWait = async (number: IssueKey, waitId: string) => {
-  const outcome = await post('/api/run', { number, waitId } satisfies RunRequest, 'Retry failed', { timeout: 150_000 });
+  const outcome = await post('/api/run', { number, waitId } satisfies RunRequest, 'Try again failed', {
+    timeout: 150_000,
+  });
   void shellStore.handlers().readAgain();
   if (outcome.status !== 'accepted') throw new Error(outcome.error ?? SERVER_DOWN);
 };
@@ -200,9 +202,9 @@ const retry = async (wait: QuotaWait) => {
   try {
     await retryWait(wait.number, wait.waitId);
     say('');
-    announce(`Retry requested for #${wait.number}. Its run starts one attempt with the current order.`);
+    announce(`Try again requested for #${wait.number}. Its run starts one attempt with the current order.`);
   } catch (cause) {
-    say(`Retry of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`, wait.waitId);
+    say(`Try again of #${wait.number} failed: ${cause instanceof Error ? cause.message : String(cause)}`, wait.waitId);
     announce(notice);
   } finally {
     retrying.delete(wait.waitId);

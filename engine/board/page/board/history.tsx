@@ -2,7 +2,7 @@ import { cn } from 'cn';
 import { useState } from 'react';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { isShown } from '../../domains.ts';
-import type { Sign } from '../../tones.ts';
+import { LANDED } from '../../tones.ts';
 import type { BoardHistory, HistoryRow } from '../../types.ts';
 import { clock, failedRead, readingOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
@@ -18,8 +18,6 @@ import { StateText } from './meta.tsx';
 import { CommitLink, Link, MISSES, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
 import { IssueList, IssueRow, StateSign } from './row.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
-
-const LANDED: Sign = { tone: 'neutral', icon: 'check', word: 'Landed' };
 
 const makeVisual = async (number: IssueKey) => {
   if (screen.visualPresses().has(number)) return;
@@ -114,7 +112,8 @@ function Landed({
               <IssueRow
                 key={entry.number}
                 size="compact"
-                lead={<StateSign sign={LANDED} isNamed />}
+                lead={<StateSign sign={LANDED} />}
+                sign={LANDED}
                 number={entry.number}
                 title={entry.title}
                 onOpen={() => openIssue(entry.number, 'conversation', 'history')}
@@ -136,7 +135,7 @@ function Landed({
         )}
         {history?.url && (
           <Link
-            className="mt-3 inline-block px-1 text-sm text-card-foreground underline underline-offset-[3px] [overflow-wrap:anywhere]"
+            className="mt-3 inline-block px-1 text-sm text-card-foreground underline [overflow-wrap:anywhere]"
             url={history.url}
           >{`View ${history.trunk}`}</Link>
         )}
