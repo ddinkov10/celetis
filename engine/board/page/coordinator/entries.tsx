@@ -1,12 +1,13 @@
 import { cn } from 'cn';
 import { memo } from 'react';
 import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
-import type { ChatBlock, ChatCall, ChatEntry, ChatInline, ChatText } from '../../types.ts';
+import type { ChatBlock, ChatCall, ChatCell, ChatEntry, ChatInline, ChatText } from '../../types.ts';
 import { age, clock } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { FoldChevron, Link } from '../board/parts.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
 import { Kbd } from '../ui/kbd.tsx';
+import { TableCell, TableFrame } from '../ui/table.tsx';
 import { coordinator, useCoordinator } from './coordinator.ts';
 import { IN_FLIGHT, KEYS, type LogItem } from './rules.ts';
 
@@ -15,7 +16,7 @@ const MARKS: Record<ChatCall['state'], string> = { runs: 'works', done: 'check',
 const TEXT =
   'm-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]';
 const TRIGGER =
-  'flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 [&_.i-works]:animate-turn-slow [&_.i-works]:text-working';
+  'flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground transition-colors duration-150 [font:inherit] [&:hover]:text-foreground phone:min-h-11 [&_.i-works]:animate-turn-slow [&_.i-works]:text-working';
 const SUMMARY = 'min-w-0 truncate text-[0.71875rem] leading-[1.4] font-normal tabular-nums';
 const STACK = '[&_:is(li,blockquote)>*+*]:mt-2';
 
@@ -44,6 +45,21 @@ function Inline({ parts }: { parts: readonly ChatInline[] }) {
       </Tag>
     );
   });
+}
+
+const words = (parts: readonly ChatInline[]): string =>
+  parts.map((part) => (typeof part === 'string' ? part : words(part.c))).join('');
+
+function Cells({ as, cells }: { as: 'th' | 'td'; cells: readonly ChatCell[] }) {
+  return (
+    <tr>
+      {cells.map((cell, at) => (
+        <TableCell key={at} as={as} align={cell.align}>
+          <Inline parts={cell.c} />
+        </TableCell>
+      ))}
+    </tr>
+  );
 }
 
 function Block({ part }: { part: ChatBlock }) {
@@ -84,6 +100,19 @@ function Block({ part }: { part: ChatBlock }) {
       );
     case 'rule':
       return <hr className="m-0 border-0 border-t border-border" />;
+    case 'table':
+      return (
+        <TableFrame headers={part.head.map((cell) => words(cell.c))}>
+          <thead>
+            <Cells as="th" cells={part.head} />
+          </thead>
+          <tbody>
+            {part.rows.map((row, at) => (
+              <Cells key={at} as="td" cells={row} />
+            ))}
+          </tbody>
+        </TableFrame>
+      );
   }
 }
 
@@ -221,7 +250,7 @@ function KeyButton({ name }: { name: CoordinatorKey }) {
   return (
     <button
       type="button"
-      className="inline-grid min-h-7 min-w-8 place-items-center rounded-lg border border-b-2 border-border-strong bg-secondary px-2 py-0 text-foreground [transition:background-color_0.15s,transform_0.1s] [&:hover]:bg-accent active:[transform:scale(0.97)] aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] phone:min-h-11 phone:min-w-11"
+      className="inline-grid min-h-7 min-w-8 place-items-center rounded-lg border border-b-2 border-border-strong bg-secondary px-2 py-0 text-foreground [transition:background-color_0.15s,transform_0.1s] [&:hover:not([aria-disabled=true])]:bg-accent active:[transform:scale(0.97)] aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] phone:min-h-11 phone:min-w-11"
       data-key={name}
       aria-label={differs ? words : undefined}
       aria-disabled={wait !== null}

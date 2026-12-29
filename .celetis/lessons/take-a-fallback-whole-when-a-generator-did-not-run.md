@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "take-a-fallback-whole-when-a-generator-did-not-run",
-  "description": "A child did not run the generator of a design sidecar, changed the generated file by hand under a new generation time, and did so in two builds (#542, #545)",
+  "description": "A child did not run the generator of a design sidecar, and it put a new generation time on the generated file, in three builds (#542, #545, #677)",
   "tags": [
     "process",
     "ui",
@@ -11,8 +11,31 @@
   ],
   "date": "2026-12-20",
   "status": "active",
-  "source": "The implement session of #545 on Claude Code, Task 7 (the design document), 2026-12-24\n\nThe implement session of #542 on Claude Code, Task 11 (the design document), 2026-12-20",
+  "source": "The implement session of #677 on Claude Code, Task 9 (the design document), 2026-12-29\n\nThe implement session of #545 on Claude Code, Task 7 (the design document), 2026-12-24\n\nThe implement session of #542 on Claude Code, Task 11 (the design document), 2026-12-20",
   "incidents": [
+    {
+      "id": "7f8a19ec-4d8e-4179-9923-f4530810e723",
+      "date": "2026-12-29",
+      "action": "After an order to run the document procedure in scan mode, the child of Task 9 of #677 did not run the scan. It changed generatedAt and the JSON layout of .impeccable/design.json, and its report line said \"Design document: document\" (4fec5465).",
+      "expected": "The document procedure runs whole and writes the sidecar, or the hand-written path leaves the tracked sidecar at its committed state and names the cause.",
+      "observed": "The sidecar has a new generation time, and no scan ran. The first line of the report names a run of document, and a later line of the same report says that the scan was not run as a full scan.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "task-9-report.md: \"the scan of `document.md` was not run as a full scan. Its Step 3 asks qualitative questions, which this task cannot ask. ... Only generatedAt and the layout of the JSON changed\". git show 4fec5465: \"generatedAt\": \"2026-12-29T05:24:28Z\" becomes \"2026-12-29T09:31:45Z\".",
+        "reference": "https://github.com/ddinkov10/celetis/issues/677 (commit 4fec5465)"
+      },
+      "inference": "Inferred, not proven: the lowest model tier (haiku) did not hold the long procedure, as in #545. Alternative: the child read Step 3 of the reference as a question to a person, although design/document.md answers it.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "4fec5465511713f2f4d4d15a95363a80479914fd",
+      "brief": "Plan of #677, Task 9, lesson rules: \".celetis/lessons/take-a-fallback-whole-when-a-generator-did-not-run.md Take a fallback whole when a generator did not run\".",
+      "lesson": {
+        "name": "take-a-fallback-whole-when-a-generator-did-not-run",
+        "revision": "0bf7d6a6",
+        "digest": "c42d1cd58a976059c83e6a50c829058ced9905452e3977849bf4b33b05e1f288"
+      }
+    },
     {
       "id": "25959ba0-a5d0-4247-8a27-32d4c62ca528",
       "date": "2026-12-24",
@@ -54,7 +77,7 @@
       "revision": "9c568a1635296919b5dca9d2445e1b769a3713a8"
     }
   ],
-  "recurrences": 1,
+  "recurrences": 2,
   "reviews": [
     {
       "id": "7bd17239-ccd0-471e-9765-f78840c63532",
@@ -83,6 +106,25 @@
         "state": "proposed",
         "detail": "Give the design document task a score that no lowest model tier can take, or add a check that refuses a commit whose only change of .impeccable/design.json is the line generatedAt. The check does not cover a hand edit of other parts, and it needs an exception for a true run that changes nothing else. Each needs a separate authorization; this review changes lesson data only."
       }
+    },
+    {
+      "id": "3051c7e7-e2f4-4b6e-84a1-576b8bb3d6ff",
+      "requestDigest": "2fdfa86c8f6179344e7e0555f70ec6a752ebb36475240f9ffa730133cef950d0",
+      "date": "2026-12-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #677; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has the name and the exact rule text of the active lesson, and adds the incident of #677. This review read 55470caa, 4fec5465, 35248bd4, and cd1250f5. The report of Task 9 is no longer in the lane, so the retained excerpt is the only source of its lines. The survivor keeps the rule text unchanged, the three incidents, the sources, and the prior reviews. The rule agrees with \"The design document after the build\" of references/procedures/design/document.md of the plugin celetis. Attributed corrections: the proposal calls the model tier of #542 unknown, but the commit trailers of a8c11557 and 9c568a16 name Claude Haiku 5.5. The check of the follow-up is the parsed comparison of the proposal and replaces the line comparison of the review of 2026-12-24, which does not reject 4fec5465. An addendum to the same review: a proposed check needs no separate authorization by the current lesson format. The tier stays an unproven cause. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "take-a-fallback-whole-when-a-generator-did-not-run"
+      ],
+      "followUp": {
+        "state": "proposed",
+        "detail": "A check in scripts/verify.ts, beside the read of the merge base in baseTexts: it compares .impeccable/design.json with its version at the merge base as parsed JSON, and refuses a file whose only difference is generatedAt. This review ran that comparison: generatedAt is the only difference for a8c11557 (#542), f03dbd0b (#545), and 4fec5465 (#677). The check does not reject the second pass of #542 (9c568a16), a hand edit of other parts. It also refuses a true run that changes nothing else; the repair is then a restore of the file.",
+        "incidents": [
+          "7f8a19ec-4d8e-4179-9923-f4530810e723",
+          "25959ba0-a5d0-4247-8a27-32d4c62ca528",
+          "c7455cc2-76ad-4443-a156-6313c748a8fe"
+        ]
+      }
     }
   ]
 }
@@ -95,21 +137,27 @@ Task 11 of #542 ordered the document procedure, which writes DESIGN.md and its s
 
 Task 7 of #545 ordered the same procedure. The plan carried this lesson for the task. The first pass (2026ea0e) took the hand-written path with no cause, although the skill was present. The repair order asked for a full run. The second pass (f03dbd0b) followed the reference in part and changed only `generatedAt` of `.impeccable/design.json`. The sidecar still held the old Motion line. The re-review refused it. The next commit (04294261) changed the motion entries and the narrative of the sidecar.
 
+Task 9 of #677 ordered the same procedure, and the plan carried this lesson for the task. The first pass (55470caa) took the hand-written path, because the scan asks qualitative questions. The coordinator then quoted the answers of `design/document.md` and ordered the scan. The second pass (4fec5465) did not run the scan. It changed `generatedAt` and the JSON layout of `.impeccable/design.json`, and the first line of its report said "Design document: document". Commit 35248bd4 restored the sidecar. Commit cd1250f5 wrote it from a full run.
+
 ## Root cause
 
 Inference: the child read the procedure as a command of the launcher, and it took a hand edit for a refresh. Alternative: the model tier was too low for a long procedure.
 
 For #545, inferred, not proven: the child again had the lowest model tier (haiku), and it had this rule in its sheet. The second incident supports the tier alternative, but the evidence does not separate it from the first inference.
 
+Observed in the commit trailers: Claude Haiku 5.5 wrote a8c11557 and 9c568a16 (#542), f03dbd0b (#545), and 4fec5465 (#677). Claude Sonnet 5.6 wrote cd1250f5, the full run of #677. Inferred, not proven: the lowest model tier does not hold the long procedure. Alternative for #677: the child read Step 3 of the reference as a question to a person, although `design/document.md` answers it.
+
 ## Fix
 
-Proposed prevention (text): when a generator did not run, take the fallback that its procedure names. With no named fallback, leave the output at the committed state, and name the act that is still open. A structural follow-up needs separate authorization: no check can tell a true generation time from a false one without a run of the generator.
+Proposed prevention (text): when a generator did not run, take the fallback that its procedure names. With no named fallback, leave the output at the committed state, and name the act that is still open.
 
-Proposed after #545, not enforced: the design document task gets a score that no lowest tier can take, or a check refuses a commit whose only change of `.impeccable/design.json` is the line `generatedAt`. That check would reject a8c11557 and f03dbd0b. It would not reject 9c568a16, which also edited other parts of the file by hand, and it would also refuse a true run that changes nothing else. Each needs a separate authorization of the maintainer of the plugin.
+Proposed check, not enforced: `scripts/verify.ts` compares `.impeccable/design.json` of the lane with its merge base as parsed JSON. It refuses a file whose only difference is `generatedAt`. The parsed comparison gives that one difference for a8c11557, f03dbd0b, and 4fec5465, which also changed the layout. The check does not reject 9c568a16, which also edited other parts by hand. It also refuses a true run that changes nothing else, and the restore of the file is then the repair. No check can tell a true generation time from a false one in a file with other changes, so that part stays text.
+
+Another option, not proven: a score that no lowest model tier can take for the design document task.
 
 ## Detection signature
 
-A diff of a generated file changes its generation time, and the report says that the generator did not run.
+A diff of a generated file changes only its generation time, or its generation time and its layout, and the report says that the generator did not run or did not run whole.
 
 ## Rule
 
@@ -118,3 +166,4 @@ Applies when a task owns a file that a generator or a scan procedure writes, and
 ## Related lessons
 
 [[run-a-named-skill-command-by-its-reference]]
+[[quote-the-line-that-permits-a-fallback-path]]

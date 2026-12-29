@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-29T05:24:28Z",
+  "generatedAt": "2026-12-29T09:42:18Z",
   "title": "Design System: Celetis Agent Board",
   "extensions": {
     "colorMeta": {
@@ -140,7 +140,11 @@
         "value": "cubic-bezier(0.45, 0, 0.55, 1)",
         "purpose": "The Needs you glyph breath (2.4s)."
       },
-      { "name": "state-change", "value": "0.15s", "purpose": "Color, background, and border transitions." },
+      {
+        "name": "state-change",
+        "value": "0.15s",
+        "purpose": "Color, background, and border changes in hover. The highlight of a menu row and of a search row moves at once."
+      },
       { "name": "press", "value": "transform 0.1s, scale(0.97)", "purpose": "Button press." },
       { "name": "flow", "value": "1.4s linear infinite", "purpose": "The loading card shimmer." },
       { "name": "turn", "value": "0.9s linear infinite", "purpose": "Busy and starting spinners." },
@@ -168,7 +172,7 @@
       "refersTo": "button-primary",
       "description": "The main action of a card in Needs you, filled with Ink.",
       "html": "<button class=\"ds-btn ds-btn-primary\"><svg class=\"ds-icon\" viewBox=\"0 0 16 16\"><path d=\"M5 3.5v9l7-4.5z\"/></svg>Run plan</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, opacity 0.15s, transform 0.1s; } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; } .ds-btn-primary { background: #ededf0; color: #111114; } .ds-btn-primary:hover { opacity: 0.88; }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, transform 0.1s; } .ds-btn:active { transform: scale(0.97); } .ds-btn:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-icon { width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round; } .ds-btn-primary { background: #ededf0; color: #111114; } .ds-btn-primary:hover:not([aria-disabled=\"true\"]) { opacity: 0.88; } .ds-btn[aria-disabled=\"true\"] { opacity: 0.42; cursor: not-allowed; } .ds-btn[aria-disabled=\"true\"]:active { transform: none; }"
     },
     {
       "name": "Ghost Button",
@@ -176,7 +180,7 @@
       "refersTo": "button-secondary",
       "description": "A secondary action with a Veil fill and a hairline border.",
       "html": "<button class=\"ds-btn-ghost\">Open shell</button>",
-      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #ededf0; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, transform 0.1s; } .ds-btn-ghost:hover { border-color: rgba(255, 255, 255, 0.13); background: rgba(255, 255, 255, 0.085); } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+      "css": ".ds-btn-ghost { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; background: rgba(255, 255, 255, 0.05); color: #ededf0; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, transform 0.1s; } .ds-btn-ghost:hover:not([aria-disabled=\"true\"]) { border-color: rgba(255, 255, 255, 0.13); background: rgba(255, 255, 255, 0.085); } .ds-btn-ghost:active { transform: scale(0.97); } .ds-btn-ghost:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-btn-ghost[aria-disabled=\"true\"] { opacity: 0.42; cursor: not-allowed; } .ds-btn-ghost[aria-disabled=\"true\"]:active { transform: none; }"
     },
     {
       "name": "Icon Button",
@@ -184,7 +188,7 @@
       "refersTo": "button-icon",
       "description": "A 26px square for Close, Refresh, and card menus.",
       "html": "<button class=\"ds-icon-btn\" aria-label=\"Close\"><svg viewBox=\"0 0 16 16\"><path d=\"M4 4l8 8M12 4l-8 8\"/></svg></button>",
-      "css": ".ds-icon-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: #8d8d97; cursor: pointer; } .ds-icon-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; } .ds-icon-btn:hover { background: rgba(255, 255, 255, 0.085); color: #ededf0; } .ds-icon-btn:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+      "css": ".ds-icon-btn { display: grid; place-items: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: #8d8d97; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, transform 0.1s; } .ds-icon-btn svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; } .ds-icon-btn:hover:not([aria-disabled=\"true\"]) { background: rgba(255, 255, 255, 0.085); color: #ededf0; } .ds-icon-btn:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-icon-btn[aria-disabled=\"true\"] { opacity: 0.42; cursor: not-allowed; }"
     },
     {
       "name": "View Switch",
@@ -192,7 +196,7 @@
       "refersTo": "view-switch",
       "description": "The track of the segmented control and the pane tabs.",
       "html": "<div class=\"ds-views\" role=\"radiogroup\" aria-label=\"Queue agent\"><button role=\"radio\" aria-checked=\"true\">Claude Code</button><button role=\"radio\" aria-checked=\"false\">Codex</button></div>",
-      "css": ".ds-views { display: inline-flex; gap: 2px; height: 32px; padding: 2px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 9px; background: rgba(255, 255, 255, 0.05); } .ds-views button { height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #8d8d97; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, color 0.15s; } .ds-views button:hover { color: #ededf0; } .ds-views button[aria-checked=\"true\"] { border-color: rgba(255, 255, 255, 0.13); background: #19191d; color: #ededf0; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 1px 2px rgba(0, 0, 0, 0.25); } .ds-views button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+      "css": ".ds-views { display: inline-flex; gap: 2px; height: 32px; padding: 2px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 9px; background: rgba(255, 255, 255, 0.05); } .ds-views button { height: 26px; padding: 0 10px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: #8d8d97; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s; } .ds-views button:hover:not([aria-disabled=\"true\"]) { color: #ededf0; } .ds-views button[aria-disabled=\"true\"] { opacity: 0.42; cursor: not-allowed; } .ds-views button[aria-checked=\"true\"] { border-color: rgba(255, 255, 255, 0.13); background: #19191d; color: #ededf0; box-shadow: 0 1px 0 rgba(255, 255, 255, 0.035) inset, 0 1px 2px rgba(0, 0, 0, 0.25); } .ds-views button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: -2px; }"
     },
     {
       "name": "Count Chip",
@@ -231,7 +235,7 @@
       "refersTo": "button-secondary",
       "description": "The Board head button that filters by domain, with Clear and its hidden-needs count.",
       "html": "<button class=\"ds-btn ds-btn-ghost\">Domain</button> <button class=\"ds-btn ds-btn-quiet\">Clear</button> <button class=\"ds-hidden\">2 hidden</button>",
-      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s; } .ds-btn-ghost { background: rgba(255,255,255,0.05); color: #ededf0; border-color: rgba(255,255,255,0.07); } .ds-btn-ghost:hover { background: rgba(255,255,255,0.085); border-color: rgba(255,255,255,0.13); } .ds-btn-quiet { background: transparent; color: #a6a6af; } .ds-btn-quiet:hover { background: rgba(255,255,255,0.085); color: #ededf0; } .ds-hidden { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #ff7a45 40%, transparent); background: color-mix(in srgb, #ff7a45 8%, transparent); color: #ff7a45; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-hidden:hover { border-color: color-mix(in srgb, #ff7a45 55%, transparent); background: color-mix(in srgb, #ff7a45 13%, transparent); } .ds-btn:focus-visible, .ds-hidden:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+      "css": ".ds-btn { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 11px; border: 1px solid transparent; border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s, opacity 0.15s, transform 0.1s; } .ds-btn:active { transform: scale(0.97); } .ds-btn-ghost { background: rgba(255,255,255,0.05); color: #ededf0; border-color: rgba(255,255,255,0.07); } .ds-btn-ghost:hover:not([aria-disabled=\"true\"]) { background: rgba(255,255,255,0.085); border-color: rgba(255,255,255,0.13); } .ds-btn-quiet { background: transparent; color: #a6a6af; } .ds-btn-quiet:hover:not([aria-disabled=\"true\"]) { background: rgba(255,255,255,0.085); color: #ededf0; } .ds-hidden { display: inline-flex; align-items: center; height: 32px; padding: 0 10px; border-radius: 8px; border: 1px solid color-mix(in srgb, #ff7a45 40%, transparent); background: color-mix(in srgb, #ff7a45 8%, transparent); color: #ff7a45; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s, border-color 0.15s, color 0.15s; } .ds-hidden:hover { border-color: color-mix(in srgb, #ff7a45 55%, transparent); background: color-mix(in srgb, #ff7a45 13%, transparent); } .ds-btn:focus-visible, .ds-hidden:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; }"
     },
     {
       "name": "Switch",
@@ -264,6 +268,20 @@
       "description": "The one form of the palette, the shortcuts, and each question: head, body, ruled foot.",
       "html": "<div class=\"ds-dialog\" role=\"dialog\" aria-label=\"Discard the run\"><div class=\"ds-dialog-head\"><b>Discard the run</b><button aria-label=\"Close\">×</button></div><div class=\"ds-dialog-body\">The line under the title.</div><div class=\"ds-dialog-foot\"><button class=\"ds-dialog-second\">Cancel</button><button class=\"ds-dialog-first\">Discard</button></div></div>",
       "css": ".ds-dialog { width: 400px; max-width: 100%; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 12px; background: #19191d; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.08); color: #a6a6af; font: 400 13px / 1.5 Geist, system-ui, sans-serif; } .ds-dialog-head { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); color: #ededf0; font-size: 14px; } .ds-dialog-head b { font-weight: 600; line-height: 20px; letter-spacing: -0.012em; } .ds-dialog-head button { width: 26px; height: 26px; border: 0; border-radius: 7px; background: transparent; color: #8d8d97; cursor: pointer; } .ds-dialog-head button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: -2px; } .ds-dialog-body { padding: 16px; } .ds-dialog-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 16px; border-top: 1px solid rgba(255, 255, 255, 0.07); } .ds-dialog-foot button { min-height: 32px; padding: 0 11px; border: 1px solid rgba(255, 255, 255, 0.07); border-radius: 8px; font: 500 13px / 1 Geist, system-ui, sans-serif; cursor: pointer; } .ds-dialog-foot button:focus-visible { outline: 2px solid #5ea2ff; outline-offset: 2px; } .ds-dialog-second { background: rgba(255, 255, 255, 0.05); color: #ededf0; } .ds-dialog-first { background: #ededf0; color: #111114; }"
+    },
+    {
+      "name": "Table",
+      "kind": "custom",
+      "description": "A table in a message of the Coordinator and in Conversation: hairline cells, the alignment of the column, and a box that scrolls.",
+      "html": "<section class=\"ds-table\" aria-label=\"Table: Tab, Shows\" tabindex=\"0\"><table><thead><tr><th scope=\"col\">Tab</th><th scope=\"col\" class=\"ds-right\">Shows</th></tr></thead><tbody><tr><td>Agents</td><td class=\"ds-right\">cards</td></tr></tbody></table></section>",
+      "css": ".ds-table { overflow-x: auto; color: #ededf0; font: 400 13px / 1.55 Geist, system-ui, sans-serif; } .ds-table table { border-collapse: collapse; } .ds-table th, .ds-table td { border: 1px solid rgba(255, 255, 255, 0.07); padding: 6px 10px; vertical-align: top; overflow-wrap: normal; } .ds-table th { font-weight: 600; text-align: left; } .ds-table .ds-right { text-align: right; } .ds-table:focus-visible { border-radius: 6px; outline: 2px solid #5ea2ff; outline-offset: 2px; }"
+    },
+    {
+      "name": "Inline Code",
+      "kind": "custom",
+      "description": "A command, a path, or a name inside a sentence, on Veil.",
+      "html": "<span class=\"ds-say\">Run <code class=\"ds-code\">celetis daemon start</code> first.</span>",
+      "css": ".ds-say { color: #ededf0; font: 400 13px / 1.55 Geist, system-ui, sans-serif; } .ds-code { padding: 1px 4px; border-radius: 4px; background: rgba(255, 255, 255, 0.05); font: 400 12px / 16px Geist, system-ui, sans-serif; }"
     }
   ],
   "narrative": {

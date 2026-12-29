@@ -172,7 +172,7 @@ export const CoordinatorLog = memo(function CoordinatorLog() {
         type="button"
         variant="secondary"
         size="action"
-        className="absolute bottom-2.5 left-1/2 border-border-strong bg-card shadow-raise [&:hover]:bg-card [transform:translateX(-50%)] active:scale-100 active:[transform:translateX(-50%)_scale(0.97)] phone:absolute phone:min-h-11 [&_.icon]:[transform:rotate(90deg)]"
+        className="absolute bottom-2.5 left-1/2 border-border-strong bg-card shadow-raise [&:hover:not([aria-disabled=true])]:bg-card [transform:translateX(-50%)] active:scale-100 active:[transform:translateX(-50%)_scale(0.97)] phone:absolute phone:min-h-11 [&_.icon]:[transform:rotate(90deg)]"
         id="coordinator-to-end"
         hidden={isAtBottom}
         onClick={goToEnd}

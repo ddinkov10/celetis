@@ -111,12 +111,14 @@ export type ChatInline =
   | string
   | { k: 'strong' | 'em' | 'code'; c: ChatInline[] }
   | { k: 'link'; href: string | null; c: ChatInline[] };
+export type ChatCell = { align: 'left' | 'center' | 'right' | null; c: ChatInline[] };
 export type ChatBlock =
   | { k: 'p'; c: ChatInline[] }
   | { k: 'h'; level: 1 | 2 | 3 | 4 | 5 | 6; c: ChatInline[] }
   | { k: 'code'; language: string | null; text: string }
   | { k: 'list'; ordered: boolean; start: number | null; items: ChatBlock[][] }
   | { k: 'quote'; c: ChatBlock[] }
+  | { k: 'table'; head: ChatCell[]; rows: ChatCell[][] }
   | { k: 'rule' };
 export type ChatText = { text: string; cut: number };
 export type ChatCall = {

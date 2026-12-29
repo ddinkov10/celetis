@@ -20,6 +20,7 @@ import {
   RECONNECT,
   type Shown,
   sendBlock,
+  sentences,
   settleAnswers,
   shownOf,
   turnKeyOf,
@@ -236,7 +237,7 @@ const act = async (kind: Act, path: string, body: Record<string, string>): Promi
     error = UNKNOWN[kind];
   }
   busy = null;
-  if (error) line = { act: kind, text: error, tone: 'error' };
+  if (error) line = { act: kind, text: sentences(error), tone: 'error' };
   commit();
   void readChat();
   return error === null;

@@ -3,6 +3,7 @@ import { type RefObject, useLayoutEffect, useRef, useSyncExternalStore } from 'r
 import { Icon } from '../app/icon.tsx';
 import { Value } from '../board/parts.tsx';
 import { Button } from '../ui/button.tsx';
+import { withCode } from '../ui/code.tsx';
 import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { type UpdateShown, updateStore } from './state.ts';
@@ -21,7 +22,7 @@ function ControlBody({ shown }: { shown: UpdateShown }) {
       className={cn(
         'aria-disabled:cursor-wait aria-disabled:opacity-70 phone:min-h-11 phone:min-w-11',
         shown.isAccent &&
-          'bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)] text-needs [&:hover]:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)]',
+          'bg-[color-mix(in_srgb,var(--needs-tint)_10%,transparent)] text-needs [&:hover:not([aria-disabled=true])]:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)]',
       )}
       id="update-open"
       aria-controls="update-dialog"
@@ -88,7 +89,7 @@ function Content({ shown, title }: { shown: UpdateShown; title: RefObject<HTMLHe
         )}
         {shown.recovery && (
           <p id="update-recovery" className={cn(NOTE, 'text-card-foreground')}>
-            {shown.recovery}
+            {withCode(shown.recovery)}
           </p>
         )}
       </DialogBody>

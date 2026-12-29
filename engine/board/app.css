@@ -1653,6 +1653,9 @@
   .underline {
     text-decoration-line: underline;
   }
+  .decoration-border-strong {
+    text-decoration-color: var(--line-strong);
+  }
   .decoration-dotted {
     text-decoration-style: dotted;
   }
@@ -1848,8 +1851,8 @@
   .\[stroke-linejoin\:round\] {
     stroke-linejoin: round;
   }
-  .\[transition\:background-color_\.15s\,border-color_\.15s\,opacity_\.15s\,transform_\.1s\] {
-    transition: background-color .15s,border-color .15s,opacity .15s,transform .1s;
+  .\[transition\:background-color_\.15s\,border-color_\.15s\,color_\.15s\,opacity_\.15s\,transform_\.1s\] {
+    transition: background-color .15s,border-color .15s,color .15s,opacity .15s,transform .1s;
   }
   .\[transition\:background-color_0\.15s\,transform_0\.1s\] {
     transition: background-color 0.15s,transform 0.1s;
@@ -2065,14 +2068,8 @@
     .hover\:text-foreground:hover {
       color: var(--fg);
     }
-    .hover\:text-needs:hover {
-      color: var(--needs);
-    }
     .hover\:underline:hover {
       text-decoration-line: underline;
-    }
-    .hover\:decoration-border-strong:hover {
-      text-decoration-color: var(--line-strong);
     }
   }
   .focus\:top-2:focus {
@@ -3104,6 +3101,15 @@
   .\[\&_\.icon\]\:text-ready .icon {
     color: var(--ready);
   }
+  .\[\&_\.icon\]\:transition-colors .icon {
+    transition-property: color, background-color, border-color, outline-color, text-decoration-color, fill, stroke, --tw-gradient-from, --tw-gradient-via, --tw-gradient-to;
+    transition-timing-function: var(--tw-ease, var(--default-transition-timing-function));
+    transition-duration: var(--tw-duration, var(--default-transition-duration));
+  }
+  .\[\&_\.icon\]\:duration-150 .icon {
+    --tw-duration: 150ms;
+    transition-duration: 150ms;
+  }
   .aria-expanded\:\[\&_\.icon\]\:bg-accent[aria-expanded="true"] .icon {
     background-color: var(--fill-strong);
   }
@@ -3281,17 +3287,8 @@
   .\[\&\:hover\]\:border-border-strong:hover {
     border-color: var(--line-strong);
   }
-  .\[\&\:hover\]\:bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_13\%\,transparent\)\]:hover {
-    background-color: var(--needs-tint);
-    @supports (color: color-mix(in lab, red, red)) {
-      background-color: color-mix(in srgb,var(--needs-tint) 13%,transparent);
-    }
-  }
   .\[\&\:hover\]\:bg-accent:hover {
     background-color: var(--fill-strong);
-  }
-  .\[\&\:hover\]\:bg-card:hover {
-    background-color: var(--card);
   }
   .\[\&\:hover\]\:bg-card-hover:hover {
     background-color: var(--card-hover);
@@ -3299,17 +3296,41 @@
   .\[\&\:hover\]\:bg-secondary:hover {
     background-color: var(--fill);
   }
-  .\[\&\:hover\]\:bg-transparent:hover {
-    background-color: transparent;
-  }
-  .\[\&\:hover\]\:text-card-foreground:hover {
-    color: var(--fg2);
-  }
   .\[\&\:hover\]\:text-foreground:hover {
     color: var(--fg);
   }
   .\[\&\:hover_\.icon\]\:text-foreground:hover .icon {
     color: var(--fg);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:border-border-strong:hover:not([aria-disabled=true]) {
+    border-color: var(--line-strong);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-\[color-mix\(in_srgb\,var\(--needs-tint\)_13\%\,transparent\)\]:hover:not([aria-disabled=true]) {
+    background-color: var(--needs-tint);
+    @supports (color: color-mix(in lab, red, red)) {
+      background-color: color-mix(in srgb,var(--needs-tint) 13%,transparent);
+    }
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-accent:hover:not([aria-disabled=true]) {
+    background-color: var(--fill-strong);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-card:hover:not([aria-disabled=true]) {
+    background-color: var(--card);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-secondary:hover:not([aria-disabled=true]) {
+    background-color: var(--fill);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:bg-transparent:hover:not([aria-disabled=true]) {
+    background-color: transparent;
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:text-card-foreground:hover:not([aria-disabled=true]) {
+    color: var(--fg2);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:text-foreground:hover:not([aria-disabled=true]) {
+    color: var(--fg);
+  }
+  .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:text-needs:hover:not([aria-disabled=true]) {
+    color: var(--needs);
   }
   .\[\&\:hover\:not\(\[aria-disabled\=true\]\)\]\:opacity-\[0\.88\]:hover:not([aria-disabled=true]) {
     opacity: 0.88;

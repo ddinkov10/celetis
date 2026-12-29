@@ -26,7 +26,7 @@ const items: SearchItem[] = [
   row('Waiting', 120, 'Show the details'),
   row('Waiting', 121, 'Show the details'),
   row('History', 7, 'Open the issue'),
-  row('Board', null, 'Show the issue queue'),
+  row('Board', null, 'Go to Queue'),
   row('Board', null, 'Theme: System'),
 ];
 const shown = (query: string) => filterItems(items, query).map((item) => `${item.label}|${item.number ?? ''}`);
@@ -37,7 +37,7 @@ test('empty query: one row for each issue, no Go to, no alternate', () => {
     'Show the details|120',
     'Show the details|121',
     'Open the issue|7',
-    'Show the issue queue|',
+    'Go to Queue|',
     'Theme: System|',
   ]);
 });
@@ -96,13 +96,7 @@ test('no issue, and a short prefix', () => {
 });
 
 test('group order: a word query keeps the order of the input', () => {
-  expect(shown('the')).toEqual([
-    'Show the details|120',
-    'Show the details|121',
-    'Open the issue|7',
-    'Show the issue queue|',
-    'Theme: System|',
-  ]);
+  expect(shown('the')).toEqual(['Show the details|120', 'Show the details|121', 'Open the issue|7', 'Theme: System|']);
 });
 
 test('the local tracker: an upper-case key is the same number', () => {

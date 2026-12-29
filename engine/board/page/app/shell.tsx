@@ -214,7 +214,7 @@ function Sidebar() {
         onClick={openPalette}
         aria-label="Search or run a step: the cards, history, and commands"
         aria-keyshortcuts="Control+K Meta+K /"
-        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal text-muted-foreground [&:hover]:bg-secondary [&:hover]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
+        className="h-8 w-full justify-start gap-2.5 py-0 pr-1.5 pl-2.5 text-left leading-normal text-muted-foreground [&:hover:not([aria-disabled=true])]:bg-secondary [&:hover:not([aria-disabled=true])]:text-card-foreground rail:h-[50px] rail:flex-col rail:justify-center rail:gap-1.5 rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] rail:font-medium phone:size-11 phone:flex-none phone:justify-center phone:p-0 [&_.icon]:size-3.5"
       >
         <Icon name="search" />
         <span className="min-w-0 flex-1 truncate rail:flex-none rail:text-card-foreground phone:hidden">Search</span>
@@ -312,7 +312,7 @@ function DockItem({ className, ...props }: ComponentProps<typeof Button>) {
     <Button
       variant="quiet"
       className={cn(
-        'relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 [&:hover]:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent',
+        'relative h-14 flex-col gap-1 rounded-xl border-0 p-0 transition-all duration-0 [&:hover:not([aria-disabled=true])]:bg-transparent text-[0.6875rem] leading-none text-muted-foreground aria-[current=page]:text-foreground aria-expanded:text-foreground [&_.icon]:box-content [&_.icon]:size-[18px] [&_.icon]:rounded-[14px] [&_.icon]:px-[15px] [&_.icon]:py-[5px] aria-[current=page]:[&_.icon]:bg-accent aria-expanded:[&_.icon]:bg-accent',
         className,
       )}
       {...props}

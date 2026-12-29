@@ -177,6 +177,13 @@
         "files": ["http://127.0.0.1:*/"],
         "createdAt": "2026-12-28T11:43:33.232Z",
         "reason": "DESIGN.md: Elevation & Depth, Shadow Vocabulary"
+      },
+      {
+        "rule": "icon-tile-stack",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/"],
+        "createdAt": "2026-12-29T09:04:47.386Z",
+        "reason": "DESIGN.md: Shared needs"
       }
     ]
   },

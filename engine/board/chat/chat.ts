@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { noteMarker } from '../../lib/coordinator/coordinator.ts';
-import type { ChatBlock, ChatCall, ChatEntry, ChatInline, ChatText } from '../types.ts';
+import type { ChatBlock, ChatCall, ChatCell, ChatEntry, ChatInline, ChatText } from '../types.ts';
 
 export type ChatEvent =
   | { kind: 'you' | 'agent' | 'note'; id: string; at: string | null; text: string }
@@ -163,6 +163,14 @@ function rows(value: Node): Node[] {
     .flatMap((child) => (child.type === 'tr' ? [child] : rows(child)));
 }
 
+const ALIGNS = ['left', 'center', 'right'] as const;
+
+function cells(row: Node): ChatCell[] {
+  return kids(row)
+    .filter(node)
+    .map((cell) => ({ align: ALIGNS.find((each) => each === cell.props.align) ?? null, c: inlines(kids(cell)) }));
+}
+
 function block(value: Node, type: string, depth: number): ChatBlock[] {
   const inner = Math.min(depth + 1, DEPTH_LIMIT);
   const level = headings[type];
@@ -195,8 +203,12 @@ function block(value: Node, type: string, depth: number): ChatBlock[] {
     }
     case 'hr':
       return [{ k: 'rule' }];
-    case 'table':
-      return rows(value).map((row) => ({ k: 'p', c: [kids(row).map(plain).join(' | ')] }));
+    case 'table': {
+      const parts = kids(value).filter(node);
+      const head = parts.filter((part) => part.type === 'thead').flatMap(rows);
+      const body = parts.filter((part) => part.type !== 'thead').flatMap(rows);
+      return [{ k: 'table', head: head.flatMap(cells), rows: body.map(cells) }];
+    }
     default:
       return [{ k: 'p', c: [plain(value).replace(/\n$/, '')] }];
   }

@@ -97,7 +97,7 @@ export function FilterMenu() {
             {[...domains, NO_DOMAIN].map((name) => (
               <label
                 key={name}
-                className={`flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm hover:bg-accent phone:min-h-11 ${name === NO_DOMAIN ? 'mt-1 border-t border-border text-muted-foreground' : 'text-foreground'}`}
+                className={`flex min-h-8 cursor-pointer items-center gap-2.5 rounded-md px-2 text-sm transition-colors duration-150 hover:bg-accent phone:min-h-11 ${name === NO_DOMAIN ? 'mt-1 border-t border-border text-muted-foreground' : 'text-foreground'}`}
               >
                 <input
                   type="checkbox"
@@ -123,7 +123,7 @@ export function FilterMenu() {
             type="button"
             title="Clear the filter and show them"
             aria-label={plural(hidden, 'hidden issue needs you', 'hidden issues need you')}
-            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs hover:border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
+            className="inline-flex min-h-8 flex-none cursor-pointer items-center gap-1.5 rounded-lg border border-[color-mix(in_srgb,var(--needs-tint)_40%,transparent)] bg-[color-mix(in_srgb,var(--needs-tint)_8%,transparent)] px-2.5 font-sans text-sm leading-none font-medium whitespace-nowrap text-needs transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--needs-tint)_55%,transparent)] hover:bg-[color-mix(in_srgb,var(--needs-tint)_13%,transparent)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring phone:min-h-11 phone:px-2"
             onClick={clear}
           >
             <span className="hidden wide:inline">

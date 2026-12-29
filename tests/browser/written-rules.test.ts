@@ -599,7 +599,8 @@ test('3 (294, 501) a selected human session has the Ink Faint ring', async ({ pa
   await agents(page);
   await page.getByText('A human session').first().click();
   await expect(page.locator('#panel-title')).toBeVisible();
-  expect(await css(page.locator('.human-pill').first(), 'border-top-color')).toBe(await token(page, '--fg3'));
+  const ring = await token(page, '--fg3');
+  await expect.poll(() => css(page.locator('.human-pill').first(), 'border-top-color')).toBe(ring);
 });
 
 test('4 (341) strong text is 600', async ({ page, board }) => {

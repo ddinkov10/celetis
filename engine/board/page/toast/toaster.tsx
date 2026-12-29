@@ -1,8 +1,9 @@
 import { Toast } from '@base-ui/react/toast';
 import { cn } from 'cn';
-import { type ReactNode, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../app/icon.tsx';
 import { Button } from '../ui/button.tsx';
+import { withCode } from '../ui/code.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { holdTimer, isFocusInToast, rememberOrigin, type ToastData, toastManager } from './toast.ts';
 
@@ -12,23 +13,6 @@ const MARK = 'grid size-5 flex-none place-items-center rounded-sm [&_.icon]:size
 const OK = 'bg-[color-mix(in_srgb,var(--ready)_13%,transparent)] text-ready';
 const ERROR = 'bg-[color-mix(in_srgb,var(--danger)_13%,transparent)] text-destructive';
 const DETAIL = 'm-0 mt-px block text-[0.8125rem] text-card-foreground first-letter:uppercase';
-
-const withCode = (text: string) => {
-  const node: ReactNode[] = [];
-  text.split('`').forEach((part, index) => {
-    if (part)
-      node.push(
-        index % 2 ? (
-          <code key={index} className="inline-code">
-            {part}
-          </code>
-        ) : (
-          part
-        ),
-      );
-  });
-  return node;
-};
 
 function ToastItem({ toast }: { toast: Toast.Root.ToastObject<ToastData> }) {
   const isError = toast.type === 'error';

@@ -122,7 +122,7 @@ export async function startBoard(
       updates = createUpdates({
         main,
         env,
-        recovery: `In a terminal, in ${main}, run celetis daemon status to see if a daemon runs. When no daemon runs, run celetis daemon start to start it.`,
+        recovery: `In a terminal, in ${main}, run \`celetis daemon status\` to see if a daemon runs. When no daemon runs, run \`celetis daemon start\` to start it.`,
         revision: context.revision,
         versioned: context.versioned,
         busy: () => context.restarting(),

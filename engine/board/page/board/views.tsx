@@ -294,7 +294,7 @@ function HumanPill({
   return (
     <div
       className={cn(
-        'human-pill inline-flex min-h-7 max-w-full min-w-0 items-center rounded-lg border shadow-raise phone:min-h-[46px]',
+        'human-pill inline-flex min-h-7 max-w-full min-w-0 items-center rounded-lg border shadow-raise transition-colors duration-150 phone:min-h-[46px]',
         isSelected
           ? 'border-muted-foreground'
           : isDialog
@@ -396,7 +396,7 @@ function Fold({
 }) {
   return (
     <details className="wait-fold flex-none" open={isOpen} onToggle={(event) => onOpen(event.currentTarget.open)}>
-      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 phone:min-h-11 [&::-webkit-details-marker]:hidden [&:hover]:bg-secondary">
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 transition-colors duration-150 phone:min-h-11 [&::-webkit-details-marker]:hidden [&:hover]:bg-secondary">
         <FoldChevron isOpen={isOpen} />
         <SectionLabel level={level} id={id}>
           {name}
@@ -777,7 +777,7 @@ export function Board() {
             >
               <button
                 type="button"
-                className="tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90"
+                className="tail flex min-h-[34px] w-full items-center justify-center gap-2 rounded-lg border border-border-strong bg-card font-sans text-sm leading-none font-medium text-card-foreground shadow-raise transition-colors duration-150 [&:hover]:border-[color-mix(in_srgb,var(--fg3)_60%,transparent)] [&:hover]:text-foreground [&_.icon]:size-3.5 [&_.icon]:rotate-90"
                 aria-label={measure.text}
                 onClick={() => {
                   const first = [...document.querySelectorAll<HTMLElement>('.col-needs .card[data-key]')].find((node) =>

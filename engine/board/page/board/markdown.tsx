@@ -2,15 +2,14 @@ import { cn } from 'cn';
 import { type ReactElement, useMemo } from 'react';
 import Markdown, { type Components, type ExtraProps } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { TableCell, TableFrame } from '../ui/table.tsx';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { safeUrl } from '../ui.ts';
 import { Link } from './parts.tsx';
 
 type Images = Readonly<Record<string, string>>;
 
-const ALIGN: Record<string, string> = { left: 'text-left', center: 'text-center', right: 'text-right' };
 const LINK = 'underline';
-const CELL = 'border border-border px-2.5 py-1.5 align-top [overflow-wrap:normal]';
 const BODY = cn(
   'flex min-w-0 flex-col gap-3 text-sm text-foreground [overflow-wrap:anywhere]',
   '[&_:where(p,ul,ol,blockquote,pre,h1,h2,h3,h4,h5,h6,hr)]:m-0 [&_:is(p,li,blockquote)]:text-pretty',
@@ -37,24 +36,15 @@ const textOf = (node: HastNode): string =>
   node.type === 'text' ? node.value : node.type === 'element' ? node.children.map(textOf).join('') : '';
 const headersOf = (node: HastNode): HastNode[] =>
   node.type !== 'element' ? [] : node.tagName === 'th' ? [node] : node.children.flatMap(headersOf);
-const tableName = (node: ExtraProps['node']): string => {
-  const names = (node?.children ?? [])
+const tableHeaders = (node: ExtraProps['node']): string[] =>
+  (node?.children ?? [])
     .filter((child) => child.type === 'element' && child.tagName === 'thead')
     .flatMap(headersOf)
-    .slice(0, 3)
-    .map(textOf)
-    .filter(Boolean);
-  return names.length ? `Table: ${names.join(', ')}` : 'Table';
-};
+    .map(textOf);
 
 const cell =
-  (Tag: 'th' | 'td'): NonNullable<Components['td']> =>
-  ({ node, style: _style, className, ...props }) => (
-    <Tag
-      {...props}
-      className={cn(CELL, Tag === 'th' && 'font-semibold', ALIGN[String(node?.properties.align)], className)}
-    />
-  );
+  (tag: 'th' | 'td'): NonNullable<Components['td']> =>
+  ({ node, style: _style, ...props }) => <TableCell {...props} as={tag} align={String(node?.properties.align)} />;
 
 const componentsOf = (images: Images): Components => {
   const embedded = new Set(Object.values(images));
@@ -75,16 +65,7 @@ const componentsOf = (images: Images): Components => {
         <span>{`${alt} (${url})`}</span>
       );
     },
-    table: ({ node, ...props }) => (
-      <section
-        className="overflow-x-auto"
-        aria-label={tableName(node)}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: a wide table scrolls by keyboard, so it is a tab stop
-        tabIndex={0}
-      >
-        <table {...props} className="border-collapse" />
-      </section>
-    ),
+    table: ({ node, children }) => <TableFrame headers={tableHeaders(node)}>{children}</TableFrame>,
     th: cell('th'),
     td: cell('td'),
     pre: ({ node: _node, className, ...props }) => (

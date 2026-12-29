@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "plan-condition-must-not-narrow-a-spec-rule",
-  "description": "A plan, a repair ruling, a fix brief, a design-review refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
+  "description": "A plan, a repair ruling, a fix brief, a findings file, a design-review refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
   "tags": [
     "process",
     "ui",
@@ -12,8 +12,31 @@
   ],
   "date": "2026-12-20",
   "status": "active",
-  "source": "The implement session of #537 on Claude Code, Task 4 and its task review, 2026-12-20\n\nThe implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #672 on Claude Code, re-review of Task 4 round 1, 2026-12-29\n\nThe implement session of #537 on Claude Code, Task 4 and its task review, 2026-12-20\n\nThe implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "672-task-4-finding-1.2",
+      "date": "2026-12-29",
+      "action": "The coordinator wrote in Finding 1.2 of task-4-findings-1.md that \"an answer that the chief gives while no turn waits (a text for a running session)\" must keep working. It did not compare that exception with the replay block of the scenario in the same brief.",
+      "expected": "Each exception of a finding agrees with the brief. Step 4 of the replay block of \"You are first\" gives \"refused: nothing waits\" for an act of the chief after the act of the maintainer, in each order of the save and the typed text.",
+      "observed": "At b45fdf60 the run held TYPED 1 and then ANSWER 1: chief answer and coordinator deliver both exited 0 when the run already worked at the save.",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Re-review of Task 4: \"[1.2] NOT ADDRESSED for one order of the acts\"; probe: \"hasTyped\":true,\"hasAnswer\":true; \"The direction and the brief cannot both hold for this order.\"",
+        "reference": "#672, Task 4, re-review of round 1"
+      },
+      "inference": "Probable cause: the coordinator added kept cases from its own model of the command and not from the brief. Alternative: the brief states the refusal only in the values of a replay block, which is easy to miss.",
+      "diagnosis": [
+        "not-retrieved"
+      ],
+      "revision": "b45fdf60",
+      "brief": "The lesson lines of Task 4 name three lessons, and plan-condition-must-not-narrow-a-spec-rule is not one of them.",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "5a770a8e",
+        "digest": "69bacc2f4936dcff5378872b5ab477597d0e4a778f8977e9a8dbd1b39f210812"
+      }
+    },
     {
       "id": "b60dc4e6-4fc3-4d5f-8862-2d2eca996dd8",
       "date": "2026-12-20",
@@ -295,7 +318,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 12,
+  "recurrences": 13,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -491,15 +514,30 @@
         "state": "not-needed",
         "detail": "No structural check is known: to pair a sentence with its spec rule needs judgment or a machine-readable spec, which the project does not have."
       }
+    },
+    {
+      "id": "0484645c-8bc2-4935-8dd7-d7bff396abd6",
+      "requestDigest": "0de4f215147b887e598553b6d410cf506c24806c9faf66bae404217809813e34",
+      "date": "2026-12-29",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #677; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has observed evidence: this review read task-4-findings-1.md, task-4-findings-2.md, and the replay block in task-4-brief.md of the lane #672, the row \"You are first\" in the spec of issue #672, and the commit 8fedc8af. The active lesson already binds a fix brief and a review ruling that change what an operation refuses: quote the spec rule, and name each mode. The proposal names that lesson as the examined one, with the diagnosis not-retrieved. The survivor keeps its name, its rule, each incident, each source, and each prior review. It gains the acts of the proposal: a quoted source for each kept case, exception, or direction of a findings file, and a list of each order of the acts in a race. Correction of the proposal: \"record a ruling\" becomes a maintainer decision by this rule, because a ruling of the coordinator alone was the mistake here. The rule still accepts a decision that stop/decide.md of the plugin celetis records. The new incident gives no code-checkable mistake, so the follow-up stays not-needed. The cause stays an inference with its alternative. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "compare-each-exception-in-a-finding-with-the-replay-block",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural check is known: to tell if a kept case, an exception, or a restating sentence contradicts a spec rule or a replay block needs judgment or a machine-readable spec, which the project does not have."
+      }
     }
   ]
 }
 ---
-# A plan, a repair ruling, a fix brief, a refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
+# A plan, a repair ruling, a fix brief, a findings file, a refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
 
 ## What happened
 
-Thirteen incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Fourteen incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -592,6 +630,8 @@ In #472, OpenCode case C6 Q6 failed twice on 97277fa6. The Task 2 implementer th
 
 In #537, Task 4 wrote the six blocks of the spec into the new module file `stop/unattended.md` (commit cf1074d7). The spec says "A repair limit is this block." The new item said "A repair limit of "The repair limits" of that file is this item: where its table says to ask, block.", so it left out each repair limit that the table does not send to a question, for example exit 8 of `dispatch`. The task report paired three sentences with the spec, and the file had more restating sentences. The task review (Important 1) found the narrowing. Fix b816eb31 corrected it and four more scope differences. The sheet of Task 4 carried this lesson.
 
+In #672, the review of Task 4 found that a late answer of the chief reached a run that the maintainer had already answered. The coordinator accepted the finding. Its Finding 1.2 named three cases that must keep working. One was "an answer that the chief gives while no turn waits (a text for a running session)". Step 4 of the replay block of "You are first" in the same brief says "refused: nothing waits" for that act, and the spec refuses that step too. The re-review at b45fdf60 showed that the run held `TYPED 1` and then `ANSWER 1` when it already worked at the save. Finding 2.1 withdrew the exception for the chief, and 8fedc8af refuses the answer. The brief of Task 4 did not carry this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -659,6 +699,8 @@ In #472, inferred: the implementer read the failed reading case as a defect of t
 
 In #537, inferred: the implementer put a part of the cited table into the pointer sentence, and chose the sentences to pair by their likeness to the spec. The brief carried this lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the rule is long, and its pair list comes last.
 
+In #672, inferred: the coordinator wrote the kept cases from its own model of the command, and did not read them against the replay block. Alternative: the brief states the refusal only as a value in that block, which is easy to miss.
+
 ## Fix
 
 Proposed prevention (text, not enforced): when a plan states a rule that the spec states, quote
@@ -703,6 +745,9 @@ fix brief that follows the answer, quote each spec rule about that file. The que
 wording that keeps each rule, or names the conflict with the quoted rule. An answer to a question
 that did not name the conflict is no maintainer decision for that conflict.
 
+A findings file or a fix brief that names a case to keep, an exception, or a direction quotes the line
+that permits it. A replay block of a scenario is such a line, also when it gives the rule only as a value.
+
 A text fix after a failed reading case quotes the expected act of the case and the spec sentence of
 the rule that the fix changes. It changes the rule only when the spec gives that act; else it
 corrects the case, or asks the maintainer with the named conflict.
@@ -737,7 +782,7 @@ more"). A question to the maintainer that offers a sentence for a file with no q
 rules of that file, and a fix brief that cites the answer as the maintainer decision for a sentence
 that adds a word the spec excludes (a status word in a principle that names no status). A text fix after a failed reading case that
 extends a rule to more paths than its spec sentence ("Run this check on both paths" for "After the
-run"). A task report with fewer pairs than the new text has sentences that state a spec rule.
+run"). A task report with fewer pairs than the new text has sentences that state a spec rule. A findings file with "keep these cases working" and no quoted source beside a case.
 
 ## Rule
 
@@ -750,7 +795,8 @@ what a check refuses or passes), or changes a mode of an element or an operation
 rules of that element cover (for example how a dialog opens, or when a process stops), or a text fix
 after a failed reading case changes the scope of a rule that the spec or the plan keeps (wider or
 narrower), or a session
-offers the maintainer text for a file that the approved spec constrains. Action: quote each affected spec rule, including each
+offers the maintainer text for a file that the approved spec constrains, or a findings file or a fix brief
+names a case to keep, an exception, or a direction. Action: quote each affected spec rule, including each
 other rule of the same element that the changed mode can reach; name every mode, caller, entry
 point, card state, or act that it covers, also each member of a set that the rule names ("each
 issue card", "a running action"), and each mode that a new pass condition matches; and add a probe case for
@@ -762,7 +808,9 @@ the sentences that look like copies of the spec. For an offer to the maintainer,
 question, quote each spec rule about the file, and offer only wording that keeps each rule, or name
 the conflict with the quoted rule in the question. For a text fix after a failed reading case, quote
 the expected act of the case and the spec sentence of the changed rule; change the rule only when
-the spec gives that act, else correct the case or ask the maintainer with the named conflict. In `implement` or `verify`, a decision recorded by `<plugin>/references/procedures/stop/decide.md` counts as the maintainer decision for a repair ruling, a fix brief, or a text fix, when its `Decision:` line quotes the spec rule and names the conflict. Check: each
+the spec gives that act, else correct the case or ask the maintainer with the named conflict. For each case to keep, exception, or direction
+of a findings file or a fix brief, quote the line of the spec, the brief, or the replay block that permits it. With no such line, leave it
+out, or get a maintainer decision. For a race between two actors, list each order of their acts with its expected result. In `implement` or `verify`, a decision recorded by `<plugin>/references/procedures/stop/decide.md` counts as the maintainer decision for a repair ruling, a fix brief, or a text fix, when its `Decision:` line quotes the spec rule and names the conflict. Check: each
 excluded mode is one that the spec excludes too, or the plan or the ruling records a maintainer
 decision for it; a repair brief names each sibling rule with its case, and the repair's probe runs
 each case; each probe case that a fix moves from refused to passed, or the reverse, gets the same
@@ -776,7 +824,8 @@ its spec sentence lacks, or contradicts a sibling rule of the same file, without
 maintainer decision; a maintainer decision covers a change of a spec rule only when its question
 quoted that rule and named the conflict, and the fix brief that follows it quotes the same rule;
 the task report pairs each rule that a text fix after a failed reading case changes with its spec
-sentence and the expected act of the case, and the fix gives no scope that the spec sentence lacks.
+sentence and the expected act of the case, and the fix gives no scope that the spec sentence lacks; each kept case,
+exception, and direction of a findings file or a fix brief has its quoted source or its decision, and the test of the fix covers each listed order.
 
 ## Related lessons
 

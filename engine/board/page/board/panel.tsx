@@ -370,8 +370,6 @@ const Title = ({ children }: { children: ReactNode }) => (
   </h2>
 );
 
-const CLOSED = 'm-0 text-sm text-muted-foreground';
-
 const useIssue = (number: IssueKey) =>
   useQuery({
     queryKey: issueKey(number, screen.read()?.revisions[number] ?? null),
@@ -401,7 +399,7 @@ function IssueStatus({ number }: { number: IssueKey }) {
   const { data } = useIssue(number);
   if (!data) return null;
   return (
-    <p className={CLOSED}>
+    <p className={TEXT}>
       {data.state === 'open'
         ? 'This issue has no card on the board. No run belongs to it.'
         : 'This issue is closed. No run belongs to it.'}
@@ -446,7 +444,7 @@ const closedParts = (source: Exclude<Source, { kind: 'card' }>): Parts =>
             </p>
           </>
         ),
-        status: <p className={CLOSED}>This issue is closed. No run belongs to it.</p>,
+        status: <p className={TEXT}>This issue is closed. No run belongs to it.</p>,
       }
     : {
         number: source.number,

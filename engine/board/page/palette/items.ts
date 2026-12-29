@@ -54,7 +54,7 @@ const readEntry = (): MenuEntry => ({
 });
 
 const historyEntry = (): MenuEntry => ({
-  label: isOpen('history') ? 'Hide history' : 'Show history',
+  label: isOpen('history') ? 'Go to Agents' : 'Go to History',
   icon: 'clock',
   key: 'd',
   run: toggleHistory,
@@ -94,7 +94,7 @@ const boardActions = (): MenuEntry[] => [
   ...(coordinator.hasSession()
     ? []
     : [{ label: 'Start the coordinator session', icon: 'message', key: '', run: coordinator.start }]),
-  { label: 'Show the issue queue', icon: 'queue', key: '', run: () => setTab('queue') },
+  { label: 'Go to Queue', icon: 'queue', key: '', run: () => setTab('queue') },
   readEntry(),
   historyEntry(),
   notifyEntry(),
@@ -233,7 +233,7 @@ export const paletteItems = (): PaletteItem[] => {
     {
       group: 'Board',
       number: null,
-      label: isOpen('pipeline') ? 'Show the agents' : 'Show the pipeline',
+      label: isOpen('pipeline') ? 'Go to Agents' : 'Go to Pipeline',
       context: '',
       icon: isOpen('pipeline') ? 'board' : 'stages',
       key: 'v',

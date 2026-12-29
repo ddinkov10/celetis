@@ -235,7 +235,7 @@ function Preferences() {
       >
         <span className="flex-1">All shortcuts</span>
         <Kbd>?</Kbd>
-        <span className="text-muted-foreground [&_.icon]:size-3.5">
+        <span className="text-muted-foreground [&_.icon]:size-3.5 [&_.icon]:transition-colors [&_.icon]:duration-150">
           <Icon name="chevron" />
         </span>
       </button>

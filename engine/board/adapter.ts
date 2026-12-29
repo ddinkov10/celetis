@@ -62,8 +62,7 @@ export type Adapter = Readonly<{
 }>;
 
 const CONTROL = /[\u0000-\u001f\u007f]/;
-const openUnknown =
-  'coordinator: the outcome of the open is unknown; press Coordinator again to open or show the session';
+const openUnknown = 'coordinator: the outcome of the start is unknown; start the session again to open or show it';
 
 const agentFlag = (choice: AgentChoice) => {
   if (choice.kind === 'default') return [];

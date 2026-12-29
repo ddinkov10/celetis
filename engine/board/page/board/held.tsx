@@ -88,7 +88,7 @@ export function HeldPanel({ card }: { card: Card }) {
                       type="button"
                       aria-label={`Copy the full head SHA ${short(held.head)}`}
                       title="Copy the full head SHA"
-                      className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
+                      className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
                       onClick={() => void copy(held.head, 'head SHA')}
                     >
                       {short(held.head)}

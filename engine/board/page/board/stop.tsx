@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { Button } from '../ui/button.tsx';
 import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
-import { pressAct, stopText } from './actions.ts';
+import { pressAct, sessionOf, stopText } from './actions.ts';
 import { columnStop } from './keys.ts';
 import { screen, useScreen } from './state.ts';
 
@@ -38,7 +38,7 @@ export function StopDialog() {
       isAlert
       isPersistent
       size="question"
-      title={current ? `Stop the ${current.card.step} session of #${current.card.number}?` : ''}
+      title={current ? `Stop ${sessionOf(current.card)}?` : ''}
       initialFocus={cancel}
       finalFocus={focusAfter}
     >

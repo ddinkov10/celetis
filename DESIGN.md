@@ -644,7 +644,8 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
 - **Tabs:** Status and Conversation, in the look of the Pane tabs (a Veil track, 26px tabs, 44px on a
   phone). Conversation carries the count of its comments as a neutral count chip. Only the selected tab is in
   the Tab order. The arrow keys take the form of "Shared needs". A card opens on Status. A key with no
-  card opens on Conversation, and its Status holds one line. The open issue and its tab are in the URL
+  card opens on Conversation, and its Status holds one line. That line, and the Status line of a
+  landed issue, are Ink Muted. The open issue and its tab are in the URL
   fragment `#issue=<key>&tab=<tab>`.
 - **Conversation:** a meta row, then one timeline.
   - The meta row holds the issue state (`Open` or `Closed`, the Issue state form) and the labels. The
@@ -659,9 +660,8 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
   - The Markdown of a body is 13px on 1.5 in Ink, with 12px blocks of gap and no browser margin.
     Headings are 600 (17px, 14px, then 13px) with 4px more above. A list indents 18px. A quote has
     a 2px strong hairline and 18px of padding. A paragraph, an item, and a quote wrap as pretty text.
-    A code block is Geist Mono, 12px, on Veil, and it scrolls on its own row. Inline code takes the form of "Shared needs". A table has hairline cells;
-    its words wrap at spaces, never inside a word, and its box scrolls when the table is still wider.
-    The box is a region named from its first header cells (`Table: Tab, Shows`) with a tab stop.
+    A code block is Geist Mono, 12px, on Veil, and it scrolls on its own row. Inline code and tables
+    take the form of "Shared needs".
   - The read that runs, `Reading the issue`, takes the place of the timeline. With no
     description, the empty text `No description` stands under `Description`. "Shared needs" gives the form of a failed read.
 
@@ -781,11 +781,12 @@ A conversation column that fills the area Coordinator, with no frame and no radi
   text turns Ink Muted. The old chat does the same while a new session starts. Each other color stays.
   After a failed read, the chat stays Ink at full opacity, because the notice says that it is the last good read.
 - **Chat:** Geist at 13px on 1.55, Ink, in a column of at most 72ch with at least 20px of side padding.
-  Entries are 14px apart. Long words wrap. The chat has no horizontal scroll.
+  Entries are 14px apart. A table does not break inside a word, and its box scrolls sideways when the table is wider. Outside a table, long words wrap. The chat has no horizontal scroll.
   `Go to the end` is a secondary button on Card Slate with Raise, centred 10px above the bottom edge.
 - **Message:** the message of the maintainer is a right bubble on Veil Strong with a 14px radius,
   at most 80% wide, with its line breaks kept. The message of the coordinator has no bubble. It takes the full width.
-  Its content is paragraphs, headings at 13.5px 600, lists, and quotes. Inline code takes the form of "Shared needs", and code blocks are in Geist Mono.
+  Its content is paragraphs, headings at 13.5px 600, lists, quotes, tables, and horizontal rules. Inline code and
+  tables take the form of "Shared needs", and code blocks are in Geist Mono.
 - **Note:** a note of the daemon is a small centred pill on Veil, 12px Ink Faint, with its time.
 - **Empty:** with no conversation, the shared Empty with an icon (see "Shared needs") stands in
   place of the chat. It does not show while the session works or a dialog is open.
@@ -894,7 +895,7 @@ The paths in these tables start at `engine/board/`.
 | An empty list or frame | One 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. The title has no final period. A `clear` icon in Go Green stands before the title when Needs you is clear. | `Empty` in `page/board/parts.tsx` | A sentence in a value or a note, such as `No reason given.`, is no empty line. A Throughput tile puts `Too few landings yet` or `No landings listed` under its value, because the tile still shows a value. |
 | The empty words | On Home, the lines are `No issue needs you`, `No run failed`, `Nothing waits for you`, and `Nothing finished since you looked`. The side panels show `No agent runs` and `Too few samples yet for the last 24 hours`. The search shows `No card or command matches`. A Queue or History filter with no match shows `No issue matches the filter`. A frame or a panel of Home or Queue reads `Not read yet` when the board did not read its data. | `Empty` in `page/board/parts.tsx`; each screen gives its words | None. |
 | An empty view with an icon | A centred block with a 40px tile that holds the icon. The tile stands 14px above the title. The title is 14px at 600 in Ink, and the text is 13px in Ink Faint. An optional action sits 18px below the text. | `Empty` with an `icon` in `page/board/parts.tsx` | None. |
-| A disabled control | `aria-disabled`, 0.42 opacity, and `cursor: not-allowed`. The focus stays on the control. A control that has a reason keeps it for a screen reader. | `page/ui/button.tsx` | The update control takes 0.7 opacity and a wait cursor while it checks, because it is busy, not refused. A busy button that is also disabled takes the look of an act that runs, because the act runs. The handle of the agent order keeps full opacity and takes `cursor: default` while a save runs, because a notice says `Saving the agent order.` |
+| A disabled control | `aria-disabled`, 0.42 opacity, and `cursor: not-allowed`. Hover changes nothing on the control. The focus stays on the control. A control that has a reason keeps it for a screen reader. | `page/ui/button.tsx` | The update control takes 0.7 opacity and a wait cursor while it checks, because it is busy, not refused. Hover also changes nothing on it. A disabled menu row or search row keeps its highlight, because the highlight shows the position. A busy button that is also disabled takes the look of an act that runs, because the act runs. The handle of the agent order keeps full opacity and takes `cursor: default` while a save runs, because a notice says `Saving the agent order.` |
 | An act that runs | The busy word is the verb in its `-ing` form, with no `…`. [Buttons](#buttons), "States", gives the look. | `page/ui/button.tsx` | The `Refresh` button keeps its label, because its icon spins. The acts `Interrupt` and `End session` keep their labels, because the line below names the act. A Coordinator key keeps its label and its look, because the line below names the act. A switch keeps its name, because it has no word to change. An act of Queue keeps its label, because the state beside the Queue title reads `Saving the queue`. The update control shows no spin, because its label names the check. |
 | A board server that does not answer | `The board server does not answer`, in `Auto mode`, `Daemon`, and the tracker row of Control, and in each notice that names this state. | `SERVER_DOWN` in `page/ui.ts` | A toast and `Auto mode` also give the command that starts the daemon, because the person must run it. |
 
@@ -910,6 +911,7 @@ The paths in these tables start at `engine/board/`.
 | A chevron that is no fold | A chevron that goes to another place is 14px and does not turn. A chevron that always points down opens a menu or scrolls to content below. | `page/app/icon.tsx` | `Go to the end` takes the 13px icon of its button, and a row of the search takes its 15px row icon. Each follows the icons beside it. The search rows that open or close all epic groups show the chevron as the sign of a fold, and it does not turn. |
 | Copy, `Done`, and the acts of Queue | The shared button, with its own size and press form. | `page/ui/button.tsx` | None. |
 | A list of cards that scrolls | A list of cards on Agents or Pipeline can scroll in its own box. Such a list fades its last 40px while cards are hidden below. At the end of the list, and in a list that fits, no fade shows. A focused card stops above the fade. | The utility `scroll-cue-y` in `page/app.css` | Under reduced motion, or with no support for scroll-driven animation, the thin scrollbar is the cue instead, as in the pane tabs. |
+| A change in hover | A color, a fill, or a border that changes in hover changes in 0.15s. | `page/ui/button.tsx` for a button. Each other place uses a Tailwind transition of 0.15s, such as `transition-colors duration-150`. | A menu row and a search row change at once. Their highlight is also the position of the keyboard, and it must not trail a held arrow key. |
 
 #### Words
 
@@ -922,6 +924,9 @@ The paths in these tables start at `engine/board/`.
 | The time of an end | A landing shows its date and time, such as `Dec 27 18:32`, on Home, in History, and in the details. An ended step in the done rows of Home has the same form. | `clock` in `view.ts` | None. |
 | A key hint | The word beside a key cap starts with a capital, in the foot of the sidebar and in the foot of Search. | `showHints` in `page/board/keys.ts`, and `page/palette/palette.tsx` | None. |
 | A new try | `Try again`, with the name `Try again #<n>`, in Queue and in Control. While the act of Control runs, it is `Trying again`. | Written in `page/queue/started.tsx` and `page/agents/agents.tsx` | `Automatic retry` and `Next retry` name a try that the engine starts by itself. |
+| A move in the search | `Go to <name>`, with the name of its target, such as an area, a tab, `#<n>`, or `epic #<n>`. While History or Pipeline is open, its row reads `Go to Agents`. | Written in `page/palette/items.ts` | `Show the keyboard shortcuts` and `Show the details` open a layer, so they are no move. `Change the agent order` goes to one control, so it names the change. |
+| A failed act of the Coordinator | One or more sentences, with no `coordinator:` prefix. | `sentences` in `page/coordinator/rules.ts` | The cause of a failed read keeps the words of the engine, by "A read that failed". A line that the daemon sends with no `coordinator:` prefix keeps its words, because a terminal shows the same line. For example, `celetis: <host> is not on PATH` is such a line. A refusal of the board server with no such prefix also keeps its words, as after other acts. The refusal `press Coordinator on the board` names the area, because the area holds the button that starts a session. |
+| The name of a session of an issue | `the <step> session of #<n>`. A session with no step is `the session of #<n>`. | `sessionOf` in `page/board/actions.ts` | The toast of a new acceptance or assistance session names that kind, because the act knows it. |
 
 #### Emphasis
 
@@ -933,9 +938,10 @@ The paths in these tables start at `engine/board/`.
 | The title of a frame or a screen (Title tracking) | The title of each screen, frame, column, details sheet, dialog, and empty view with an icon has -0.012em letter spacing. So have the Queue and History titles. | `TITLE_TRACKING` in `page/ui/card.tsx` | None. |
 | Frame heading | The heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the stage `Not in a step` of Pipeline on a phone. | `FRAME_TITLE` in `page/ui/card.tsx` | The 13px label of a Throughput tile names a value, not a frame. |
 | Section label | A heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name. The group headings of the search and of the shortcuts use this form. | `SectionLabel` in `page/board/parts.tsx` | The `Description` head of the Conversation tab is 500, because it stands where a comment shows its author. |
-| Inline code | 12px Geist at 400 on a 16px line, on Veil, with a 4px radius, 4px at the sides, and 1px above and below. It takes the color of its text. | The utility `inline-code` in `page/app.css` | The path line of a card and a command with a copy button stand in a box, because the person copies them. |
+| Inline code | 12px Geist at 400 on a 16px line, on Veil, with a 4px radius, 4px at the sides, and 1px above and below. It takes the color of its text. | The utility `inline-code` in `page/app.css`, and `withCode` in `page/ui/code.tsx` for a command in a sentence | The path line of a card and a command with a copy button stand in a box, because the person copies them. A line of the engine has no mark when a terminal shows the same line, such as the diagnostic line of the update dialog. In a sentence, a keyboard key has no mark, as in `Enter sends. Shift+Enter adds a line.`, because the person presses the key and does not type or copy it. |
 | The underline of a link | 3px below the text. | `body` in `page/app.css` | None. |
 | The bullet of a list | A solid bullet at each level, in the Coordinator and in Conversation. | Written in `page/coordinator/entries.tsx` and `page/board/markdown.tsx` | None. |
+| A table | Hairline cells, with the alignment of the column. A header with no alignment stands left, over its cells. The words wrap at spaces, never inside a word, and the box scrolls when the table is wider. The region has a tab stop and the name `Table: <headers>`, from the first three header cells. With no header words, the name is `Table`. | `TableFrame` in `page/ui/table.tsx` | None. |
 
 #### Spacing and icons
 

@@ -194,6 +194,8 @@ const FAILURE_ACTS = {
   },
 } as const;
 
+export const sessionOf = (card: Card) => `the ${card.step ? `${card.step} ` : ''}session of #${card.number}`;
+
 const failureAction = (card: Card, kind: FailureAction): Action => {
   const { id, path, label, icon, busy, title } = FAILURE_ACTS[kind];
   return {
@@ -201,7 +203,7 @@ const failureAction = (card: Card, kind: FailureAction): Action => {
     label,
     icon,
     busy,
-    name: `${label} the ${card.step} session of #${card.number}`,
+    name: `${label} ${sessionOf(card)}`,
     title,
     isGhost: kind === 'fresh' && card.failure?.actions[0] !== 'fresh',
     run: async () => {
@@ -315,13 +317,13 @@ export const actionsOf = (card: Card): Action[] => {
         label: 'Resume',
         icon: 'terminal',
         busy: 'Opening',
-        name: `Resume the ${card.step} session of #${card.number}`,
+        name: `Resume ${sessionOf(card)}`,
         title: 'Open the session of this step again in a new Herdr tab (Enter)',
         run: async () => {
           const started = await launch(card, '/api/resume');
           if (started?.waits) toast(started.waits);
           else if (started)
-            toast(`Opened the ${card.step} session of #${card.number} in a new Herdr tab`, {
+            toast(`Opened ${sessionOf(card)} in a new Herdr tab`, {
               detail: 'Switch to your terminal to see it.',
             });
         },
@@ -420,7 +422,7 @@ export const actionsOf = (card: Card): Action[] => {
       id: 'stop',
       label: isBusy ? 'Stopping' : 'Stop',
       icon: 'stop',
-      name: `Stop the ${card.step} session of #${card.number}`,
+      name: `Stop ${sessionOf(card)}`,
       key: 's',
       isGhost: true,
       isBusy,
@@ -594,9 +596,9 @@ export const asideText = (card: Card): ActText => ({
   detail: 'It shows in Idle. Run or Resume starts it again.',
 });
 export const stopText = (card: Card): ActText => ({
-  busy: `Stopping the ${card.step} session of #${card.number}`,
+  busy: `Stopping ${sessionOf(card)}`,
   failure: 'Stop failed',
-  done: `Stopping the ${card.step} session of #${card.number}`,
+  done: `Stopping ${sessionOf(card)}`,
   detail: 'The card moves to Idle when the session has ended.',
 });
 

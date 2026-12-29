@@ -242,7 +242,7 @@ export const Card = memo(function Card({
             title={text}
           >
             <TitleButton
-              className="align-top tracking-[inherit] hover:decoration-border-strong"
+              className="align-top tracking-[inherit] decoration-border-strong"
               textClassName="line-clamp-2"
               onOpen={() => openDetails(cardKey)}
             >

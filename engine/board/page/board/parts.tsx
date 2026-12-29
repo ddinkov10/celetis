@@ -20,10 +20,10 @@ const MARK = 'grid min-h-[18px] w-[18px] flex-none place-items-center rounded-xs
 const LETTER = `${MARK} font-sans text-xs leading-none font-semibold text-foreground`;
 const BOXED = 'bg-accent [box-shadow:inset_0_0_0_1px_var(--line-strong)]';
 const NUM = 'whitespace-nowrap text-xs text-card-foreground tabular-nums';
-const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center [&:hover]:text-foreground ${TAP}`;
+const NUM_LINK = `inline-flex min-h-6 min-w-6 items-center transition-colors duration-150 [&:hover]:text-foreground ${TAP}`;
 const CHIP =
   'inline-flex min-h-[22px] items-center gap-1.5 rounded-sm border pr-2 pl-1.5 font-sans text-xs leading-none font-medium whitespace-nowrap [&_.icon]:size-3';
-const CHIP_LINK = `[&:hover]:border-border-strong [&:hover]:text-foreground ${TAP} ${TARGET}`;
+const CHIP_LINK = `transition-colors duration-150 [&:hover]:border-border-strong [&:hover]:text-foreground ${TAP} ${TARGET}`;
 const NEUTRAL = 'border-border bg-secondary text-card-foreground';
 const GOOD =
   'border-[color-mix(in_srgb,var(--ready)_28%,transparent)] bg-[color-mix(in_srgb,var(--ready)_8%,transparent)] text-ready';

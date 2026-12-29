@@ -5,16 +5,17 @@ import { cn } from 'cn';
 export const TAP =
   'phone:relative phone:before:absolute phone:before:top-1/2 phone:before:left-1/2 phone:before:h-[max(100%,44px)] phone:before:w-[max(100%,44px)] phone:before:content-[""] phone:before:[transform:translate(-50%,-50%)]';
 const LABEL = 'text-sm leading-none font-medium whitespace-nowrap';
+const FADE = '[transition:background-color_.15s,border-color_.15s,color_.15s,opacity_.15s,transform_.1s]';
 
 const variants = cva(
   'group/button inline-flex shrink-0 select-none items-center justify-center rounded-lg border border-transparent py-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] aria-busy:cursor-progress aria-busy:opacity-70 motion-safe:aria-busy:[&_.icon]:animate-turn aria-disabled:cursor-not-allowed aria-disabled:opacity-[0.42] aria-disabled:active:scale-100 aria-busy:aria-disabled:cursor-progress aria-busy:aria-disabled:opacity-70 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
-        primary: `${TAP} select-auto [transition:background-color_.15s,border-color_.15s,opacity_.15s,transform_.1s] bg-primary text-primary-foreground [&:hover:not([aria-disabled=true])]:opacity-[0.88]`,
-        secondary: `${TAP} select-auto [transition:background-color_.15s,border-color_.15s,opacity_.15s,transform_.1s] border-border bg-secondary text-foreground [&:hover]:border-border-strong [&:hover]:bg-accent`,
-        quiet: `${TAP} select-auto [transition:background-color_.15s,border-color_.15s,opacity_.15s,transform_.1s] bg-transparent text-card-foreground [&:hover]:bg-accent [&:hover]:text-foreground`,
-        icon: `${TAP} grid select-auto justify-normal place-items-center border-0 bg-transparent text-muted-foreground active:scale-100 [&:hover]:bg-accent [&:hover]:text-foreground`,
+        primary: `${TAP} select-auto ${FADE} bg-primary text-primary-foreground [&:hover:not([aria-disabled=true])]:opacity-[0.88]`,
+        secondary: `${TAP} select-auto ${FADE} border-border bg-secondary text-foreground [&:hover:not([aria-disabled=true])]:border-border-strong [&:hover:not([aria-disabled=true])]:bg-accent`,
+        quiet: `${TAP} select-auto ${FADE} bg-transparent text-card-foreground [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground`,
+        icon: `${TAP} grid select-auto justify-normal place-items-center ${FADE} border-0 bg-transparent text-muted-foreground active:scale-100 [&:hover:not([aria-disabled=true])]:bg-accent [&:hover:not([aria-disabled=true])]:text-foreground`,
       },
       size: {
         default: `h-7 gap-1.5 px-[11px] ${LABEL} [&_svg]:pointer-events-none [&_.icon]:size-[13px]`,

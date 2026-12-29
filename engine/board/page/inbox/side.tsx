@@ -63,7 +63,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                   variant="quiet"
                   className={cn(
                     '-mr-2 h-7 gap-1 px-2 tabular-nums phone:h-11 phone:min-w-11',
-                    over && 'text-needs hover:text-needs',
+                    over && 'text-needs [&:hover:not([aria-disabled=true])]:text-needs',
                   )}
                 />
               }
@@ -101,7 +101,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
             <li key={keyOf(card)} data-key={keyOf(card)}>
               <button
                 type="button"
-                className="flex min-h-11 w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
+                className="flex min-h-11 w-full items-start gap-2.5 rounded-lg border-0 bg-transparent px-2 py-2 text-start transition-colors duration-150 hover:bg-secondary focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:outline-solid"
                 onClick={() => openDetails(keyOf(card))}
               >
                 <Mark card={card} registry={board.registry} />

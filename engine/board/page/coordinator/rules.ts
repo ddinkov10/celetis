@@ -58,15 +58,23 @@ export const IN_FLIGHT: Record<Act, string> = {
   interrupt: 'The interrupt is in flight.',
   end: 'The exit request is in flight.',
 };
-// Copies of unknownOutcome (engine/lib/coordinator/coordinator.ts) and the open line (engine/board/adapter.ts): the bundle takes no engine/lib code.
 export const UNKNOWN: Record<Act, string> = {
-  open: 'coordinator: the outcome of the open is unknown; press Coordinator again to open or show the session',
-  say: 'coordinator: the outcome of the message is unknown; read the log of the panel before you send again',
-  key: 'coordinator: the outcome of the key is unknown; read the log of the panel before you press a key again',
-  interrupt:
-    'coordinator: the outcome of the interrupt is unknown; read the log of the panel before you interrupt again',
-  end: 'coordinator: the outcome of the exit request is unknown; read the log of the panel before you end the session again',
+  open: 'The outcome of the start is unknown. Start the session again to open or show it.',
+  say: 'The outcome of the message is unknown. Read the log of the panel before you send again.',
+  key: 'The outcome of the key is unknown. Read the log of the panel before you press a key again.',
+  interrupt: 'The outcome of the interrupt is unknown. Read the log of the panel before you interrupt again.',
+  end: 'The outcome of the exit request is unknown. Read the log of the panel before you end the session again.',
 };
+
+const PREFIX = 'coordinator: ';
+export const sentences = (line: string) =>
+  line.startsWith(PREFIX)
+    ? line
+        .slice(PREFIX.length)
+        .split('; ')
+        .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1).replace(/\.+$/, '')}.`)
+        .join(' ')
+    : line;
 
 export const NONE: CoordinatorView = {
   state: 'none',

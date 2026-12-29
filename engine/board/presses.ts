@@ -535,7 +535,7 @@ export const createPresses = ({
   };
 
   const coordinatorPress = async (work: () => Promise<void>) => {
-    if (book.coordinatorPress) throw new Refusal(409, 'another act of the coordinator is in flight');
+    if (book.coordinatorPress) throw new Refusal(409, 'coordinator: another act is in flight');
     book.coordinatorPress = true;
     try {
       await work();
