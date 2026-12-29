@@ -86,7 +86,7 @@ agent that waits.
 - The name is `celetis` in code and commands, and Celetis in prose.
 - Text uses plain, literal, short sentences in the style of ASD-STE100 Simplified Technical
   English. UI copy states facts and causes: for example `No issue needs you` and
-  `The board read failed. The cards and history show the last good read.`
+  `Cannot read the board: no answer. This is the last good read, from 19:25.`
 - The board stays neutral so it fits any product repository. It follows the light or dark theme
   of the OS until the maintainer picks Light or Dark with the theme control.
 

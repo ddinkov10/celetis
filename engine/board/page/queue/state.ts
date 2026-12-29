@@ -3,6 +3,7 @@ import type { QueueAction, QueueEntry, QueueItem, QueueRecord, QueueView } from 
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Board, Card } from '../../types.ts';
 import { knownAgent } from '../../view.ts';
+import { queueSize } from '../home.ts';
 import { shellStore } from '../store.ts';
 import { toast } from '../toast/toast.ts';
 import { announce } from '../ui.ts';
@@ -132,7 +133,9 @@ const hostAvailable = (host: string | null) => {
 
 function emit(): void {
   if (!board) return;
-  shellStore.setInputs({ queueCount: submitted?.record?.numbers.length ?? 0 });
+  shellStore.setInputs({
+    queueCount: queueSize(submitted),
+  });
   snapshot = {
     board,
     submitted,

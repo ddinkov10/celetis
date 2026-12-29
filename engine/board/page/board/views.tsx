@@ -31,6 +31,7 @@ import { isUnread } from '../inbox/inbox.ts';
 import { useInbox } from '../inbox/store.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
+import { TITLE_TRACKING } from '../ui/card.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { actionsOf } from './actions.ts';
 import { Card, type CardProps, type Env } from './card.tsx';
@@ -40,6 +41,7 @@ import { columnId, columnStop, FOLD, isStop, reachable, STOPS, showHints, stopKe
 import { moveCards } from './move.ts';
 import {
   Empty,
+  FoldChevron,
   IconButton,
   IssueCount,
   Mark,
@@ -239,8 +241,10 @@ const NARROW = {
   head: '@max-[106px]:flex-nowrap @max-[106px]:justify-start @max-[106px]:pt-2 @max-[106px]:pr-0 @max-[106px]:pb-2 @max-[106px]:pl-0 @max-[106px]:[writing-mode:vertical-rl]',
   body: '@max-[106px]:px-0 @max-[106px]:[&>.empty]:self-center @max-[106px]:[&>.empty]:p-0 @max-[106px]:[&>.empty]:[writing-mode:vertical-rl] @max-[106px]:[&>.empty]:whitespace-nowrap',
 };
-const COL_NAME =
-  'min-w-0 truncate font-sans text-base leading-[1.125rem] font-semibold tracking-[-0.01em] text-foreground';
+const COL_NAME = cn(
+  'min-w-0 truncate font-sans text-base leading-[1.125rem] font-semibold text-foreground',
+  TITLE_TRACKING,
+);
 const GHOSTS = ['h-[116px]', 'h-[92px]', 'h-[76px] opacity-60'];
 
 const glyph = (key: Column, hasWaits = false) => (
@@ -312,7 +316,7 @@ function HumanPill({
           isSelected && 'is-selected',
         )}
         data-key={cardKey}
-        title="Show the details and the screen of this session"
+        title="Show the details"
         onClick={() => (isSelected ? closeDetails(true) : openDetails(cardKey))}
       >
         <Mark card={card} registry={registry} />
@@ -394,13 +398,9 @@ function Fold({
   children: ReactNode;
 }) {
   return (
-    <details
-      className="wait-fold group/fold flex-none"
-      open={isOpen}
-      onToggle={(event) => onOpen(event.currentTarget.open)}
-    >
-      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 phone:min-h-11 [&::-webkit-details-marker]:hidden [&:hover]:bg-secondary [&_.icon]:size-3.5 [&_.icon]:text-muted-foreground [&_.icon]:transition-transform group-open/fold:[&_.icon]:rotate-90">
-        <Icon name="chevron" />
+    <details className="wait-fold flex-none" open={isOpen} onToggle={(event) => onOpen(event.currentTarget.open)}>
+      <summary className="flex min-h-9 cursor-pointer list-none items-center gap-2 rounded-lg px-1 phone:min-h-11 [&::-webkit-details-marker]:hidden [&:hover]:bg-secondary">
+        <FoldChevron isOpen={isOpen} />
         <SectionLabel level={level} id={id}>
           {name}
         </SectionLabel>
@@ -642,10 +642,7 @@ export function Board() {
       <div key={id} className="epic-group flex flex-none flex-col gap-2 @container" data-epic={epic.number}>
         <button
           type="button"
-          className={cn(
-            'epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent [&_.icon]:flex-none [&_.icon]:text-card-foreground [&_.icon]:transition-transform',
-            isOpen && '[&_.icon]:rotate-90',
-          )}
+          className="epic-row flex min-h-10 phone:min-h-11 w-full cursor-pointer items-center gap-2 rounded-xl border border-border bg-secondary px-3 py-2 text-left font-sans text-sm leading-[1.125rem] font-medium text-foreground transition-[border-color,background-color] duration-150 ease-[ease] [&:hover]:border-border-strong [&:hover]:bg-accent"
           tabIndex={group === stop ? 0 : -1}
           id={`${id}-row`}
           data-epic={epic.number}
@@ -655,7 +652,7 @@ export function Board() {
           title={epic.title}
           onClick={() => screen.setEpicOpen(epic.number, !isOpen)}
         >
-          <Icon name="chevron" />
+          <FoldChevron isOpen={isOpen} />
           <span className="min-w-0 flex-1 truncate">{epic.title}</span>
           <span className="flex-none text-xs leading-[1.125rem] font-normal text-card-foreground tabular-nums @max-[260px]:hidden">{`#${epic.number}`}</span>
           <IssueCount count={cards.length} />
@@ -905,7 +902,7 @@ export function Board() {
           value={shownKey}
           onValueChange={(value) => typeof value === 'string' && setPressedStage(value)}
         >
-          <TabsList activateOnFocus id="stages" aria-label="Stages">
+          <TabsList id="stages" aria-label="Stages">
             {stageTabs.map((stage) => (
               <TabsTrigger key={stage.key} value={stage.key} id={`stage-tab-${stage.key}`}>
                 <span>{stage.name}</span>

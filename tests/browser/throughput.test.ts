@@ -85,7 +85,7 @@ test('the parts of the two tiles keep their order and their place', async ({ pag
 test('a tile with no data has no bars', async ({ page, board }) => {
   await open(page, board, { windows: null, error: 'boom', readAt: null });
   const landed = tiles(page).first();
-  await expect(landed.getByText('The history read failed', { exact: true })).toBeVisible();
+  await expect(page.locator('#area-throughput').getByRole('status')).toHaveText('Cannot read the history: boom');
   await expect(landed.locator('dd')).toHaveText(['–', '–']);
   await expect(landed.locator('i')).toHaveCount(0);
   await expect(landed.getByRole('listitem')).toHaveCount(0);

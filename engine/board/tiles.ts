@@ -1,6 +1,6 @@
 import { grammar } from '../lib/tracker/grammar.ts';
 import type { Board } from './types.ts';
-import { clock } from './view.ts';
+import { clock, readingOf } from './view.ts';
 
 export type Tile = {
   label: string;
@@ -31,15 +31,15 @@ export const tileOf = (kind: Kind, board: Pick<Board, 'trends'>): Tile => {
         ? 'No landings listed'
         : 'Too few landings yet'
       : null;
-  const unread = series ? null : read.error ? 'The history read failed' : 'Reading the history';
+  const unread = series ? null : read.error ? 'Cannot read the history' : readingOf('history');
   const now = windows?.[7];
   const before = windows?.[6];
   const label = kind === 'landed' ? 'Landed per week' : 'Intent to landing';
-  const sample = now ? `median of ${now.landed} landings` : 'median of landings';
-  let said = kind === 'landed' ? `${now ? now.landed : NONE} issues in 7 days` : sample;
+  const sample = now ? `median of ${now.landed} landings` : null;
+  let said = kind === 'median' ? sample : now ? `${now.landed} issues in 7 days` : '';
   let dir: Tile['dir'] = null;
   let lead = NONE;
-  let under = unread ? [unread] : [];
+  let under = unread && !read.error ? [unread] : [];
   let change: string | null = null;
   const compare = (gap: number, amount: string, more: string, less: string) => {
     if (!gap) {
@@ -59,7 +59,7 @@ export const tileOf = (kind: Kind, board: Pick<Board, 'trends'>): Tile => {
       compare(gap, String(Math.abs(gap)), 'more', 'fewer');
     } else if (now.medianDays === null) {
       change = 'no landing in the last 7 days';
-      under = [change];
+      under = ['No landing in the last 7 days'];
     } else {
       said = `median ${now.medianDays.toFixed(1)} days of ${now.landed} landings in the last 7 days`;
       if (before.medianDays === null) {
@@ -88,7 +88,7 @@ export const tileOf = (kind: Kind, board: Pick<Board, 'trends'>): Tile => {
         value,
         text: value === null ? 'no landing' : kind === 'landed' ? `${value} landed` : `${value.toFixed(1)} days`,
       })) ?? null,
-    foot: `${kind === 'median' ? `${sample} · ` : ''}${stale ? `last read ${stale}` : span} · from ${source}`,
-    name: `${label}: ${said}${changeText}. ${kind === 'median' ? 'Down is good. ' : ''}${trend}${stale ? ` Last read ${stale}.` : ''}`,
+    foot: `${kind === 'median' && sample ? `${sample} · ` : ''}${stale ? `last read ${stale}` : span} · from ${source}`,
+    name: `${label}${said ? `: ${said}` : ''}${changeText}. ${kind === 'median' ? 'Down is good. ' : ''}${trend}${stale ? ` Last read ${stale}.` : ''}`,
   };
 };

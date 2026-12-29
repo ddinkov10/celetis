@@ -1,4 +1,3 @@
-import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { type ReactNode, useEffect, useState } from 'react';
 import { daemonCommand } from '../../commands.ts';
@@ -7,7 +6,7 @@ import { age, clock } from '../../view.ts';
 import { AgentOrder } from '../agents/agents.tsx';
 import { Command } from '../board/command.tsx';
 import { terminalWord } from '../home.ts';
-import { viewOptions } from '../query.ts';
+import { useBoardView } from '../query.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
 import { shellStore, useShellStore } from '../store.ts';
 import { THEME_WORDS, THEMES } from '../theme/choice.ts';
@@ -126,7 +125,7 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
           tone: AUTO[daemon.auto].tone,
           title: `The daemon PID ${daemon.pid} runs. ${AUTO[daemon.auto].title}`,
         }
-      : { text: 'Checking', tone: 'wait' as const, title: '' };
+      : { text: 'Not read yet', tone: 'wait' as const, title: '' };
   return (
     <SettingsCard id="ctl-status" title="Board status">
       <ul className="m-0 list-none p-0">
@@ -162,7 +161,7 @@ function Status({ data, isDown }: { data: Board | undefined; isDown: boolean }) 
               </time>
             </>
           ) : (
-            'No data yet'
+            'Not read yet'
           )}
         </StatusRow>
         <StatusRow
@@ -235,7 +234,7 @@ function Preferences() {
       >
         <span className="flex-1">All shortcuts</span>
         <Kbd>?</Kbd>
-        <span className="text-muted-foreground [&_.icon]:size-3">
+        <span className="text-muted-foreground [&_.icon]:size-3.5">
           <Icon name="chevron" />
         </span>
       </button>
@@ -252,7 +251,7 @@ function Preferences() {
 }
 
 export function Control() {
-  const { data, isError } = useQuery(viewOptions);
+  const { data, isDown } = useBoardView();
   return (
     <section className={SCREEN} id="area-control" aria-labelledby="area-control-title">
       <ScreenHeader id="area-control-title" title="Control" />
@@ -265,12 +264,12 @@ export function Control() {
         >
           <AgentOrder />
         </SettingsCard>
-        <Automation daemon={data?.daemon ?? null} isDown={isError} />
+        <Automation daemon={data?.daemon ?? null} isDown={isDown} />
         <SettingsCard id="ctl-updates" title="Updates">
           <Updates />
         </SettingsCard>
         <Preferences />
-        <Status data={data} isDown={isError} />
+        <Status data={data} isDown={isDown} />
       </ScreenBody>
     </section>
   );

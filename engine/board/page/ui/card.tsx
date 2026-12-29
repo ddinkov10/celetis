@@ -5,7 +5,9 @@ import { cn } from 'cn';
 import type * as React from 'react';
 
 export const FRAME_INSET = 'px-4 phone:px-3';
-export const FRAME_TITLE = 'm-0 text-base leading-[1.38] font-semibold tracking-[-0.01em] text-foreground';
+export const FRAME_HEAD = cn(FRAME_INSET, 'flex min-h-[44px] items-center py-1.5');
+export const TITLE_TRACKING = 'tracking-[-0.012em]';
+export const FRAME_TITLE = cn('m-0 text-base leading-[1.38] font-semibold text-foreground', TITLE_TRACKING);
 
 const cardVariants = cva('group/card rounded-xl border border-border bg-card text-card-foreground', {
   variants: { inset: { default: 'min-w-0 px-4 py-3.5 shadow-raise', none: '' } },

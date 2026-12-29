@@ -1169,7 +1169,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
 - With a filter, the button `<n> hidden issue needs you` shows beside Domain. Below 1100 px
   its text is `<n> hidden`. A press clears the filter and moves the focus to the Domain button.
 - With a filter, the move buttons of Queue are off, with the title `Clear the filter to move an issue`.
-  Remove and Add stay on, and `<n> remaining` counts the whole queue.
+  Remove and Add stay on, and the size of the queue, such as `2 issues`, counts the whole queue.
 - In Queue, the list `Add from the board` is closed at each load. It keeps its open or closed state
   at a change of tab. An issue in the queue does not show there. The agent choice is in that list.
 - The Move up, Move down, and Remove buttons of a waiting issue show on hover and on focus. On a

@@ -39,7 +39,7 @@ function useCentered() {
   return root;
 }
 
-function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
+function TabsList({ className, ...props }: Omit<TabsPrimitive.List.Props, 'activateOnFocus' | 'loopFocus'>) {
   const root = useCentered();
   return (
     <TabsPrimitive.List
@@ -48,6 +48,8 @@ function TabsList({ className, ...props }: TabsPrimitive.List.Props) {
       onFocus={enterOnSelected}
       className={cn('scroll-cue-x min-w-0 items-center overflow-x-auto phone:w-auto phone:flex-1', TRACK, className)}
       {...props}
+      activateOnFocus
+      loopFocus
     />
   );
 }

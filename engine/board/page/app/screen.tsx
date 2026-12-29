@@ -1,4 +1,8 @@
+import { cn } from 'cn';
 import type { ReactNode } from 'react';
+import { readingOf } from '../../view.ts';
+import { useBoardView } from '../query.ts';
+import { TITLE_TRACKING } from '../ui/card.tsx';
 
 export const SCREEN = 'flex min-h-0 min-w-0 flex-1 flex-col';
 
@@ -19,7 +23,7 @@ export function ScreenHeader({
     <header className="flex h-16 flex-none items-center gap-3 border-b border-border px-4 phone:h-14 phone:gap-2.5 phone:px-3">
       <div className="flex min-w-0 flex-none items-center gap-2.5 phone:gap-1.5">
         <h2
-          className="text-base leading-[1.38] font-semibold tracking-[-0.012em] whitespace-nowrap text-foreground"
+          className={cn('text-base leading-[1.38] font-semibold whitespace-nowrap text-foreground', TITLE_TRACKING)}
           id={id}
         >
           {title}
@@ -39,6 +43,12 @@ export function ScreenHeader({
       )}
     </header>
   );
+}
+
+export function BoardReading({ className }: { className?: string }) {
+  const { data, isDown } = useBoardView();
+  if (data || isDown) return null;
+  return <p className={cn('m-0 text-sm text-muted-foreground', className)}>{readingOf('board')}</p>;
 }
 
 export function ScreenBody({ isNarrow = false, children }: { isNarrow?: boolean; children: ReactNode }) {

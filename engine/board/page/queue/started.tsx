@@ -6,6 +6,8 @@ import { laneTrack } from '../../view.ts';
 import { useDomains } from '../board/domain.tsx';
 import { MISSES } from '../board/parts.tsx';
 import { IssueItems, IssueRow, StateSign, StepBar } from '../board/row.tsx';
+import { openIssue } from '../board/state.ts';
+import { queueSize, queueText } from '../home.ts';
 import { QueueSection, TextButton } from './controls.tsx';
 import { type EntryView, type QueueState, queueStore } from './state.ts';
 
@@ -32,6 +34,8 @@ function StartedRow({ number, view, queue }: { number: IssueKey; view: EntryView
       lead={<StateSign sign={sign} />}
       number={number}
       title={card?.title ?? `Issue #${number}`}
+      control={`title-${number}`}
+      onOpen={card ? () => openIssue(number, 'status', 'history') : undefined}
       state={entry.state}
       sign={sign}
       step={steps ? null : step}
@@ -77,9 +81,10 @@ export function StartedList({ queue }: { queue: QueueState }) {
     const view = queueStore.entry(number);
     return view && isShown(queueStore.find(number)?.domains, picked) ? [{ number, view }] : [];
   });
-  const empty = shown.length ? null : picked.length ? MISSES : 'No issue is running';
+  const isRead = queueSize(queue.submitted) !== null;
+  const empty = shown.length ? null : !isRead ? queueText(null) : picked.length ? MISSES : 'No issue is running';
   return (
-    <QueueSection title="Started" count={shown.length}>
+    <QueueSection title="Started" count={isRead ? shown.length : null}>
       <IssueItems name="Started" empty={empty} hasTopBorder>
         {shown.map(({ number, view }) => (
           <StartedRow key={number} number={number} view={view} queue={queue} />

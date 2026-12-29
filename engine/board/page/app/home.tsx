@@ -1,5 +1,6 @@
 import { cn } from 'cn';
 import { type FocusEvent, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { IssueCount } from '../board/parts.tsx';
 import { FRAME } from '../board/row.tsx';
 import type { Kind } from '../inbox/inbox.ts';
 import { DoneFrame, NeedsFrame } from '../inbox/issues.tsx';
@@ -8,9 +9,8 @@ import { AgentsPanel, CurvePanel, EnginePanel } from '../inbox/side.tsx';
 import { agentSessions } from '../inbox/slots.ts';
 import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
-import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
-import { SCREEN, ScreenBody, ScreenHeader } from './screen.tsx';
+import { BoardReading, SCREEN, ScreenBody, ScreenHeader } from './screen.tsx';
 
 type Tab = 'all' | 'running' | Kind;
 type Spot = { list: string; index: number; key: string; node: HTMLElement };
@@ -42,6 +42,16 @@ export function Home() {
   const spot = useRef<Spot | null>(null);
   const count = (kind: Kind) => rows.filter((row) => row.kind === kind).length;
   const running = board ? agentSessions(board).length : 0;
+  const isTracked = board !== null && board.source.readAt !== null;
+  const isLogged = board !== null && board.history !== null;
+  const isListed = board !== null && board.terminal.ok !== false;
+  const counts: Record<Tab, number | null> = {
+    all: isTracked && isLogged && isListed ? rows.length + running : null,
+    running: isListed ? running : null,
+    needs: isTracked && isListed ? count('needs') : null,
+    failed: isTracked && isListed ? count('failed') : null,
+    done: isLogged ? count('done') : null,
+  };
   const isDone = tab === 'done' || (tab === 'all' && rows.some((row) => row.kind === 'done'));
   const focusIn = (event: FocusEvent<HTMLElement>) => {
     const node = rowOf(event);
@@ -98,9 +108,7 @@ export function Home() {
               {TABS.map((each) => (
                 <TabsTrigger key={each} value={each}>
                   {each === 'all' ? 'All' : each === 'running' ? 'Running' : WORD[each]}
-                  <Badge variant="number">
-                    {each === 'all' ? rows.length + running : each === 'running' ? running : count(each)}
-                  </Badge>
+                  {counts[each] !== null && <IssueCount count={counts[each]} />}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -108,10 +116,11 @@ export function Home() {
         }
       />
       <ScreenBody>
+        {!board && <BoardReading />}
         {board && (
           <div
             className={cn(
-              'grid flex-none grid-cols-[minmax(0,1fr)] content-start gap-6',
+              'grid flex-none grid-cols-[minmax(0,1fr)] content-start gap-4',
               tab === 'all' && 'wide:grid-cols-[minmax(0,1fr)_336px] wide:grid-rows-[auto_1fr]',
             )}
           >

@@ -186,7 +186,7 @@ const nextPoll = (page: Page) => page.clock.fastForward(5_000);
 async function openQueue(page: Page, board: string) {
   await page.goto(board);
   await page.getByRole('button', { name: 'Board', exact: true }).click();
-  await page.getByRole('tab', { name: /^Queue( \d+)?$/ }).click();
+  await page.getByRole('tab', { name: /^Queue( \d+ issues?)?$/ }).click();
   await expect(page.locator('#queue')).toBeVisible();
 }
 
@@ -318,6 +318,31 @@ test('The keyboard opens the list, and a read keeps the focus', async ({ page, b
   await nextPoll(page);
   await expect(page.locator(`li[data-number="${n[0]}"]`)).toHaveCount(0);
   expect(await page.evaluate("document.querySelector('#queue')?.contains(document.activeElement) ?? false")).toBe(true);
+  await expectClean();
+});
+
+test('A read keeps the focus on the title of a Queue row', async ({ page, board }) => {
+  const { n, scene, expectClean } = await arrange(page, board);
+  scene.set([n[0], n[1]], []);
+  await openQueue(page, board);
+  const title = page.locator('#queue').getByRole('button', { name: titles[0], exact: true });
+  await page.locator(`[data-control="up-${n[0]}"]`).focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(title).toBeFocused();
+  scene.set([n[0], n[1]], [entry(n[0], 'me-gate', 'plan')]);
+  await nextPoll(page);
+  const started = page.getByRole('list', { name: 'Started' });
+  await expect(started.getByRole('button', { name: titles[0], exact: true })).toBeFocused();
+  scene.set([n[1]], []);
+  await nextPoll(page);
+  await expect(page.locator(`#queue li[data-number="${n[0]}"]`)).toHaveCount(0);
+  await expect(page.locator(`[data-control="remove-${n[1]}"]`)).toBeFocused();
+  const heading = page.getByRole('heading', { name: 'Issue queue' });
+  await heading.focus();
+  scene.set([n[1], n[0]], []);
+  await nextPoll(page);
+  await expect(page.locator(`#queue li[data-number="${n[0]}"]`)).toBeVisible();
+  await expect(heading).toBeFocused();
   await expectClean();
 });
 

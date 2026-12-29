@@ -3,6 +3,7 @@ import { type KeyboardEvent, type MouseEvent, useCallback, useEffect, useLayoutE
 import { flushSync } from 'react-dom';
 import type { Host } from '../../../lib/config/core.ts';
 import type { QuotaWait } from '../../types.ts';
+import { WARNING } from '../board/parts.tsx';
 import { areaStop } from '../board/state.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
@@ -269,7 +270,7 @@ function AgentOrderBody() {
               className="pointer-events-none absolute right-4 left-4 h-0.5 rounded-[1px] bg-ring before:absolute before:-top-[3px] before:-left-2 before:box-border before:h-2 before:w-2 before:rounded-[50%] before:border-2 before:border-solid before:border-ring before:content-['']"
               hidden
             />
-            <p className={NOTICE} hidden={!shown.status}>
+            <p className={shown.isFailedRead ? cn(WARNING, 'm-4 phone:mx-3') : NOTICE} hidden={!shown.status}>
               {shown.status}
             </p>
             <div>
@@ -279,7 +280,7 @@ function AgentOrderBody() {
             </div>
           </>
         ) : (
-          <p className={NOTICE}>The agent order is not read yet.</p>
+          <p className={NOTICE}>Not read yet</p>
         )}
         <p className="sr-only" aria-live="polite">
           {live}

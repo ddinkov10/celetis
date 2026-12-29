@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { bodyWithoutTitle } from '../../heading.ts';
 import type { IssueItem, IssueView } from '../../types.ts';
-import { clock } from '../../view.ts';
+import { clock, failedRead, readingOf } from '../../view.ts';
 import { issueKey, readIssue } from '../query.ts';
 import { Badge } from '../ui/badge.tsx';
 import { IssueMarkdown } from './markdown.tsx';
@@ -83,7 +83,11 @@ export function Conversation({
     if (comments !== null) onCount?.(comments);
   }, [comments, onCount]);
   const body = view?.title ? bodyWithoutTitle(view.body, view.title) : view?.body;
-  const failure = error && <p className={WARNING}>{`Cannot read the issue: ${error.message}`}</p>;
+  const failure = error && (
+    <p className={WARNING} role="status">
+      {failedRead('issue', error.message, view ? true : undefined)}
+    </p>
+  );
   return (
     <>
       {view ? (
@@ -108,7 +112,7 @@ export function Conversation({
           </ol>
         </>
       ) : (
-        (failure ?? <p className="m-0 text-sm text-muted-foreground">Loading the issue…</p>)
+        (failure ?? <p className="m-0 text-sm text-muted-foreground">{readingOf('issue')}</p>)
       )}
       <p className="sr-only" role="status">
         {line}

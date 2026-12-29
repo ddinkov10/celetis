@@ -1,7 +1,9 @@
 import { cn } from 'cn';
 import { type Tile, tileOf } from '../../tiles.ts';
+import { clock, failedRead } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
+import { BoardReading, SCREEN, ScreenBody, ScreenHeader } from '../app/screen.tsx';
+import { Value, WARNING } from '../board/parts.tsx';
 import { FRAME } from '../board/row.tsx';
 import { useShellStore } from '../store.ts';
 import { FRAME_INSET } from '../ui/card.tsx';
@@ -72,8 +74,9 @@ function TileCard({ tile }: { tile: Tile }) {
               'flex items-baseline justify-between gap-2 border-l border-border py-2.5 first:border-l-0 rail:flex-col rail:gap-0.5',
             )}
           >
-            <dt className="text-muted-foreground">{name}</dt>
-            <dd className="m-0 font-medium tabular-nums text-foreground">{tile.weeks[at]}</dd>
+            <Value name={name} className="m-0">
+              {tile.weeks[at]}
+            </Value>
           </div>
         ))}
       </dl>
@@ -87,10 +90,17 @@ function TileCard({ tile }: { tile: Tile }) {
 
 export function Throughput() {
   const board = useShellStore((state) => state.inputs.board);
+  const history = board?.trends.delivery;
   return (
     <section className={SCREEN} id="area-throughput" aria-labelledby="area-throughput-title">
       <ScreenHeader id="area-throughput-title" title="Throughput" />
       <ScreenBody>
+        {!board && <BoardReading />}
+        {history?.error && (
+          <p className={WARNING} role="status">
+            {failedRead('history', history.error, history.readAt ? clock(history.readAt) : undefined)}
+          </p>
+        )}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2 min-[720px]:gap-y-0">
           {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
         </div>

@@ -149,10 +149,9 @@ const addRow = async (page: Page, number: string) => {
   await expect(queueRow(page, number)).toBeVisible();
   return queueRow(page, number);
 };
-const rowFacts = async (row: Locator) =>
-  (await row.locator('.text-xs:not(.font-medium)').first().innerText()).split('·').map((fact) => fact.trim());
 const cardFacts = async (item: Locator) =>
   (await item.locator('[data-slot="meta"] > span > span').allInnerTexts()).map((fact) => fact.trim());
+const rowFacts = cardFacts;
 
 const css = (locator: Locator, ...names: string[]) =>
   locator.evaluate((element, wanted) => {
@@ -260,7 +259,7 @@ test('11 the unread dot', async ({ page, board }) => {
   const row = homeRow(page, '904');
   const home = await look(row);
   const title = await boxOf(row.locator('[data-slot="title"], button').first());
-  const facts = await boxOf(row.getByText('#904', { exact: true }).locator('xpath=..'));
+  const facts = await boxOf(row.locator('[data-slot="meta"]'));
   await agents(page);
   same({ card: await look(cardOf(page, '904')), home });
   expect(Math.round(title.x)).toBe(Math.round(facts.x));
@@ -300,7 +299,9 @@ test('1c a card with no state shows its step one time', async ({ page, board }) 
 
 test('1d the order of a session line of the Agents panel', async ({ page, board }) => {
   await open(page, board);
-  await expect(page.locator('[data-list="agents"] li', { hasText: '#911' })).toContainText('implement · #911 · ');
+  await expect(
+    page.locator('[data-list="agents"] li', { hasText: '#911' }).locator('[data-slot="meta"] > span > span'),
+  ).toContainText(['implement', '#911']);
 });
 
 test('7 the form of an empty text', async ({ page, board }) => {
@@ -527,9 +528,9 @@ test('3d a starting session shows no age in the Agents panel', async ({ page, bo
     next.columns.running.push(card(key('912'), { sessionId: 's-912', step: 'implement', state: 'starts' }));
     return next;
   });
-  await expect(page.locator('[data-list="agents"] li', { hasText: '#912' }).locator('.text-xs')).toHaveText(
-    'implement · #912 · no changes yet',
-  );
+  await expect(
+    page.locator('[data-list="agents"] li', { hasText: '#912' }).locator('[data-slot="meta"] > span > span'),
+  ).toHaveText(['implement', '#912', 'no changes yet']);
 });
 
 test('16 the grip stays at its place at the start of a drag', async ({ page, board }) => {

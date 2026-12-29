@@ -1,4 +1,4 @@
-import { QueryClient, type QueryFunctionContext } from '@tanstack/react-query';
+import { QueryClient, type QueryFunctionContext, useQuery } from '@tanstack/react-query';
 import type { IssueKey } from '../../lib/tracker/key.ts';
 import { boardWithoutIntent } from '../heading.ts';
 import type { Board, IssueView } from '../types.ts';
@@ -43,3 +43,8 @@ export const pollOptions = {
 };
 
 export const viewOptions = { queryKey: boardKey, queryFn: readBoard, enabled: false };
+
+export const useBoardView = () => {
+  const { data, isError, isFetched } = useQuery(viewOptions);
+  return { data, isDown: isError || (isFetched && !data) };
+};

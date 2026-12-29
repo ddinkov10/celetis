@@ -1,6 +1,7 @@
 import type { CoordinatorKey, CoordinatorState } from '../../../lib/coordinator/types.ts';
 import type { Sign } from '../../tones.ts';
 import type { ChatCall, ChatEntry, CoordinatorView } from '../../types.ts';
+import { failedRead } from '../../view.ts';
 
 export type Shown = CoordinatorState | 'ended';
 export type Act = 'open' | 'say' | 'key' | 'interrupt' | 'end';
@@ -156,9 +157,9 @@ export const bannerOf = ({
   ended
     ? 'The coordinator session ended. This is its last conversation.'
     : chatCause
-      ? `${chatCause}. The conversation can be out of date: it is from ${timeOf(chatAt)}.`
+      ? failedRead('conversation', chatCause, chatAt ? timeOf(chatAt) : undefined)
       : linesCause
-        ? `${linesCause}. The dialog lines can be out of date: they are from ${timeOf(linesAt)}.`
+        ? failedRead('dialog lines', linesCause, linesAt ? timeOf(linesAt) : undefined)
         : null;
 
 export const mirrorOf = ({

@@ -74,7 +74,7 @@ test.each([
     null,
     null,
     '–',
-    ['no landing in the last 7 days'],
+    ['No landing in the last 7 days'],
     ['–', '3.4 d'],
     `${HEAD} of 31 landings, no landing in the last 7 days. Down is good. ${GOOD}`,
   ],
@@ -96,18 +96,10 @@ test.each([
     '–',
     ['Reading the history'],
     ['–', '–'],
-    'Intent to landing: median of landings. Down is good. Reading the history.',
+    'Intent to landing. Down is good. Reading the history.',
   ],
-  [
-    'median',
-    null,
-    'boom',
-    null,
-    '–',
-    ['The history read failed'],
-    ['–', '–'],
-    'Intent to landing: median of landings. Down is good. The history read failed.',
-  ],
+  ['median', null, 'boom', null, '–', [], ['–', '–'], 'Intent to landing. Down is good. Cannot read the history.'],
+  ['landed', null, null, null, '–', ['Reading the history'], ['–', '–'], 'Landed per week. Reading the history.'],
 ] as const)('%s tile of %o with error %s', (kind, windows, error, dir, lead, under, weeks, name) => {
   const tile = read(kind, windows as DeliveryWindow[] | null, error);
   expect({ dir: tile.dir, lead: tile.lead, under: tile.under, weeks: tile.weeks, name: tile.name }).toEqual({
@@ -142,6 +134,7 @@ test('the foot names the sample, the span, and the source', () => {
   expect(read('median', median(3.4, 2.1)).foot).toBe(
     'median of 31 landings · last 8 weeks · from the issues and the trunk history',
   );
+  expect(read('median', null).foot).toBe('last 8 weeks · from the issues and the trunk history');
   const stale = read('landed', landed(55, 31), 'boom', '2026-12-24T10:00:00Z');
   const at = clock('2026-12-24T10:00:00Z');
   expect(stale.foot).toBe(`last read ${at} · from the trunk history`);

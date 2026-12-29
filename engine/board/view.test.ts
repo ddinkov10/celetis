@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'bun:test';
 import { useGrammar } from '../lib/tracker/grammar.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
 import type { Card } from './types.ts';
-import { exactNumber, filterItems, notice, type SearchItem } from './view.ts';
+import { exactNumber, failedRead, filterItems, notice, readingOf, type SearchItem } from './view.ts';
 
 beforeAll(() => useGrammar('github'));
 
@@ -157,4 +157,16 @@ test('a word that is also a key: the row occurs once, at its key position', () =
 test('digits only: the key rows, also when a label holds the number', () => {
   const rows = [row('Run the next step', 12, 'Run'), row('Board', null, 'Run 12 times')];
   expect(labels(filterItems(rows, '12'))).toEqual(['Run']);
+});
+
+test('the words of a read', () => {
+  expect(failedRead('history', 'no answer')).toBe('Cannot read the history: no answer');
+  expect(failedRead('history', 'No answer.')).toBe('Cannot read the history: No answer');
+  expect(failedRead('history', 'no answer', true)).toBe(
+    'Cannot read the history: no answer. This is the last good read.',
+  );
+  expect(failedRead('conversation', 'no answer', '19:25')).toBe(
+    'Cannot read the conversation: no answer. This is the last good read, from 19:25.',
+  );
+  expect(readingOf('board')).toBe('Reading the board');
 });

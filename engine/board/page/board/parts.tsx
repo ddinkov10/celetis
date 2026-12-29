@@ -109,6 +109,19 @@ export function Empty({
   );
 }
 
+export function FoldChevron({ isOpen }: { isOpen: boolean }) {
+  return (
+    <span
+      className={cn(
+        'grid flex-none text-muted-foreground motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] [&_.icon]:size-3.5!',
+        isOpen && 'rotate-90',
+      )}
+    >
+      <Icon name="chevron" />
+    </span>
+  );
+}
+
 export function IssueCount({ count }: { count: number }) {
   return (
     <Badge variant="number" className="relative">
@@ -159,6 +172,28 @@ export function Num({
     <Link className={cn(NUM, className)} anchorClassName={NUM_LINK} url={url}>
       {children}
     </Link>
+  );
+}
+
+export function CommitLink({ sha, url }: { sha: string; url: string | null | undefined }) {
+  return (
+    <Link
+      className="relative text-muted-foreground [a&]:underline [a&]:underline-offset-[3px]"
+      url={url}
+      label={`Commit ${sha}`}
+      title={sha}
+    >
+      {sha.slice(0, 7)}
+    </Link>
+  );
+}
+
+export function Value({ name, children, className }: { name: string; children: ReactNode; className?: string }) {
+  return (
+    <>
+      <dt className="text-sm text-muted-foreground">{name}</dt>
+      <dd className={cn('text-sm font-normal text-foreground tabular-nums', className)}>{children}</dd>
+    </>
   );
 }
 

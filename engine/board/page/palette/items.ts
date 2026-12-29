@@ -107,7 +107,7 @@ const unnamed = (name: string, number: IssueKey | null) => {
   let label = name;
   for (const tail of [`, #${number}`, ` of #${number}`]) if (label.endsWith(tail)) label = label.slice(0, -tail.length);
   const lead = `Open issue #${number}`;
-  return label.startsWith(lead) ? `Open issue${label.slice(lead.length)}` : label;
+  return label.startsWith(lead) ? `Open the issue${label.slice(lead.length)}` : label;
 };
 
 export const paletteItems = (): PaletteItem[] => {

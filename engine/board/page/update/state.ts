@@ -192,10 +192,10 @@ const paint = () => {
     phase === 'update-failed' || phase === 'restart-refused' || phase === 'check-failed' || phase === 'timeout';
   const label = busy
     ? kind === 'restart'
-      ? 'Restarting…'
+      ? 'Restarting'
       : 'Update in progress'
     : phase === 'checking'
-      ? 'Checking…'
+      ? 'Checking'
       : phase === 'check-failed'
         ? 'Update check failed'
         : failed
@@ -250,14 +250,14 @@ const paint = () => {
   const exact = phase === 'available' ? update?.offer?.release : null;
   const release = exact ? `Version ${exact.version}\nRevision ${exact.revision}\nIntegrity ${exact.integrity}` : '';
   let status = '';
-  if (phase === 'restarting') status = 'Reconnecting to the new daemon…';
+  if (phase === 'restarting') status = 'Reconnecting to the new daemon';
   else if (phase === 'restart-needed') status = 'The daemon runs an older Celetis engine.';
   else if (phase === 'updating') {
     const stage = update?.stage;
     status = stage
-      ? `${stage.state === 'started' ? 'Updating' : 'Completed'} ${names[stage.part]}…`
-      : 'Preparing the update…';
-  } else if (phase === 'checking') status = 'Checking for updates…';
+      ? `${stage.state === 'started' ? 'Updating' : 'Completed'} ${names[stage.part]}`
+      : 'Preparing the update';
+  } else if (phase === 'checking') status = 'Checking for updates';
   else if (phase === 'current') status = 'Up to date';
   else if (failed || phase === 'updated') status = title;
   else status = 'An update is available.';

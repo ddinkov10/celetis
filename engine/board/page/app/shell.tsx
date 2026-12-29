@@ -2,13 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import type { ComponentProps, ReactNode } from 'react';
 import type { Board } from '../../types.ts';
+import { clock, failedRead } from '../../view.ts';
 import { BoardArea } from '../board/board.tsx';
-import { UNREAD } from '../board/parts.tsx';
+import { UNREAD, WARNING } from '../board/parts.tsx';
 import { ChatMark } from '../coordinator/button.tsx';
 import { useCoordinator } from '../coordinator/coordinator.ts';
 import { CoordinatorPanel } from '../coordinator/panel.tsx';
 import { openPalette } from '../palette/state.ts';
-import { viewOptions } from '../query.ts';
+import { useBoardView, viewOptions } from '../query.ts';
 import { AREA_ICONS, AREA_NAMES, AREAS, type Area, badgeText, FIND_KEY } from '../shell.ts';
 import { shellStore, useShellStore } from '../store.ts';
 import { Throughput } from '../throughput/throughput.tsx';
@@ -31,11 +32,6 @@ import { Icon } from './icon.tsx';
 const SKIP =
   'absolute -top-[60px] left-2 z-[200] inline-flex min-h-8 items-center rounded-lg border border-border-strong bg-card px-3 text-[0.78125rem] leading-none font-medium text-foreground focus:top-2 focus:shadow-float phone:min-h-11';
 
-const BANNER =
-  "banner m-0 flex items-center gap-2.5 rounded-xl border border-border-strong bg-secondary px-3.5 py-[9px] text-[0.78125rem] text-foreground [overflow-wrap:anywhere] before:size-[7px] before:flex-none before:rounded-full before:bg-muted-foreground before:content-['']";
-const WARN =
-  'border-[color-mix(in_srgb,var(--amber)_30%,transparent)] bg-[color-mix(in_srgb,var(--amber)_9%,transparent)] before:bg-caution';
-
 const BADGES: Partial<Record<Area, { id: string; count: 'home' | 'board' }>> = {
   home: { id: 'home-badge', count: 'home' },
   board: { id: 'board-badge', count: 'board' },
@@ -52,9 +48,9 @@ const failedItems = (data: Board | undefined, isDown: boolean): string[] => {
 };
 
 const useControlMark = () => {
-  const { data, isError } = useQuery(viewOptions);
+  const { data, isDown } = useBoardView();
   const updateAccent = useShellStore((state) => state.inputs.updateAccent);
-  const failed = failedItems(data, isError);
+  const failed = failedItems(data, isDown);
   const name = ['Control', ...failed].join(', ');
   return {
     'aria-label': failed.length ? name : undefined,
@@ -88,7 +84,7 @@ function Intake() {
         className="h-8 justify-start gap-2.5 px-2.5 rail:h-[50px] rail:flex-col rail:justify-center rail:gap-[5px] rail:px-0.5 rail:py-1.5 rail:text-center rail:text-xs rail:leading-[1.1] phone:h-11 phone:justify-center phone:px-3"
       >
         <Icon name="spark" />
-        <span className="label">{pending ? 'Opening…' : 'New intake'}</span>
+        <span className="label">{pending ? 'Opening' : 'New intake'}</span>
       </Button>
       {isPhone ? null : (
         <IntakeReason className="px-2.5 text-xs text-card-foreground [overflow-wrap:anywhere] rail:p-0 rail:text-center" />
@@ -267,9 +263,10 @@ function AreaBox({ area, children }: { area: Area; children: ReactNode }) {
 }
 
 function Work() {
-  const { data, isError } = useQuery(viewOptions);
+  const { data, isDown } = useBoardView();
   const area = useShellStore((state) => state.shell.area);
   const isPhone = useShellStore((state) => state.isPhone);
+  const cause = isDown ? SERVER_DOWN : data?.source.error;
   return (
     <main
       className="col-start-2 row-start-1 flex min-h-0 min-w-0 flex-col focus:[outline:none] phone:col-start-1 phone:row-start-2 phone:pb-[var(--dock)]"
@@ -282,11 +279,11 @@ function Work() {
         <IntakeReason className="mx-3 mt-1.5 max-w-[calc(100%-24px)] flex-none self-end rounded-sm border border-border bg-card px-2 py-1 text-xs text-card-foreground [overflow-wrap:anywhere]" />
       ) : null}
       <div className="flex flex-none flex-col gap-2 px-4 py-2.5 not-has-[.banner:not([hidden])]:hidden phone:px-3">
-        <p className={cn(BANNER, WARN)} id="dirty" role="alert" hidden={!data?.noRun}>
+        <p className={cn('banner', WARNING)} id="dirty" role="alert" hidden={!data?.noRun}>
           {data?.noRun}
         </p>
-        <p className={BANNER} id="stale" role="alert" hidden={!isError && !data?.source.error}>
-          The board read failed. The cards and history show the last good read.
+        <p className={cn('banner', WARNING)} id="stale" role="alert" hidden={!cause}>
+          {cause && failedRead('board', cause, data?.source.readAt ? clock(data.source.readAt) : undefined)}
         </p>
       </div>
       <AreaBox area="home">

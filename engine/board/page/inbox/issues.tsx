@@ -5,10 +5,10 @@ import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { homeSign } from '../../tones.ts';
 import type { Board, Card } from '../../types.ts';
 import { age, clock, keyOf, laneTrack } from '../../view.ts';
-import { StateAge, UnreadDot } from '../board/parts.tsx';
+import { CommitLink, StateAge, UnreadDot } from '../board/parts.tsx';
 import { EmptyLine, FRAME, IssueRow, StateSign, StepBar } from '../board/row.tsx';
 import { Button } from '../ui/button.tsx';
-import { FRAME_INSET, FRAME_TITLE } from '../ui/card.tsx';
+import { FRAME_HEAD, FRAME_TITLE } from '../ui/card.tsx';
 import type { Kind, Row } from './inbox.ts';
 import { handleAll, handleRow, openRow } from './rows.ts';
 import { agentSessions } from './slots.ts';
@@ -40,8 +40,10 @@ function RowItem({ row, board, now }: { row: Row; board: Board; now: number }) {
     );
   const facts = isDone
     ? [
-        ...(row.ended?.next ? [{ key: 'next', content: `next ${row.ended.next}` }] : []),
-        ...(landed && !row.ended ? [{ key: 'sha', content: landed.sha.slice(0, 7) }] : []),
+        ...(row.ended?.next ? [{ key: 'next', content: `Next: ${row.ended.next}` }] : []),
+        ...(landed && !row.ended
+          ? [{ key: 'sha', content: <CommitLink sha={landed.sha} url={landed.commitUrl} /> }]
+          : []),
         { key: 'at', content: when },
       ]
     : [...(card?.failure ? [{ key: 'failure', content: card.failure.label }] : []), { key: 'age', content: when }];
@@ -63,13 +65,13 @@ function RowItem({ row, board, now }: { row: Row; board: Board; now: number }) {
       acts={
         <>
           {!isDone && (
-            <Button variant="secondary" className="phone:h-11" aria-label={`Open: ${title}`} onClick={open}>
-              Open
+            <Button variant="secondary" className="phone:h-11" aria-label={`Show the details: ${title}`} onClick={open}>
+              Show the details
             </Button>
           )}
           <Button
             variant="quiet"
-            className={cn('h-7 px-2 phone:h-11 phone:min-w-11', isDone && 'phone:-ml-2')}
+            className={cn('h-7 phone:h-11 phone:min-w-11', isDone && 'phone:-ml-2')}
             aria-label={`Done: ${title}`}
             onClick={() => handleRow(row)}
           >
@@ -114,9 +116,7 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
   const working = agentSessions(board).length;
   return (
     <section aria-label={title} className={cn(FRAME, 'self-start')}>
-      <header
-        className={cn(FRAME_INSET, 'flex min-h-[52px] flex-wrap items-center gap-x-3 border-b border-border py-2')}
-      >
+      <header className={cn(FRAME_HEAD, 'flex-wrap gap-x-3 border-b border-border')}>
         <h3 className={cn(FRAME_TITLE, 'mr-auto')} tabIndex={-1} data-heading="">
           {title}
         </h3>
@@ -129,6 +129,8 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
             <RowItem key={row.number} row={row} board={board} now={now} />
           ))}
         </ol>
+      ) : board.source.readAt === null || board.terminal.ok === false ? (
+        <EmptyLine title="Not read yet" />
       ) : waiting.length > 0 ? (
         <EmptyLine title={kind === 'failed' ? 'No run failed' : 'No issue needs you'} />
       ) : (
@@ -150,7 +152,7 @@ export function DoneFrame({ board, rows, looked, now, isAlone }: FrameProps & { 
   const done = rows.filter((row) => row.kind === 'done');
   return (
     <section aria-label="Done" className={cn(FRAME, 'self-start')}>
-      <header className={cn(FRAME_INSET, 'flex min-h-[44px] items-center gap-x-3 py-2')}>
+      <header className={cn(FRAME_HEAD, 'gap-x-3')}>
         <div className="flex min-w-0 flex-1 flex-wrap items-baseline justify-between gap-x-3">
           <h3 className={FRAME_TITLE} tabIndex={-1} data-heading="">
             Done since you looked
@@ -166,7 +168,10 @@ export function DoneFrame({ board, rows, looked, now, isAlone }: FrameProps & { 
           ))}
         </ol>
       ) : (
-        <EmptyLine title="Nothing finished since you looked" className="pt-0" />
+        <EmptyLine
+          title={board.history === null ? 'Not read yet' : 'Nothing finished since you looked'}
+          className="pt-0"
+        />
       )}
     </section>
   );

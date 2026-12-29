@@ -19,7 +19,7 @@ export function SettingsCard({
       aria-labelledby={`${id}-title`}
       {...props}
     >
-      <div className={cn(FRAME_INSET, 'pt-3.5 pb-2.5')}>
+      <div className={cn(FRAME_INSET, 'min-h-[44px] pt-3.5 pb-2.5')}>
         <CardTitle id={`${id}-title`}>{title}</CardTitle>
         {note && <p className="m-0 mt-0.5 max-w-[65ch] text-xs text-pretty text-muted-foreground">{note}</p>}
       </div>

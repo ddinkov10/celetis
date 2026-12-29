@@ -28,6 +28,7 @@ import type { Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Button, buttonVariants } from '../ui/button.tsx';
+import { TITLE_TRACKING } from '../ui/card.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuTrigger } from '../ui/dropdown-menu.tsx';
 import { Entries, FirstFocus } from '../ui/menu-entries.tsx';
@@ -38,7 +39,20 @@ import { detailActions, onTracker, pathOf, runEntries } from './actions.ts';
 import { Command } from './command.tsx';
 import { Conversation } from './conversation.tsx';
 import { IssueState, MetaLine, StateText } from './meta.tsx';
-import { ActionButton, IconButton, Mark, Num, PrChips, SectionLabel, Timed, useKeptFocus, WARNING } from './parts.tsx';
+import {
+  ActionButton,
+  CommitLink,
+  FoldChevron,
+  IconButton,
+  Mark,
+  Num,
+  PrChips,
+  SectionLabel,
+  Timed,
+  useKeptFocus,
+  Value,
+  WARNING,
+} from './parts.tsx';
 import { StepBar } from './row.tsx';
 import { closeDetails, numberOf, screen, setDetailsTab, useScreen } from './state.ts';
 
@@ -113,9 +127,7 @@ function Terminal({
   return (
     <Collapsible open={control.open} onOpenChange={control.setOpen} className="flex flex-col items-start">
       <CollapsibleTrigger data-control="lines" render={<Button variant="quiet" size="action" className="-ml-3" />}>
-        <span className="grid motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:rotate-90">
-          <Icon name="chevron" />
-        </span>
+        <FoldChevron isOpen={control.open} />
         {`${control.open ? 'Hide' : 'Show'} ${what}`}
       </CollapsibleTrigger>
       <CollapsibleContent className="h-(--collapsible-panel-height) w-full overflow-hidden motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 motion-safe:data-ending-style:duration-150">
@@ -133,19 +145,18 @@ function Facts({ rows }: { rows: (Fact | null | false | '' | undefined)[] }) {
   const shown = rows.filter((row): row is Fact => Boolean(row));
   if (!shown.length) return null;
   return (
-    <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5">
+    <dl className="m-0 grid grid-cols-[96px_minmax(0,1fr)_auto] items-start gap-x-2.5 gap-y-0.5 [&>dt]:py-1.5 [&>dt]:leading-normal">
       {shown.map(([term, value, copyable]) => (
         <Fragment key={term}>
-          <dt className="py-1.5 text-sm leading-normal text-muted-foreground">{term}</dt>
-          <dd className="m-0 min-w-0 py-1.5 text-sm leading-normal [overflow-wrap:anywhere] whitespace-normal text-foreground tabular-nums">
+          <Value name={term} className="m-0 min-w-0 py-1.5 leading-normal [overflow-wrap:anywhere] whitespace-normal">
             {value}
-          </dd>
+          </Value>
           {copyable ? (
             <IconButton
               name="copy"
               label={`Copy the ${copyable[1]}`}
               press={() => copy(copyable[0], copyable[1])}
-              className="mt-1 size-6 [&_.icon]:size-[13px]"
+              className="mt-1 [&_.icon]:size-[13px]"
             />
           ) : (
             <span />
@@ -279,8 +290,8 @@ function Place({ number }: { number: IssueKey | null }) {
   return (
     <Button
       variant="quiet"
-      className="font-normal tabular-nums phone:min-h-11"
-      disabled={!next}
+      className="font-normal tabular-nums phone:min-h-11 [&_.icon]:size-3.5"
+      aria-disabled={!next}
       title={next ? 'Open the next one on Home' : 'The last one on Home'}
       onClick={() => next && openRow(next.number)}
     >
@@ -352,7 +363,7 @@ function ActionRow({ number, card }: { number: IssueKey | null; card: Card | nul
 const Title = ({ children }: { children: ReactNode }) => (
   <h2
     tabIndex={-1}
-    className="m-0 text-lg font-semibold tracking-[-0.016em] text-pretty text-foreground [overflow-wrap:anywhere]"
+    className={cn('m-0 text-lg font-semibold text-pretty text-foreground [overflow-wrap:anywhere]', TITLE_TRACKING)}
     id="panel-title"
   >
     {children}
@@ -429,7 +440,9 @@ const closedParts = (source: Exclude<Source, { kind: 'card' }>): Parts =>
           <>
             <Title>{source.entry.title}</Title>
             <p className="mt-2.5 mb-0 text-sm text-muted-foreground">
-              {`Landed on ${source.trunk} in ${source.entry.sha.slice(0, 7)}, ${clock(source.entry.committedAt, true)}`}
+              {`Landed on ${source.trunk} in `}
+              <CommitLink sha={source.entry.sha} url={source.entry.commitUrl} />
+              {`, ${clock(source.entry.committedAt, true)}`}
             </p>
           </>
         ),
@@ -482,7 +495,7 @@ function Details({ source }: { source: Source }) {
             onValueChange={(value) => setDetailsTab(value === 'conversation' ? 'conversation' : 'status')}
             className="flex-col gap-5"
           >
-            <TabsList loopFocus aria-label="Card details" className="self-start phone:self-stretch">
+            <TabsList aria-label="Card details" className="self-start phone:self-stretch">
               <TabsTrigger value="status">Status</TabsTrigger>
               <TabsTrigger value="conversation">
                 Conversation {comments !== null && <Badge variant="number">{comments}</Badge>}

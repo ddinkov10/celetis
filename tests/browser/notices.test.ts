@@ -63,7 +63,7 @@ test('a good status read ends a failed status read', async ({ page, board }) => 
   await page.goto(board);
   await go(page, 'Control');
   const label = page.locator('#update-open .label');
-  await expect(label).toHaveText('Checking…');
+  await expect(label).toHaveText('Checking');
   await expect(page.locator('#update-value')).toHaveCount(0);
   answer = null;
   await nextPoll(page);

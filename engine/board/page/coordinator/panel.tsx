@@ -1,9 +1,10 @@
+import { cn } from 'cn';
 import { type FormEvent, type KeyboardEvent, useLayoutEffect, useRef } from 'react';
 import { agentOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { ScreenHeader } from '../app/screen.tsx';
-import { StateText } from '../board/meta.tsx';
-import { Empty, Timed } from '../board/parts.tsx';
+import { MetaLine, StateText } from '../board/meta.tsx';
+import { Empty, Timed, WARNING } from '../board/parts.tsx';
 import { useScreen } from '../board/state.ts';
 import { Button } from '../ui/button.tsx';
 import { Textarea } from '../ui/textarea.tsx';
@@ -105,7 +106,7 @@ export function CoordinatorPanel() {
       id="coordinator"
       aria-labelledby="coordinator-title"
       data-state={shown}
-      data-stale={ended || chatCause !== null || linesCause !== null || aged ? '' : undefined}
+      data-stale={ended || aged ? '' : undefined}
       hidden={!isOpen}
     >
       <ScreenHeader
@@ -116,18 +117,25 @@ export function CoordinatorPanel() {
             <span className="text-xs leading-none font-normal text-muted-foreground phone:hidden" id="coordinator-host">
               {agent?.name ?? host}
             </span>
-            <span
-              id="coordinator-head-state"
-              className="inline-flex min-w-0 items-center gap-1.5 phone:[&_.time]:hidden"
-            >
-              <StateText sign={SIGNS[shown]} note={null} isTurning={shown === 'starting'} />
-              {age && (
-                <Timed
-                  iso={age}
-                  isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'}
-                  className="text-xs font-normal text-muted-foreground"
-                />
-              )}
+            <span id="coordinator-head-state" className="inline-flex min-w-0 phone:[&_span:has(>.time)]:hidden">
+              <MetaLine
+                parts={[
+                  {
+                    key: 'state',
+                    content: <StateText sign={SIGNS[shown]} note={null} isTurning={shown === 'starting'} />,
+                  },
+                  ...(age
+                    ? [
+                        {
+                          key: 'age',
+                          content: (
+                            <Timed iso={age} isFine={shown === 'starting' || shown === 'works' || shown === 'dialog'} />
+                          ),
+                        },
+                      ]
+                    : []),
+                ]}
+              />
             </span>
           </>
         }
@@ -176,15 +184,21 @@ export function CoordinatorPanel() {
           </>
         }
       />
-      <p
-        className="m-0 flex-none border-b border-border bg-secondary px-5 py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere] data-[tone=error]:shadow-[inset_3px_0_var(--danger)]"
-        id="coordinator-banner"
-        role="status"
-        data-tone={ended ? 'plain' : 'error'}
-        hidden={banner === null}
-      >
-        {banner}
-      </p>
+      <div className={cn('flex-none', !ended && 'p-4 phone:px-3')} hidden={banner === null}>
+        <p
+          className={
+            ended
+              ? 'm-0 border-b border-border bg-secondary px-5 py-2 text-[0.78125rem] text-foreground [overflow-wrap:anywhere]'
+              : WARNING
+          }
+          id="coordinator-banner"
+          role="status"
+          data-tone={ended ? 'plain' : 'error'}
+          hidden={banner === null}
+        >
+          {banner}
+        </p>
+      </div>
       <div className="relative flex min-h-0 flex-1">
         {empty && (
           <Empty

@@ -1,20 +1,13 @@
 import { cn } from 'cn';
-import { Fragment, type ReactNode, useLayoutEffect, useRef } from 'react';
+import { type ReactNode, useLayoutEffect, useRef } from 'react';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import type { Sign, Tone } from '../../tones.ts';
 import type { laneTrack } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
 import { TAP } from '../ui/button.tsx';
 import { FRAME_INSET } from '../ui/card.tsx';
+import { INK, MetaLine } from './meta.tsx';
 import { Empty } from './parts.tsx';
-
-export const INK: Record<Tone, string> = {
-  needs: 'text-needs',
-  working: 'text-working',
-  danger: 'text-destructive',
-  caution: 'text-caution',
-  neutral: 'text-card-foreground',
-};
 
 export const FRAME = 'overflow-hidden rounded-xl border border-border bg-card shadow-raise';
 
@@ -142,6 +135,7 @@ export function IssueRow({
   onOpen,
   mark,
   itemKey,
+  control,
   isRead = false,
 }: {
   size: keyof typeof SIZE;
@@ -158,6 +152,7 @@ export function IssueRow({
   onOpen?: () => void;
   mark?: ReactNode;
   itemKey?: string;
+  control?: string;
   isRead?: boolean;
 }) {
   const name = cn(
@@ -199,6 +194,7 @@ export function IssueRow({
                   'group/title cursor-pointer border-0 bg-transparent p-0 text-left hover:underline hover:underline-offset-[3px] focus-visible:outline-none',
                 )}
                 data-history-key={itemKey === undefined ? number : undefined}
+                data-control={control}
                 onClick={onOpen}
               >
                 <span className="block rounded-sm group-focus-visible/title:outline-2 group-focus-visible/title:outline-offset-2 group-focus-visible/title:outline-ring group-focus-visible/title:outline-solid">
@@ -209,14 +205,7 @@ export function IssueRow({
               <span className={name}>{title}</span>
             )}
           </div>
-          <span className="flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-muted-foreground">
-            {line.map(({ key, content }, at) => (
-              <Fragment key={key}>
-                {at > 0 && <span aria-hidden="true">·</span>}
-                {content}
-              </Fragment>
-            ))}
-          </span>
+          <MetaLine parts={line} />
           {notes.map((note, at) => (
             <span key={`${at}:${note}`} className="text-sm text-card-foreground [overflow-wrap:anywhere]">
               {note}

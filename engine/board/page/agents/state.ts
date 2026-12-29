@@ -10,7 +10,7 @@ import type {
   QuotaWait,
   RunRequest,
 } from '../../types.ts';
-import { clock } from '../../view.ts';
+import { clock, failedRead } from '../../view.ts';
 import { shellStore } from '../store.ts';
 import { post, SERVER_DOWN } from '../ui.ts';
 
@@ -31,6 +31,7 @@ export type AgentView = Readonly<{
   excluded: readonly Host[];
   isSaving: boolean;
   status: string;
+  isFailedRead: boolean;
   retrying: ReadonlySet<string>;
 }>;
 export type AgentState = Readonly<{ shown: AgentView | null; live: string; menuFor: Host | null }>;
@@ -90,15 +91,13 @@ const redraw = (force = false) => {
   const signature = JSON.stringify([view, registry, confirmed, saving, notice, [...retrying]]);
   if (!force && signature === drawn) return;
   drawn = signature;
+  const failure = !notice && !saving && view.error ? failedRead('agent state', view.error, true) : '';
   const status =
     notice ||
     (saving
       ? 'Saving the agent order.'
-      : view.error
-        ? `The agent state is unavailable: ${view.error}`
-        : paused() && !view.waits.length
-          ? 'New default work waits: every included agent reached a usage limit.'
-          : '');
+      : failure ||
+        (paused() && !view.waits.length ? 'New default work waits: every included agent reached a usage limit.' : ''));
   if (!saving && !notice && status !== polled) {
     polled = status;
     if (status) announce(status);
@@ -111,6 +110,7 @@ const redraw = (force = false) => {
       excluded: excluded(),
       isSaving: Boolean(saving),
       status,
+      isFailedRead: Boolean(failure),
       retrying: new Set(retrying),
     },
   });

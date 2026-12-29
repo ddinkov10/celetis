@@ -1,7 +1,12 @@
 import { cn } from 'cn';
 import { useLayoutEffect, useRef } from 'react';
 import { queueSign } from '../../tones.ts';
-import { INK, StateSign } from '../board/row.tsx';
+import { clock, failedRead } from '../../view.ts';
+import { BoardReading } from '../app/screen.tsx';
+import { StateText } from '../board/meta.tsx';
+import { WARNING } from '../board/parts.tsx';
+import { queueSize, queueText } from '../home.ts';
+import { TITLE_TRACKING } from '../ui/card.tsx';
 import { useFocusedKey } from '../ui/focused-key.ts';
 import { ViewBoundary } from '../ui/view-boundary.tsx';
 import { AddList } from './add.tsx';
@@ -11,6 +16,9 @@ import { queueStore, useQueue } from './state.ts';
 import { WaitingList } from './waiting.tsx';
 
 const SECTION = 'min-h-0 min-w-0 flex-1 overflow-y-auto text-foreground phone:scroll-pb-[calc(var(--dock)+8px)]';
+const COLUMN = 'mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3';
+const HEAD = 'flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4';
+const TITLE = cn('m-0 text-lg font-semibold text-foreground', TITLE_TRACKING);
 
 let scrollOffset = 0;
 
@@ -46,11 +54,23 @@ function QueueBody() {
       section.querySelector<HTMLElement>('[data-control="heading"]');
     target?.focus({ preventScroll: true });
   });
-  if (!board) return <section ref={root} className={SECTION} id="queue" />;
+  if (!board)
+    return (
+      <section ref={root} className={SECTION} id="queue">
+        <div className={COLUMN}>
+          <header className={HEAD}>
+            <h2 className={TITLE}>Issue queue</h2>
+          </header>
+          <BoardReading className="px-1" />
+        </div>
+      </section>
+    );
   const sign = queueSign(state, isBusy);
-  const warning = !isAuthoritative
-    ? 'The queue state is unavailable. Refresh before acting.'
-    : (submitted?.error ?? board.noRun);
+  const warning = board.source.error
+    ? failedRead('queue', board.source.error, board.source.readAt ? clock(board.source.readAt) : undefined)
+    : !isAuthoritative
+      ? 'The queue state is unavailable. Refresh before acting.'
+      : (submitted?.error ?? board.noRun);
   return (
     <section
       ref={root}
@@ -62,22 +82,16 @@ function QueueBody() {
         scrollOffset = event.currentTarget.scrollTop;
       }}
     >
-      <div className="mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3">
-        <header className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4">
-          <h2 tabIndex={-1} data-control="heading" className="m-0 text-lg font-semibold text-foreground">
+      <div className={COLUMN}>
+        <header className={HEAD}>
+          <h2 tabIndex={-1} data-control="heading" className={TITLE}>
             Issue queue
           </h2>
-          <span
-            className={cn(
-              'inline-flex items-center gap-1 text-sm font-medium phone:order-last phone:basis-full',
-              INK[sign.tone],
-            )}
-          >
-            <StateSign sign={sign} />
-            {sign.word}
+          <span className="flex min-w-0 phone:order-last phone:basis-full">
+            <StateText sign={sign} note={null} />
           </span>
           <span className="ml-auto text-sm whitespace-nowrap text-muted-foreground tabular-nums">
-            {`${submitted?.record?.numbers.length ?? 0} remaining`}
+            {queueText(queueSize(submitted))}
           </span>
           {isUncertain && (
             <TextButton
@@ -89,11 +103,11 @@ function QueueBody() {
           )}
         </header>
         {warning && (
-          <p className="mt-0 mb-4 px-1 text-sm text-card-foreground [overflow-wrap:anywhere]" role="alert">
+          <p className={cn(WARNING, 'mb-4')} role="alert">
             {warning}
           </p>
         )}
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4">
           <StartedList queue={queue} />
           <WaitingList queue={queue} />
           <AddList queue={queue} />

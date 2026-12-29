@@ -10,7 +10,7 @@ import { announce, capital, post, store } from './ui.ts';
 export type Settings = Readonly<{ theme: Theme; notify: boolean; keys: boolean }>;
 export type Inputs = Readonly<{
   badges: { home: number; board: number };
-  queueCount: number;
+  queueCount: number | null;
   intake: { reason: string | null; pending: boolean };
   hints: readonly (readonly string[])[];
   updateAccent: boolean;
@@ -38,7 +38,7 @@ let state: State = {
   settings: { theme: readTheme(), notify: store.get('notify') === 'on', keys: store.get('keys') !== 'off' },
   inputs: {
     badges: { home: 0, board: 0 },
-    queueCount: 0,
+    queueCount: null,
     intake: { reason: null, pending: false },
     hints: [],
     updateAccent: false,

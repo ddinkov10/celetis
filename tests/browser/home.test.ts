@@ -140,7 +140,9 @@ test('a row shows its reason, its facts, and two acts', async ({ page, board }) 
   const row = frame(page, 'Needs you').locator('li[data-key]');
   await expect(row).toContainText('Waits for your answer');
   await expect(row).toContainText('#901');
-  await expect(row.getByRole('button', { name: 'Open: answer the question' })).toHaveText('Open');
+  await expect(row.getByRole('button', { name: 'Show the details: answer the question' })).toHaveText(
+    'Show the details',
+  );
   await expect(row.getByRole('button', { name: 'Done: answer the question' })).toHaveText('Done');
   await expect(row.getByTitle('Changed since you last looked')).toBeVisible();
   await expect(frame(page, 'Needs you')).toContainText('You looked at');
@@ -351,10 +353,10 @@ test('Tab follows the screen', async ({ page, board }) => {
   expect(seen).toEqual([
     'Got it',
     'answer the question',
-    'Open: answer the question',
+    'Show the details: answer the question',
     'Done: answer the question',
     'repair the run',
-    'Open: repair the run',
+    'Show the details: repair the run',
     'Done: repair the run',
     '2 of 3 slots in use',
     agent(1),
@@ -442,10 +444,10 @@ test('a polled read keeps the focus', async ({ page, board }) => {
   let scene: Scene = {};
   const clean = await open(page, board, () => scene);
   const failed = home(page).locator('[data-list="inbox"] > li[data-key="k-902"]');
-  await tabTo(page, failed.getByRole('button', { name: /^Open:/ }));
+  await tabTo(page, failed.getByRole('button', { name: /^Show the details:/ }));
   scene = { failedTitle: 'Intent: repair it again', extraNeeds: ['904'] };
   await expect(home(page).locator('[data-list="inbox"] > li')).toHaveCount(3);
-  await expect(failed.getByRole('button', { name: 'Open: repair it again' })).toBeFocused();
+  await expect(failed.getByRole('button', { name: 'Show the details: repair it again' })).toBeFocused();
   await clean();
 });
 
@@ -455,7 +457,7 @@ test('a polled read that removes the focused row moves the focus', async ({ page
   const rows = home(page).locator('[data-list="inbox"] > li');
   await expect(rows).toHaveCount(3);
   const next = await titleOf(page, 'inbox', 2).textContent();
-  await tabTo(page, row(page, 'inbox', 1).getByRole('button', { name: /^Open:/ }));
+  await tabTo(page, row(page, 'inbox', 1).getByRole('button', { name: /^Show the details:/ }));
   scene = { done: false };
   await expect(rows).toHaveCount(2);
   await expect(titleOf(page, 'inbox', 1)).toBeFocused();

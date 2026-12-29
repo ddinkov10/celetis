@@ -214,7 +214,7 @@ test('1 the unread mark', async ({ page, board }) => {
 test('2 the state words of one issue', async ({ page, board }) => {
   await open(page, board);
   const word = (number: string) => cardOf(page, number).locator('[data-slot="meta"] .truncate');
-  const sign = (row: Locator) => row.locator('.text-xs > span').first();
+  const sign = (row: Locator) => row.locator('[data-slot="meta"] > span > span > span').first();
   const home = {
     901: await text(sign(homeRow(page, '901'))),
     902: await text(sign(homeRow(page, '902'))),
@@ -247,10 +247,10 @@ test('3 the count of a tab', async ({ page, board }) => {
     page
       .locator('#area-home')
       .getByRole('tab', { name: /^Needs you/ })
-      .getByText(/^\d+$/),
+      .getByText(/^\d+ issues?$/),
   );
   await view(page, 'queue');
-  same({ board: await look(page.locator('#tab-queue').getByText(/^\d+$/)), home });
+  same({ board: await look(page.locator('#tab-queue').getByText(/^\d+ issues?$/)), home });
 });
 
 test('4 the title of one issue', async ({ page, board }) => {
@@ -424,7 +424,7 @@ test('14 the shell keeps its place and size', async ({ page, board, viewport }) 
 
 test('15 a queue row whose card has no state', async ({ page, board }) => {
   await open(page, board);
-  const sign = (row: Locator) => row.locator('.text-xs > span').first();
+  const sign = (row: Locator) => row.locator('[data-slot="meta"] > span > span > span').first();
   const home = await css(sign(homeRow(page, '901')), 'color');
   await view(page, 'queue');
   const queue = sign(queueRow(page, '904'));
@@ -462,7 +462,7 @@ test('16 the update button that needs you', async ({ page, board, viewport }) =>
 test('17 the failure of a row is its own fact', async ({ page, board }) => {
   await open(page, board);
   const facts = async (row: Locator) =>
-    (await row.locator('.text-xs').first().innerText()).split('·').map((fact) => fact.trim());
+    (await row.locator('[data-slot="meta"] > span > span').allInnerTexts()).map((fact) => fact.trim());
   expect(await facts(homeRow(page, '902'))).toContain('The session ended');
   await view(page, 'queue');
   await expect(queueRow(page, '902')).toBeVisible();

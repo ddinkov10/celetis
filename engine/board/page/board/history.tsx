@@ -1,25 +1,25 @@
-import { useQuery } from '@tanstack/react-query';
 import { cn } from 'cn';
 import { useState } from 'react';
 import type { IssueKey } from '../../../lib/tracker/key.ts';
 import { isShown } from '../../domains.ts';
 import type { Sign } from '../../tones.ts';
 import type { BoardHistory, HistoryRow } from '../../types.ts';
-import { clock } from '../../view.ts';
+import { clock, failedRead, readingOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { viewOptions } from '../query.ts';
+import { useBoardView } from '../query.ts';
 import { useShellStore } from '../store.ts';
 import { Button, buttonVariants } from '../ui/button.tsx';
+import { TITLE_TRACKING } from '../ui/card.tsx';
 import { TabsContent } from '../ui/tabs.tsx';
 import { SERVER_DOWN } from '../ui.ts';
 import { act } from './actions.ts';
 import { useDomains } from './domain.tsx';
-import { Link, MISSES, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
+import { StateText } from './meta.tsx';
+import { CommitLink, Link, MISSES, useKeptFocus, useKeptScroll, WARNING } from './parts.tsx';
 import { IssueList, IssueRow, StateSign } from './row.tsx';
 import { openIssue, screen, useScreen } from './state.ts';
 
 const LANDED: Sign = { tone: 'neutral', icon: 'check', word: 'Landed' };
-const LINK = '[a&:hover]:underline [a&:hover]:underline-offset-[3px]';
 
 const makeVisual = async (number: IssueKey) => {
   if (screen.visualPresses().has(number)) return;
@@ -49,14 +49,13 @@ function VisualAct({ entry, isPressed }: { entry: HistoryRow; isPressed: boolean
   if (state === 'making') {
     return (
       <span
-        className="inline-flex min-h-7 items-center gap-1.5 px-[11px] text-sm font-medium text-working phone:-ml-[11px] phone:min-h-11 [&_.icon]:size-[13px] motion-safe:[&_.icon]:animate-turn-slow"
+        className="inline-flex min-h-7 items-center px-[11px] phone:-ml-[11px] phone:min-h-11"
         role="status"
         tabIndex={-1}
         aria-label={`Making visual of #${number}`}
         data-visual={number}
       >
-        <Icon name="works" />
-        Making visual
+        <StateText sign={{ tone: 'working', icon: 'works', word: 'Making visual' }} note={null} />
       </span>
     );
   }
@@ -80,57 +79,61 @@ function VisualAct({ entry, isPressed }: { entry: HistoryRow; isPressed: boolean
 function Landed({
   history,
   error,
+  readAt,
   presses,
 }: {
   history: BoardHistory | null | undefined;
   error: string | null | undefined;
+  readAt: string | null | undefined;
   presses: ReadonlySet<IssueKey>;
 }) {
   const picked = useDomains();
   const entries = history?.entries.filter((entry) => isShown(entry.domains, picked)) ?? [];
   let empty: string | null = null;
-  if (!history) empty = error ? `Cannot read history: ${error}` : 'Loading landed history…';
-  else if (!entries.length) {
+  if (history && !entries.length) {
     empty = picked.length ? MISSES : `No landed issues found on ${history.trunk}`;
   }
   return (
     <div className="min-h-0 flex-1 overflow-y-auto phone:scroll-pb-[calc(var(--dock)+8px)]">
       <div className="mx-auto w-full max-w-[920px] px-4 pb-8 phone:px-3">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-1 pt-6 pb-5 phone:pt-4 phone:pb-4">
-          <h2 className="m-0 text-lg font-semibold text-foreground [overflow-wrap:anywhere]">
+          <h2 className={cn('m-0 text-lg font-semibold text-foreground [overflow-wrap:anywhere]', TITLE_TRACKING)}>
             {history ? `Landed on ${history.trunk}` : 'Landed history'}
           </h2>
           {history && <span className="ml-auto text-sm text-muted-foreground">Latest 20 issues</span>}
         </div>
-        {history && error && (
+        {error && (
           <p className={cn(WARNING, 'mb-4')} role="status">
-            {`${error}. History shows the last good read.`}
+            {failedRead('history', error, history ? (readAt ? clock(readAt) : true) : undefined)}
           </p>
         )}
-        <IssueList name="Landed issues" empty={empty}>
-          {entries.map((entry) => (
-            <IssueRow
-              key={entry.number}
-              size="compact"
-              lead={<StateSign sign={LANDED} isNamed />}
-              number={entry.number}
-              title={entry.title}
-              onOpen={() => openIssue(entry.number, 'conversation', 'history')}
-              facts={[
-                { key: 'commit', content: <CommitLink entry={entry} /> },
-                {
-                  key: 'time',
-                  content: (
-                    <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
-                      {clock(entry.committedAt, true)}
-                    </time>
-                  ),
-                },
-              ]}
-              acts={<VisualAct entry={entry} isPressed={presses.has(entry.number)} />}
-            />
-          ))}
-        </IssueList>
+        {!history && !error && <p className="m-0 px-1 text-sm text-muted-foreground">{readingOf('history')}</p>}
+        {history && (
+          <IssueList name="Landed issues" empty={empty}>
+            {entries.map((entry) => (
+              <IssueRow
+                key={entry.number}
+                size="compact"
+                lead={<StateSign sign={LANDED} isNamed />}
+                number={entry.number}
+                title={entry.title}
+                onOpen={() => openIssue(entry.number, 'conversation', 'history')}
+                facts={[
+                  { key: 'commit', content: <CommitLink sha={entry.sha} url={entry.commitUrl} /> },
+                  {
+                    key: 'time',
+                    content: (
+                      <time dateTime={entry.committedAt} title={`Commit time: ${clock(entry.committedAt, true)}`}>
+                        {clock(entry.committedAt, true)}
+                      </time>
+                    ),
+                  },
+                ]}
+                acts={<VisualAct entry={entry} isPressed={presses.has(entry.number)} />}
+              />
+            ))}
+          </IssueList>
+        )}
         {history?.url && (
           <Link
             className="mt-3 inline-block px-1 text-sm text-card-foreground underline underline-offset-[3px] [overflow-wrap:anywhere]"
@@ -142,27 +145,15 @@ function Landed({
   );
 }
 
-function CommitLink({ entry }: { entry: HistoryRow }) {
-  return (
-    <Link
-      className={cn('relative text-xs text-muted-foreground', LINK)}
-      url={entry.commitUrl}
-      label={`Commit ${entry.sha}`}
-      title={entry.sha}
-    >
-      {entry.sha.slice(0, 7)}
-    </Link>
-  );
-}
-
 export function History() {
   const isShown = useShellStore((state) => state.shell.tab === 'history');
   const [wasShown, setShown] = useState(isShown);
   if (isShown && !wasShown) setShown(true);
   const history = useScreen((state) => state.read?.history);
   const sourceError = useScreen((state) => state.read?.source.error);
+  const readAt = useScreen((state) => state.read?.source.readAt);
   const presses = useScreen((state) => state.visualPresses);
-  const { isError } = useQuery(viewOptions);
+  const { isDown } = useBoardView();
   const kept = useKeptFocus<HTMLDivElement>((box, lost) => {
     const historyKey = lost.dataset.historyKey;
     const visual = lost.dataset.visual;
@@ -193,7 +184,9 @@ export function History() {
       tabIndex={undefined}
       data-state={wasShown ? 'history' : undefined}
     >
-      {wasShown && <Landed history={history} error={isError ? SERVER_DOWN : sourceError} presses={presses} />}
+      {wasShown && (
+        <Landed history={history} error={isDown ? SERVER_DOWN : sourceError} readAt={readAt} presses={presses} />
+      )}
     </TabsContent>
   );
 }

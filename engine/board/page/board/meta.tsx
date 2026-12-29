@@ -1,8 +1,15 @@
 import { cn } from 'cn';
 import type { ReactNode } from 'react';
-import type { Sign } from '../../tones.ts';
+import type { Sign, Tone } from '../../tones.ts';
 import { Icon } from '../app/icon.tsx';
-import { INK } from './row.tsx';
+
+export const INK: Record<Tone, string> = {
+  needs: 'text-needs',
+  working: 'text-working',
+  danger: 'text-destructive',
+  caution: 'text-caution',
+  neutral: 'text-card-foreground',
+};
 
 export function StateText({
   sign,
@@ -50,13 +57,13 @@ export function MetaLine({ parts, className }: { parts: { key: string; content: 
   return (
     <span
       data-slot="meta"
-      className={cn('min-w-0 overflow-hidden text-xs text-muted-foreground tabular-nums', className)}
+      className={cn('min-w-0 overflow-x-clip text-xs text-muted-foreground tabular-nums', className)}
     >
       <span className="-ml-3 flex flex-wrap items-center">
         {parts.map(({ key, content }) => (
           <span
             key={key}
-            className="relative inline-flex min-w-0 items-center pl-3 whitespace-nowrap before:absolute before:left-[5px] before:content-['·'/'']"
+            className="relative inline-flex min-w-0 items-center pl-3 wrap-anywhere before:absolute before:left-[5px] before:content-['·'/'']"
           >
             {content}
           </span>

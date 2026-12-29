@@ -1,10 +1,11 @@
 import { cn } from 'cn';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { cardFacts } from '../../facts.ts';
 import type { Board } from '../../types.ts';
-import { age, clock, diffText, keyOf } from '../../view.ts';
+import { age, clock, diffText, failedRead, keyOf } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { Empty, Mark, StateAge } from '../board/parts.tsx';
+import { MetaLine } from '../board/meta.tsx';
+import { Empty, FoldChevron, Mark, StateAge, Value, WARNING } from '../board/parts.tsx';
 import { openDetails } from '../board/state.ts';
 import { facts } from '../home.ts';
 import { Button } from '../ui/button.tsx';
@@ -46,6 +47,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
   const { working, max, error, line } = board.slots;
   const listed = agentSessions(board);
   const over = max !== null && working > max;
+  const [isExplained, setExplained] = useState(false);
   return (
     <Panel
       title="Agents"
@@ -54,7 +56,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
         max === null ? (
           <span className={SMALL}>{working} work</span>
         ) : (
-          <Collapsible className="contents">
+          <Collapsible className="contents" open={isExplained} onOpenChange={setExplained}>
             <CollapsibleTrigger
               render={
                 <Button
@@ -66,10 +68,8 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 />
               }
             >
+              <FoldChevron isOpen={isExplained} />
               {working} of {max} slots in use
-              <span className="grid motion-safe:transition-transform motion-safe:duration-150 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] group-data-[panel-open]/button:rotate-90">
-                <Icon name="chevron" />
-              </span>
             </CollapsibleTrigger>
             <CollapsibleContent className="basis-full h-(--collapsible-panel-height) overflow-hidden motion-safe:transition-[height] motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)] data-starting-style:h-0 data-ending-style:h-0 motion-safe:data-ending-style:duration-150">
               <p className="m-0 pt-2 text-xs text-pretty text-muted-foreground">
@@ -81,7 +81,11 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
         )
       }
     >
-      {error !== null && <p className="m-0 text-sm wrap-anywhere text-destructive">{error}</p>}
+      {error !== null && (
+        <p className={WARNING} role="status">
+          {failedRead('slots', error)}
+        </p>
+      )}
       {max !== null && max <= 12 && (
         <div className="flex gap-1" aria-hidden="true">
           {Array.from({ length: max }, (_, at) => (
@@ -90,7 +94,7 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
         </div>
       )}
       {listed.length + line.length === 0 ? (
-        <Empty title="No agent runs" isFlush />
+        <Empty title={board.terminal.ok === false ? 'Not read yet' : 'No agent runs'} isFlush />
       ) : (
         <ol className="m-0 -mx-2 grid list-none p-0" data-list="agents">
           {listed.map((card) => (
@@ -103,19 +107,16 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <Mark card={card} registry={board.registry} />
                 <span className="grid min-w-0 gap-0.5">
                   <span className={cn(TITLE, 'font-medium text-foreground')}>{card.title}</span>
-                  <span className={SMALL}>
-                    {[
-                      card.step ?? 'holds no slot',
-                      `#${card.number}`,
-                      card.diff ? diffText(card.diff) : 'no changes yet',
-                    ].join(' · ')}
-                    {cardFacts(card, { isGrouped: false, isAutoOn: false }).hasAge && (
-                      <>
-                        {' · '}
-                        <StateAge card={card} />
-                      </>
-                    )}
-                  </span>
+                  <MetaLine
+                    parts={[
+                      { key: 'step', content: card.step ?? 'holds no slot' },
+                      { key: 'number', content: `#${card.number}` },
+                      { key: 'diff', content: card.diff ? diffText(card.diff) : 'no changes yet' },
+                      ...(cardFacts(card, { isGrouped: false, isAutoOn: false }).hasAge
+                        ? [{ key: 'age', content: <StateAge card={card} /> }]
+                        : []),
+                    ]}
+                  />
                 </span>
               </button>
             </li>
@@ -129,13 +130,22 @@ export function AgentsPanel({ board, now }: { board: Board; now: number }) {
                 <span className={cn(TITLE, 'text-card-foreground')}>
                   {cardOf(board, waiter.issue)?.title ?? `#${waiter.issue}`}
                 </span>
-                <span className={SMALL}>
-                  <span className="font-medium text-card-foreground">
-                    {at === 0 ? 'Starts next' : 'Waits for a slot'}
-                  </span>
-                  {' · '}
-                  {[waiter.step, `#${waiter.issue}`, waiter.reason, age(iso(waiter.at), now)].join(' · ')}
-                </span>
+                <MetaLine
+                  parts={[
+                    {
+                      key: 'state',
+                      content: (
+                        <span className="font-medium text-card-foreground">
+                          {at === 0 ? 'Starts next' : 'Waits for a slot'}
+                        </span>
+                      ),
+                    },
+                    { key: 'step', content: waiter.step },
+                    { key: 'number', content: `#${waiter.issue}` },
+                    { key: 'reason', content: waiter.reason },
+                    { key: 'age', content: age(iso(waiter.at), now) },
+                  ]}
+                />
               </span>
             </li>
           ))}
@@ -198,8 +208,9 @@ export function EnginePanel({ board }: { board: Board }) {
       <dl className="m-0 grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1.5 text-sm">
         {facts(board).map(([name, value]) => (
           <div key={name} className="contents">
-            <dt className="text-muted-foreground">{name}</dt>
-            <dd className="m-0 text-right wrap-anywhere text-card-foreground tabular-nums">{value}</dd>
+            <Value name={name} className="m-0 text-right wrap-anywhere">
+              {value}
+            </Value>
           </div>
         ))}
       </dl>

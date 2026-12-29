@@ -6,6 +6,7 @@ import { Dialog, DialogBody, DialogFoot, DialogText } from '../ui/dialog.tsx';
 import { announce, copy } from '../ui.ts';
 import { discardHeld, landHeld } from './actions.ts';
 import { Command } from './command.tsx';
+import { MetaLine } from './meta.tsx';
 import { WARNING } from './parts.tsx';
 import { screen } from './state.ts';
 
@@ -45,12 +46,12 @@ export function HeldPanel({ card }: { card: Card }) {
   const isOff = held?.state === 'held' && held.tip === null;
   useEffect(() => {
     if (isLanding) {
-      announce('Landing…');
+      announce('Landing');
       setOpen(false);
     }
   }, [isLanding]);
   useEffect(() => {
-    if (isDiscarding) announce('Discarding…');
+    if (isDiscarding) announce('Discarding');
   }, [isDiscarding]);
   const press = async (kind: 'land' | 'discard', act: () => Promise<unknown>) => {
     if (isBusy || pressing.current) return;
@@ -75,24 +76,29 @@ export function HeldPanel({ card }: { card: Card }) {
     <>
       <div data-held="" className="flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5">
         {held && (
-          <span className="inline-flex min-w-0 flex-wrap items-baseline gap-[5px] text-xs leading-none text-muted-foreground tabular-nums">
-            <span title="Head commit" className="whitespace-nowrap">
-              {'head '}
-              <button
-                type="button"
-                aria-label={`Copy the full head SHA ${short(held.head)}`}
-                title="Copy the full head SHA"
-                className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
-                onClick={() => void copy(held.head, 'head SHA')}
-              >
-                {short(held.head)}
-              </button>
-              <span aria-hidden="true" className="ml-[5px]">
-                ·
-              </span>
-            </span>
-            <span title="Patch ID" className="whitespace-nowrap">{`patch ${short(held.patch)}`}</span>
-          </span>
+          <MetaLine
+            className="leading-none"
+            parts={[
+              {
+                key: 'head',
+                content: (
+                  <span title="Head commit">
+                    {'head '}
+                    <button
+                      type="button"
+                      aria-label={`Copy the full head SHA ${short(held.head)}`}
+                      title="Copy the full head SHA"
+                      className={`${TAP} inline-flex min-h-6 cursor-pointer items-center rounded-[3px] border-0 bg-transparent p-0 font-[inherit] text-[inherit] underline decoration-dotted underline-offset-2 hover:text-foreground focus-visible:outline-2 focus-visible:outline-solid focus-visible:outline-offset-1 focus-visible:outline-ring`}
+                      onClick={() => void copy(held.head, 'head SHA')}
+                    >
+                      {short(held.head)}
+                    </button>
+                  </span>
+                ),
+              },
+              { key: 'patch', content: <span title="Patch ID">{`patch ${short(held.patch)}`}</span> },
+            ]}
+          />
         )}
         <div className="ml-auto inline-flex flex-none items-center gap-1">
           {held && (
@@ -104,7 +110,7 @@ export function HeldPanel({ card }: { card: Card }) {
               aria-busy={isLanding ? 'true' : undefined}
               onClick={land}
             >
-              {isLanding ? 'Landing…' : 'Land'}
+              {isLanding ? 'Landing' : 'Land'}
             </Button>
           )}
           <Button
@@ -116,7 +122,7 @@ export function HeldPanel({ card }: { card: Card }) {
               if (!isBusy) setOpen(true);
             }}
           >
-            {isDiscarding ? 'Discarding…' : 'Discard'}
+            {isDiscarding ? 'Discarding' : 'Discard'}
           </Button>
         </div>
       </div>

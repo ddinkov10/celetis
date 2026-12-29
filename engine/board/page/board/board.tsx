@@ -7,6 +7,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { FilterMenu } from './domain.tsx';
 import { History } from './history.tsx';
 import { Panel } from './panel.tsx';
+import { IssueCount } from './parts.tsx';
 import { closeDetails, setTab } from './state.ts';
 import { Board } from './views.tsx';
 
@@ -18,7 +19,7 @@ export function BoardArea() {
   const agents = useShellStore((state) => state.inputs.badges.board);
   const queueCount = useShellStore((state) => state.inputs.queueCount);
   const views = (
-    <TabsList activateOnFocus loopFocus id="tabs" aria-label="Work views">
+    <TabsList id="tabs" aria-label="Work views">
       {TABS.map((each) => (
         <TabsTrigger
           key={each}
@@ -30,7 +31,7 @@ export function BoardArea() {
           aria-label={each === 'agents' ? (agents === 0 ? 'Agents' : `Agents, ${agents} need you`) : undefined}
         >
           <span className="label">{NAMES[each]}</span>{' '}
-          {each === 'queue' && queueCount > 0 && <Badge variant="number">{queueCount}</Badge>}
+          {each === 'queue' && queueCount !== null && <IssueCount count={queueCount} />}
           {each === 'agents' && (
             <Badge variant="needs" id="agents-badge" hidden={agents === 0}>
               {badgeText(agents)}

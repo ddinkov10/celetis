@@ -305,6 +305,11 @@ export const tail = (groups: { count: number; short: string }[]) => {
 
 export const diffText = (diff: Diff | null | undefined) => (diff ? `+${diff.added} −${diff.removed}` : '');
 
+export const failedRead = (thing: string, cause: string, last?: true | string) =>
+  `Cannot read the ${thing}: ${cause.replace(/\.$/, '')}${last ? `. This is the last good read${last === true ? '' : `, from ${last}`}.` : ''}`;
+
+export const readingOf = (thing: string) => `Reading the ${thing}`;
+
 export const shortPath = (path: string) =>
   path.includes('/.claude/worktrees/') ? path.slice(path.indexOf('.claude/worktrees/')) : path;
 

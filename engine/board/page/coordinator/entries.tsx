@@ -4,7 +4,7 @@ import type { CoordinatorKey } from '../../../lib/coordinator/types.ts';
 import type { ChatBlock, ChatCall, ChatEntry, ChatInline, ChatText } from '../../types.ts';
 import { age, clock } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
-import { Link } from '../board/parts.tsx';
+import { FoldChevron, Link } from '../board/parts.tsx';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/collapsible.tsx';
 import { Kbd } from '../ui/kbd.tsx';
 import { coordinator, useCoordinator } from './coordinator.ts';
@@ -16,7 +16,7 @@ const INLINE_CODE = 'rounded-[4px] bg-secondary px-1 py-px text-[0.75rem] leadin
 const TEXT =
   'm-0 rounded-lg bg-secondary p-2.5 font-mono text-[0.75rem] leading-[1.55] font-normal whitespace-pre-wrap [overflow-wrap:anywhere]';
 const TRIGGER =
-  'flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 aria-expanded:[&_.i-chevron]:[transform:rotate(90deg)] [&_.i-chevron]:ml-auto [&_.i-chevron]:[transition:transform_0.2s_ease-out] [&_.i-works]:animate-turn-slow [&_.i-works]:text-working';
+  'flex min-h-7 w-full cursor-pointer items-center gap-2 border-0 bg-transparent px-0 py-1 text-left text-muted-foreground [font:inherit] [&:hover]:text-foreground phone:min-h-11 [&_.i-works]:animate-turn-slow [&_.i-works]:text-working';
 const SUMMARY = 'min-w-0 truncate text-[0.71875rem] leading-[1.4] font-normal tabular-nums';
 const STACK = '[&_:is(li,blockquote)>*+*]:mt-[7px]';
 const HEADINGS = ['h3', 'h4', 'h5', 'h6'] as const;
@@ -122,6 +122,7 @@ function Call({ call, onToggle }: { call: ChatCall; onToggle: OnToggle }) {
         )}
         data-row={row}
       >
+        <FoldChevron isOpen={isOpen} />
         <Icon name={MARKS[call.state]} />
         <span
           className={cn(
@@ -134,7 +135,6 @@ function Call({ call, onToggle }: { call: ChatCall; onToggle: OnToggle }) {
         </span>{' '}
         <span className="flex-none font-medium text-card-foreground">{call.tool}</span>{' '}
         <span className={SUMMARY}>{call.summary}</span>
-        <Icon name="chevron" />
       </CollapsibleTrigger>
       <CollapsibleContent keepMounted className="flex flex-col gap-2 pt-1 pb-2 pl-6" render={<div />}>
         <Text value={call.input} />
@@ -176,9 +176,9 @@ function Run({ entry, onToggle }: { entry: Extract<ChatEntry, { kind: 'steps' }>
         )}
         data-row={row}
       >
+        <FoldChevron isOpen={isOpen} />
         <Icon name={isLive ? 'works' : failed ? 'alert' : 'check'} />
         <span className="flex-none">{words}</span>
-        <Icon name="chevron" />
       </CollapsibleTrigger>
       <CollapsibleContent keepMounted className="m-0 mt-0.5 flex list-none flex-col p-0 pl-6" render={<ol />}>
         {entry.calls.map((call) => (
