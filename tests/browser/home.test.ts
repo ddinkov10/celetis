@@ -1,7 +1,7 @@
 import type { Board, Card, CardPatch } from '../../engine/board/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
-import { test } from './fixture.ts';
+import { test, titles } from './fixture.ts';
 import { arrange, card as sceneCard, tabTo } from './scene.ts';
 
 type Scene = {
@@ -503,4 +503,43 @@ test('History keeps its return', async ({ page, board }) => {
   await page.getByRole('tab', { name: 'History', exact: true }).click();
   await openAndClose(page, page.locator('#history-pane [data-history-key]'));
   await clean();
+});
+
+test('Go to an issue that Home does not draw opens its details, and closing them shows Home again', async ({
+  page,
+  board,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(board);
+  await expect(home(page)).toBeVisible();
+  await page.getByRole('button', { name: /^Board/ }).click();
+  await page.getByRole('tab', { name: /^Queue/ }).click();
+  await page.getByRole('button', { name: 'Home' }).click();
+  await expect(home(page)).toBeVisible();
+  let number: string | null = null;
+  await expect
+    .poll(
+      async () => {
+        const data = (await (await page.request.get(new URL('/api/board', board).href)).json()) as Board;
+        number =
+          Object.values(data.columns)
+            .flat()
+            .find((card) => card.title.includes(titles[0]))?.number ?? null;
+        return number ?? null;
+      },
+      { timeout: 60_000 },
+    )
+    .not.toBeNull();
+  await expect(page.locator(`#tp-board [data-key="k-${number}"]`)).toHaveCount(0);
+  await page.locator('#find').click();
+  const palette = page.locator('[data-slot="palette"]');
+  await palette.getByRole('combobox').fill(`#${number}`);
+  await palette.getByRole('option', { name: new RegExp(`^Go to #${number}\\b`) }).click();
+  await expect(page.locator('#panel')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#panel')).toBeHidden();
+  await expect(home(page)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Home' })).toHaveAttribute('aria-current', 'page');
+  expect(errors).toEqual([]);
 });

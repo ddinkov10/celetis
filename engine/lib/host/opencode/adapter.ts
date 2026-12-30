@@ -10,6 +10,7 @@ import type { IssueKey } from '../../tracker/key.ts';
 import { hostLevel } from '../../workflow/effort.ts';
 import { command, type Step } from '../../workflow/workflow.ts';
 import type { HostAdapter } from '../types.ts';
+import { openCodeUse } from './consumed.ts';
 import { type ConfiguredOpenCodeModel, readOpenCodeModel, selectOpenCodeEffort } from './model.ts';
 import { withOpenCodeServer } from './server.ts';
 import { exportedSession, sessionModel } from './session.ts';
@@ -166,6 +167,16 @@ export const opencode: HostAdapter = {
     return [];
   },
   readUsage: (attempt) => readOpenCodeUsage(attempt),
+  readSessionUse: async (window, signal) => {
+    const { main, sessionId } = window;
+    if (!isSessionId('opencode', sessionId)) throw new Error('the OpenCode session ID is not valid');
+    const messages = await exportedSession(main, sessionId);
+    signal.throwIfAborted();
+    if (messages === null) throw new Error('the OpenCode session has no export');
+    const use = openCodeUse(messages, window);
+    if (use === null) throw new Error('the OpenCode session has no message in the time of the attempt');
+    return use;
+  },
   readFailures: async () => noFailures,
   recordRetry: unrecorded,
   sessionVariable: 'OPENCODE_SESSION_ID',

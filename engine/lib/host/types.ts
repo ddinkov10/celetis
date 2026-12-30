@@ -1,3 +1,4 @@
+import type { AttemptUse } from '../attempt/attempt.ts';
 import type { Failures, RetryEntry } from '../failure/failure.ts';
 import type { RepositoryLayout } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
@@ -44,6 +45,7 @@ export type SessionStart = Readonly<{
   step: Readonly<{ folder: string; text: () => Promise<string> }> | null;
   env: Readonly<NodeJS.ProcessEnv>;
 }>;
+export type UseWindow = Readonly<{ main: string; sessionId: string; startedMs: number; endedMs: number }>;
 export type HostAdapter = Readonly<{
   app: string;
   capability: Capability;
@@ -73,6 +75,8 @@ export type HostAdapter = Readonly<{
     start: Readonly<{ resumed: boolean }>,
   ) => Promise<string[]>;
   readUsage: (attempt: UsageAttempt, capture: string) => Promise<ObservedUsage>;
+  // null means that the host has no reader. A failed read rejects.
+  readSessionUse: (window: UseWindow, signal: AbortSignal) => Promise<AttemptUse | null>;
   readFailures: (attempt: UsageAttempt, capture: string) => Promise<Failures>;
   recordRetry: (attempt: UsageAttempt, capture: string, entry: RetryEntry) => Promise<void>;
   sessionVariable: string;

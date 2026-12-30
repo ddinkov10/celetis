@@ -4,7 +4,7 @@ export const AREAS = ['home', 'board', 'coordinator', 'control', 'throughput'] a
 export type Area = (typeof AREAS)[number];
 export const TABS = ['agents', 'pipeline', 'queue', 'history'] as const;
 export type Tab = (typeof TABS)[number];
-export type DetailsTab = 'status' | 'conversation';
+export type DetailsTab = 'status' | 'timeline' | 'conversation';
 export type Opener = 'card' | 'history' | 'link';
 export type Shell = Readonly<{
   area: Area;
@@ -12,7 +12,7 @@ export type Shell = Readonly<{
   details: string | null;
   detailsTab: DetailsTab;
   opener: Opener | null;
-  back: 'home' | null;
+  back: 'home' | 'throughput' | null;
 }>;
 
 export const AREA_ICONS: Record<Area, string> = {
@@ -47,7 +47,9 @@ export const readFragment = (hash: string): { number: string; tab: DetailsTab | 
   const fields = new URLSearchParams(hash.replace(/^#/, ''));
   const number = fields.get('issue');
   const tab = fields.get('tab');
-  return number === null ? null : { number, tab: tab === 'conversation' || tab === 'status' ? tab : null };
+  return number === null
+    ? null
+    : { number, tab: tab === 'conversation' || tab === 'status' || tab === 'timeline' ? tab : null };
 };
 
 export const fragmentOf = (number: IssueKey | null, tab: DetailsTab): string =>

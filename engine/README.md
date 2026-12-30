@@ -1524,8 +1524,8 @@ run resume.
 The daemon writes one record for each session attempt of an issue, for a later session or a person
 to read. The record is local and has no network part. The file is `<git common
 dir>/celetis/attempts/<n>/<attempt id>.json` (folders 0700, files 0600). The daemon is the only
-writer. It writes the file atomically when the attempt starts, and again when it ends.
-`engine/lib/attempt/attempt.ts` holds the schema. `end.at` is the time when the daemon recorded the
+writer. It writes the file atomically when the attempt starts, when it ends, and when its use is known.
+The schema is in `engine/lib/attempt/attempt.ts`. `end.at` is the time when the daemon recorded the
 end, not the session end. Only a record of an earlier engine has the outcome `no-saved-turn`: this
 engine ends a session with no saved turn as `failed` ([A failed run](#a-failed-run)). `not-started`
 means that a takeover proved that the start barrier was never released; else the attempt stays
@@ -1533,6 +1533,30 @@ means that a takeover proved that the start barrier was never released; else the
 it crashed. A failed write does not stop the run; it records one `workflow` entry named
 `attempt-record` in the event record. `celetis --agent <host> attempts <n>` prints the table of one
 issue ([The commands](../plugins/celetis/docs/commands.md) gives its lines and exit codes).
+
+After the end, the daemon reads the session one time and adds the optional field `use`:
+
+- `sessionId` is the session of the attempt.
+- `costUsd` and `tokens` are the totals that the host gives. For Claude Code they cover the child agents
+  too, and the cost is the list price, not the bill of a subscription. For OpenCode they are the sum of
+  the answers in the export of the session. The cost is `null` when the host gives no cost, or when it
+  cannot price a model. An OpenCode cost of 0 with tokens is `null` too.
+- `waits` holds the times when the session waited for a person. `null` means that the session does not
+  show them.
+- `children` holds the name, model, times, and total tokens of each child agent. The times are those
+  of its first and last message. An empty list means no child agent. `null` means that the daemon could
+  not read them, or that the host does not give them (OpenCode).
+
+A record with no `use` means that the use was not recorded. This is so for an attempt of an earlier
+engine, an attempt with no session, and each Codex attempt. It is also so after a failed read, which
+adds one `attempt-record` entry and does not stop the run. The read has a limit of 30 seconds, and the
+next act of the run waits for it.
+
+The use of a resumed attempt covers only that attempt, not the earlier part of the session. Claude Code
+keeps a cost counter, which a resume can continue. For a continued counter, the daemon subtracts its
+last value before the attempt. `costUsd` and `tokens` are `null` when that value is missing. They are
+also `null` when a Claude Code session has no cost line after its last answer, for example after a kill
+([ADR-0226](../docs/adr/0226-the-attempt-record-holds-the-use-of-a-step.md)).
 
 The limits: the record is in one clone, so another clone has none of it. No rule removes an old
 file. A removed clone loses its record.

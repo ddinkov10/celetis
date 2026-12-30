@@ -319,7 +319,8 @@ const rank = (read: ReadRecord) => (read.kind === 'taken' && read.record.session
 export const sessionsFirst = (reads: readonly ReadRecord[]): ReadRecord[] =>
   reads.toSorted((a, b) => rank(a) - rank(b));
 
-export async function readRunRecords(folder: string): Promise<ReadRecord[]> {
+// A conversion writes the file and runs `ps`, so a caller that only reads sets `migrate` to false.
+export async function readRunRecords(folder: string, { migrate = true } = {}): Promise<ReadRecord[]> {
   const names = (await readdir(folder)).filter((name) => file.test(name)).sort();
   const reads = await Promise.all(
     names.map(async (name): Promise<ReadRecord | null> => {
@@ -343,7 +344,7 @@ export async function readRunRecords(folder: string): Promise<ReadRecord[]> {
       if (older.success && Object.keys(older.data.wait.seen).sort().join(',') !== seenKeys)
         return refused('the record keeps the quota wait of an older engine; start the run again');
       const schema = versionOf(value);
-      if (schema === 2 || schema === 3) return convert(path, name, id, folder);
+      if (schema === 2 || schema === 3) return migrate ? convert(path, name, id, folder) : null;
       if (schema !== 5) return refused('the record has another schema');
       if (!validRunRecord(value)) return refused('the record is not a valid run record');
       if (`${value.id}.json` !== name) return refused('the record ID differs from its file name');

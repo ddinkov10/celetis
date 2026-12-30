@@ -28,6 +28,7 @@ import { handleRow, openRow, useInboxPlace } from '../inbox/rows.ts';
 import { issueKey, readIssue } from '../query.ts';
 import type { Opener } from '../shell.ts';
 import { useShellStore } from '../store.ts';
+import { IssueTimeline } from '../timeline/issue.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button, buttonVariants } from '../ui/button.tsx';
 import { TITLE_TRACKING } from '../ui/card.tsx';
@@ -500,17 +501,23 @@ function Details({ source }: { source: Source }) {
         ) : (
           <Tabs
             value={tab}
-            onValueChange={(value) => setDetailsTab(value === 'conversation' ? 'conversation' : 'status')}
+            onValueChange={(value) => {
+              if (value === 'status' || value === 'timeline' || value === 'conversation') setDetailsTab(value);
+            }}
             className="flex-col gap-4"
           >
             <TabsList aria-label="Card details" className="self-start phone:self-stretch">
               <TabsTrigger value="status">Status</TabsTrigger>
+              <TabsTrigger value="timeline">Timeline</TabsTrigger>
               <TabsTrigger value="conversation">
                 Conversation {comments !== null && <Badge variant="number">{comments}</Badge>}
               </TabsTrigger>
             </TabsList>
             <TabsContent value="status" className="flex flex-col gap-4">
               {status}
+            </TabsContent>
+            <TabsContent value="timeline" className="flex flex-col gap-4">
+              <IssueTimeline number={number} />
             </TabsContent>
             <TabsContent value="conversation" className="flex flex-col gap-4">
               <Conversation number={number} revision={revision} onCount={onCount} />

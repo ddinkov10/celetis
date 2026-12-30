@@ -5,7 +5,7 @@ import { COLUMNS, keyOf, runTitle } from '../../view.ts';
 import { agentStore } from '../agents/state.ts';
 import { agentDisplay, launch, mainOf, onTracker } from '../board/actions.ts';
 import { isOpen, toggleHistory, toggleView } from '../board/keys.ts';
-import { openDetails, revealCard, screen, setArea, setTab } from '../board/state.ts';
+import { openDetails, revealCard, screen, setArea, setShell, setTab } from '../board/state.ts';
 import { coordinator } from '../coordinator/coordinator.ts';
 import { AREA_ICONS, AREA_NAMES, AREAS, type Area, type Shell } from '../shell.ts';
 import { openShortcuts } from '../shortcuts/shortcuts.tsx';
@@ -149,7 +149,8 @@ export const paletteItems = (): PaletteItem[] => {
           tone: null,
           key: '',
           run: () => {
-            if (!document.querySelector(`#tp-board [data-key="${CSS.escape(key)}"]`)) setTab('agents');
+            if (!document.querySelector(`#tp-board [data-key="${CSS.escape(key)}"]`))
+              setShell({ ...shell(), tab: 'agents' });
             openDetails(key);
             const node = document.querySelector<HTMLElement>(`#tp-board [data-key="${CSS.escape(key)}"]`);
             if (node?.checkVisibility()) node.focus();

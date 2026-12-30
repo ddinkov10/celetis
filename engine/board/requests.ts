@@ -157,6 +157,13 @@ export const parseIssueQuery = (search: string): IssueKey => {
   return key;
 };
 
+export const parseTimelinesQuery = (search: string): IssueKey | null => {
+  const [key, ...more] = new URLSearchParams(search).getAll('issue');
+  if (key === undefined) return null;
+  if (more.length > 0 || !isKey(key)) throw new Refusal(400, 'the key is not an issue of this tracker');
+  return key;
+};
+
 export const parseRequest = (path: string, body: unknown): BoardRequest => {
   if (
     (path.startsWith('/api/update/') ||

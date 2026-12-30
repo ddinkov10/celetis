@@ -61,6 +61,7 @@ export { commonDir } from '../process/git.ts';
 export { mainNoRun } from '../resolver/resolver.ts';
 export { readRefreshHints } from '../tracker/refresh-hints.ts';
 export { labelOf, tabLabel } from '../workflow/workflow.ts';
+export { createTimelineReads } from './timelines.ts';
 export { appendSample, hourlySeries, pruneTrends, readSamples } from './trends.ts';
 
 export type Reconcile = () => Promise<QueueView>;

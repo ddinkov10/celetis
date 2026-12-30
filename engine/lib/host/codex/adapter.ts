@@ -186,6 +186,7 @@ export const codex: HostAdapter = {
   recovery: 'codex resume --no-daemon',
   prepareUsage: async () => [],
   readUsage: (attempt) => readCodexUsage(attempt),
+  readSessionUse: async () => null,
   readFailures: async () => noFailures,
   recordRetry: unrecorded,
   sessionVariable: 'CODEX_SESSION_ID',

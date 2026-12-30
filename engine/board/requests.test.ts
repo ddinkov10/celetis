@@ -3,7 +3,7 @@ import { coordinatorKeys } from '../lib/coordinator/types.ts';
 import { hostChoices } from '../lib/host/names.ts';
 import type { IssueKey } from '../lib/tracker/key.ts';
 import { levels } from '../lib/workflow/effort.ts';
-import { cleanCause, POSTS, parseIssueQuery, parseRequest, Refusal } from './requests.ts';
+import { cleanCause, POSTS, parseIssueQuery, parseRequest, parseTimelinesQuery, Refusal } from './requests.ts';
 
 const bodies: Readonly<Record<string, unknown>> = {
   '/api/intake': {},
@@ -188,4 +188,17 @@ describe('board requests', () => {
 test('a refusal keeps a command and its explanation past 200 characters', () => {
   const line = `press: ${'a'.repeat(300)} in a terminal`;
   expect(cleanCause(`${line}\nmore`)).toBe(line);
+});
+
+describe('the query of the timelines', () => {
+  test('takes no issue or one issue', () => {
+    expect(parseTimelinesQuery('')).toBeNull();
+    expect(parseTimelinesQuery('?issue=373')).toBe('373' as IssueKey);
+  });
+  test('refuses a bad key', () => {
+    for (const search of ['?issue=', '?issue=../x', '?issue=1&issue=2']) {
+      const refusal = refused(() => parseTimelinesQuery(search));
+      expect([refusal.status, refusal.message]).toEqual([400, 'the key is not an issue of this tracker']);
+    }
+  });
 });

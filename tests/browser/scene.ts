@@ -1,4 +1,12 @@
-import type { Board, Card, CardPatch, CardState, CoordinatorView, HistoryRow } from '../../engine/board/types.ts';
+import type {
+  Board,
+  Card,
+  CardPatch,
+  CardState,
+  CoordinatorView,
+  HistoryRow,
+  Timelines,
+} from '../../engine/board/types.ts';
 import { permittedOf } from '../../engine/lib/coordinator/types.ts';
 import type { IssueKey } from '../../engine/lib/tracker/key.ts';
 import { expect as base, type Locator, type Page } from '../../engine/node_modules/@playwright/test/index.js';
@@ -107,6 +115,11 @@ export async function emptyScene(page: Page, board: string, shape: Shape) {
   });
   return scene;
 }
+
+export const timelines = (page: Page, answer: (issue: string | null) => Timelines) =>
+  page.route('**/api/timelines*', (route) =>
+    route.fulfill({ json: answer(new URL(route.request().url()).searchParams.get('issue')) }),
+  );
 
 export const nextPoll = (page: Page) => page.clock.fastForward(5_000);
 export const go = (page: Page, name: string) =>

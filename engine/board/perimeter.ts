@@ -15,7 +15,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import { AgentOrderConflict } from '../lib/agent/order.ts';
-import { queueReadView, readIssueView, readVisualPage } from '../lib/board-read/board-read.ts';
+import { createTimelineReads, queueReadView, readIssueView, readVisualPage } from '../lib/board-read/board-read.ts';
 import { createCodexClient } from '../lib/host/codex/app-server.ts';
 import { childEnv } from '../lib/process/process.ts';
 import { recordEvent } from '../lib/state/events.ts';
@@ -23,7 +23,7 @@ import { createCoordinatorReads } from './coordinator.ts';
 import { createPlacement } from './place.ts';
 import { createPressBook, createPresses } from './presses.ts';
 import { createReads } from './reads.ts';
-import { firstLine, POSTS, parseIssueQuery, parseRequest, Refusal } from './requests.ts';
+import { firstLine, POSTS, parseIssueQuery, parseRequest, parseTimelinesQuery, Refusal } from './requests.ts';
 import { createTrends } from './trends.ts';
 
 const HERE = import.meta.dirname;
@@ -100,6 +100,7 @@ export const createBoard = ({
 }) => {
   const reads = createReads({ read, readTargets, hints, revisions, delay, now });
   const book = createPressBook({ now, target: reads.target });
+  const timelines = createTimelineReads(common);
   const coordinator = createCoordinatorReads({ adapter, exec, now, codex: () => createCodexClient(main) });
   const placer = createPlacement({
     main,
@@ -172,6 +173,11 @@ export const createBoard = ({
     response.end(content);
   };
 
+  const fromThisPage = (request: IncomingMessage) => {
+    const site = request.headers['sec-fetch-site'];
+    if (site !== undefined && site !== 'same-origin') throw new Refusal(403, 'the request is not from this page');
+  };
+
   const answer = async (request: IncomingMessage, response: ServerResponse) => {
     const host = request.headers.host;
     const { port } = server.address() as AddressInfo;
@@ -192,8 +198,7 @@ export const createBoard = ({
       return sendJson(response, 200, await coordinator.chat(known, query.get('tail') === '1'));
     }
     if (request.method === 'GET' && path === '/api/issue') {
-      const site = request.headers['sec-fetch-site'];
-      if (site !== undefined && site !== 'same-origin') throw new Refusal(403, 'the request is not from this page');
+      fromThisPage(request);
       const closed = new AbortController();
       response.once('close', () => closed.abort());
       const view = await readIssueView(
@@ -207,6 +212,16 @@ export const createBoard = ({
       if (view === undefined) return;
       if (view === null) throw new Refusal(404, 'no such issue');
       return sendJson(response, 200, view);
+    }
+    if (request.method === 'GET' && path === '/api/timelines') {
+      fromThisPage(request);
+      const answered = await timelines(now(), parseTimelinesQuery(url.slice(path.length)));
+      const { issues = [], history } = reads.document ?? {};
+      const titles = new Map([...(history?.entries ?? []), ...issues].map(({ number, title }) => [number, title]));
+      return sendJson(response, 200, {
+        ...answered,
+        issues: answered.issues.map((issue) => ({ ...issue, title: titles.get(issue.number) ?? null })),
+      });
     }
     if (request.method === 'GET' && path === '/api/update')
       return sendJson(response, 200, { runtime, update: updates().snapshot() });

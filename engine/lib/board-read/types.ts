@@ -4,7 +4,7 @@ import type { IssueRow } from '../resolver/types.ts';
 import type { TrackerKind } from '../tracker/grammar.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { Level } from '../workflow/effort.ts';
-import type { Gate } from '../workflow/workflow.ts';
+import type { Gate, SessionWork } from '../workflow/workflow.ts';
 
 export type { CacheLine, Sample } from './trend-lines.ts';
 
@@ -40,6 +40,32 @@ export type Document = {
   agents: Record<Host, { available: boolean; cause: string | null }>;
   queue: QueueView | null;
 };
+export type TimelineChild = Readonly<{
+  name: string;
+  model: string | null;
+  startedAt: string;
+  endedAt: string;
+  tokens: number;
+}>;
+export type TimelineAttempt = Readonly<{
+  id: string;
+  work: SessionWork;
+  start: 'new' | 'resume';
+  host: Host;
+  model: string | null;
+  effort: Level | null;
+  startedAt: string;
+  endedAt: string | null;
+  // 'unknown': the record has no end and no run record holds the attempt.
+  state: 'ended' | 'running' | 'unknown';
+  failure: string | null;
+  costUsd: number | null;
+  tokens: number | null;
+  waits: readonly Readonly<{ from: string; to: string }>[] | null;
+  children: readonly TimelineChild[] | null;
+}>;
+export type TimelineIssue = Readonly<{ number: IssueKey; title: string | null; attempts: readonly TimelineAttempt[] }>;
+export type Timelines = Readonly<{ now: string; issues: readonly TimelineIssue[] }>;
 export type IssueItem =
   | { kind: 'comment'; id: string; at: string; author: string | null; body: string }
   | { kind: 'label'; id: string; at: string; change: 'added' | 'removed'; name: string };

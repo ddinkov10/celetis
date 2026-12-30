@@ -8,6 +8,10 @@ import type {
   LandedIssue,
   QuotaState,
   QuotaWait,
+  TimelineAttempt,
+  TimelineChild,
+  TimelineIssue,
+  Timelines,
   Trends,
 } from '../lib/board-read/types.ts';
 import type { AgentDecision, AgentOrder, Host, UsageBlock } from '../lib/config/core.ts';
@@ -41,6 +45,10 @@ export type {
   QuotaState,
   QuotaWait,
   RowHold,
+  TimelineAttempt,
+  TimelineChild,
+  TimelineIssue,
+  Timelines,
   Trends,
   UpdateStage,
 };

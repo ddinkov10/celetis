@@ -7,7 +7,13 @@ import { setTimeout as pause } from 'node:timers/promises';
 import { z } from 'zod';
 import { readAgentOrder, readWiredHosts } from '../agent/order.ts';
 import { beginUsageAttempt, readUsage, recordUsage, type UsageState, type UsageTicket } from '../agent/usage.ts';
-import { attemptModel, readFailedAttempt, recordAttemptEnd, recordAttemptStart } from '../attempt/attempt.ts';
+import {
+  attemptModel,
+  readFailedAttempt,
+  recordAttemptEnd,
+  recordAttemptStart,
+  recordAttemptUse,
+} from '../attempt/attempt.ts';
 import { HostError } from '../command/errors.ts';
 import { type CheckoutIdentity, createOperation, type HostSelection, type Operation } from '../command/operation.ts';
 import type { AgentChoice, Config, Host } from '../config/core.ts';
@@ -259,6 +265,16 @@ function steered(session: Facts): Steered & Readonly<{ barrier: Identity; starte
   };
 }
 
+type Sessions = Map<string, Readonly<{ host: Host; sessionId: string }>>;
+
+function keepSession(
+  sessions: Sessions,
+  attempt: Readonly<{ id: string; host: Host; sessionId: string | null }> | undefined,
+): void {
+  if (!attempt || attempt.sessionId === null) return;
+  sessions.set(attempt.id, { host: attempt.host, sessionId: attempt.sessionId });
+}
+
 export function createIo(place: Place, input: RunInput, options: Options, from: RunRecord | undefined) {
   const { main, top, common, state, root } = place;
   const { hooks, locks, filter } = options;
@@ -290,6 +306,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
   let stepEndOwner: StepEndRecord['daemon'];
   let unremovable = false;
   let watchDir = '';
+  const sessions: Sessions = new Map();
   let exitBegun = false;
   let shown: RunView = {
     issue: input.kind === 'queue' ? null : input.number,
@@ -569,6 +586,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     );
     if (saved === null || (ticket.attempt.sessionId !== null && ticket.attempt.sessionId !== saved)) return null;
     ticket.attempt.sessionId = saved;
+    keepSession(sessions, ticket.attempt);
     const observed = await hostAdapter(ticket.attempt.host).readUsage(ticket.attempt, capture);
     await recordUsage(common, ticket, observed).catch(warn);
     return observed;
@@ -960,6 +978,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     recovery = false,
     opened: () => Promise<Partial<Facts>> = async () => ({}),
   ) => {
+    keepSession(sessions, facts.owned);
     args = [...(await hostAdapter(host).pin(main)), ...args];
     const revision = await engineRevision(root);
     const dir = await mkdtemp(state.startPrefix);
@@ -1333,6 +1352,7 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
       return fact;
     },
     ledger: {
+      sessions,
       get watchDir() {
         return watchDir;
       },
@@ -2501,6 +2521,8 @@ async function observing(at: StateOf<'observing'>, io: Io): Promise<EventOf<Own[
   const { record, claimed, lock: ownLock } = at;
   const { session } = record;
   const n = record.issue;
+  keepSession(ledger.sessions, session?.owned);
+  keepSession(ledger.sessions, session?.ticket?.attempt);
   await note({ lock: ownLock });
   if (record.queue) {
     const found = await readQueue(main, common, locks);
@@ -2631,7 +2653,28 @@ async function archive(io: Io, effect: Extract<Effect, { kind: 'archive' }>): Pr
   }));
 }
 
-export async function perform(effect: Effect, io: Io): Promise<void> {
+async function recordUse(effect: Extract<Effect, { kind: 'attempt-end' }>, io: Io, limitMs: number): Promise<void> {
+  const session = io.ledger.sessions.get(effect.attempt);
+  if (!session || effect.finish.outcome === 'not-started') return;
+  const { main, common } = io.place;
+  await recordAttemptUse(common, effect.issue, effect.attempt, ({ startedAt, end }) => {
+    if (end === null) return Promise.resolve(null);
+    const limit = AbortSignal.timeout(limitMs);
+    const window = {
+      main,
+      sessionId: session.sessionId,
+      startedMs: Date.parse(startedAt),
+      endedMs: Date.parse(end.at),
+    };
+    // A file act and the export of a host do not all take the signal.
+    const late = new Promise<never>((_, fail) => {
+      limit.addEventListener('abort', () => fail(limit.reason), { once: true });
+    });
+    return Promise.race([hostAdapter(session.host).readSessionUse(window, limit), late]);
+  });
+}
+
+export async function perform(effect: Effect, io: Io, useLimitMs = 30_000): Promise<void> {
   switch (effect.kind) {
     case 'say':
       if (io.say(effect.line) && effect.record)
@@ -2685,6 +2728,7 @@ export async function perform(effect: Effect, io: Io): Promise<void> {
       return;
     case 'attempt-end':
       await recordAttemptEnd(io.place.common, effect.issue, effect.attempt, effect.finish);
+      await recordUse(effect, io, useLimitMs);
       return;
     case 'save-queue':
       await io.saveQueue(effect.change);

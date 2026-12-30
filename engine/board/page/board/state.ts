@@ -283,8 +283,11 @@ const keepHomeList = () => {
     homeList = document.activeElement?.closest<HTMLElement>('#area-home [data-list]')?.dataset.list;
 };
 
-const backOf = (): 'home' | null =>
-  shell().details === null ? (shell().area === 'home' ? 'home' : null) : shell().back;
+const backOf = (): Shell['back'] => {
+  const { details, area, back } = shell();
+  if (details !== null) return back;
+  return area === 'home' || area === 'throughput' ? area : null;
+};
 export const showCoordinator = () => setArea('coordinator');
 
 export const openDetails = (key: string, tab: DetailsTab = 'status') => {

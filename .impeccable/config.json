@@ -4,27 +4,6 @@
     "ignoreFiles": [],
     "ignoreValues": [
       {
-        "rule": "flat-type-hierarchy",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-12-10T14:52:09.397Z",
-        "reason": "DESIGN.md: Typography, Hierarchy"
-      },
-      {
-        "rule": "nested-cards",
-        "value": "*",
-        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-12-10T14:52:09.486Z",
-        "reason": "DESIGN.md: Layout and Components, Cards / Containers"
-      },
-      {
-        "rule": "overused-font",
-        "value": "geist",
-        "files": ["http://127.0.0.1:*/", "http://127.0.0.1:*/#issue=*"],
-        "createdAt": "2026-12-10T14:52:09.573Z",
-        "reason": "DESIGN.md: Typography"
-      },
-      {
         "rule": "text-occlusion",
         "value": "*",
         "files": ["http://127.0.0.1:*/#issue=*"],
@@ -184,6 +163,48 @@
         "files": ["http://127.0.0.1:*/"],
         "createdAt": "2026-12-29T09:04:47.386Z",
         "reason": "DESIGN.md: Shared needs"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/"],
+        "createdAt": "2026-12-29T19:38:23.614Z",
+        "reason": "DESIGN.md: Typography, Hierarchy"
+      },
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-29T19:38:23.632Z",
+        "reason": "DESIGN.md: Typography, Hierarchy"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/"],
+        "createdAt": "2026-12-29T19:38:23.789Z",
+        "reason": "DESIGN.md: Layout and Components, Cards / Containers"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-29T19:38:23.808Z",
+        "reason": "DESIGN.md: Layout and Components, Cards / Containers and Details panel"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["http://127.0.0.1:*/"],
+        "createdAt": "2026-12-29T19:38:23.964Z",
+        "reason": "DESIGN.md: Typography"
+      },
+      {
+        "rule": "overused-font",
+        "value": "geist",
+        "files": ["http://127.0.0.1:*/#issue=*"],
+        "createdAt": "2026-12-29T19:38:23.983Z",
+        "reason": "DESIGN.md: Typography"
       }
     ]
   },

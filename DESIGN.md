@@ -22,6 +22,14 @@ colors:
   ink-faint: "#8d8d97"
   ink-on: "#111114"
   selection: "rgba(94, 162, 255, 0.3)"
+  step-define: "#9887ef"
+  step-define-on: "#0b0b0b"
+  step-plan: "#1fb3ad"
+  step-plan-on: "#0b0b0b"
+  step-build: "#c93d85"
+  step-build-on: "#ffffff"
+  step-verify: "#a89200"
+  step-verify-on: "#0b0b0b"
   beacon-orange-light: "#a93a09"
   beacon-tint-light: "#f08a3c"
   current-blue-light: "#1d64e0"
@@ -42,6 +50,14 @@ colors:
   ink-faint-light: "#62626b"
   ink-on-light: "#ffffff"
   selection-light: "rgba(29, 100, 224, 0.16)"
+  step-define-light: "#6a4ce2"
+  step-define-on-light: "#ffffff"
+  step-plan-light: "#12b0b0"
+  step-plan-on-light: "#0b0b0b"
+  step-build-light: "#a8246f"
+  step-build-on-light: "#ffffff"
+  step-verify-light: "#a38a00"
+  step-verify-on-light: "#0b0b0b"
 typography:
   headline:
     fontFamily: "Geist, Segoe UI, system-ui, sans-serif"
@@ -221,11 +237,12 @@ appears as a state signal or in the selected agent icons. Each state signal has 
 The mood is calm, precise, and utilitarian. The density is high but ordered: small type (13px
 body), tight controls (28px), and a strict three-column field. The page must read at a glance after
 hours of use, so it uses no decorative graphics. It is never a marketing dashboard: no decorative
-gradients, no charts, no hero graphics. The exceptions are the bars of the trend tile of Throughput
-and the curve of `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no
-gradient. The curve has a 5% Ink area fill, with no gridlines and no dots. A dashed line in the
-strong hairline marks the last look. The board shows nothing of one product. Only the folder name of
-the checkout appears in the sidebar (and the phone top bar), so the same look fits any repository.
+gradients, no charts, no hero graphics. The exceptions are the bars of the trend tile of Throughput,
+the curve of `Waited for you, last 24 hours`, and the timelines of Throughput and of the issue
+details. The bars of the trend tile have no axes and no gradient. The curve has a 5% Ink area fill,
+with no gridlines and no dots. A dashed line in the strong hairline marks the last look. The board
+shows nothing of one product. Only the folder name of the checkout appears in the sidebar (and the
+phone top bar), so the same look fits any repository.
 
 The board follows the light or dark theme of the OS until the maintainer picks Light or Dark with
 the theme control; the choice stays in the browser. Dark is the base definition, and light
@@ -241,6 +258,7 @@ redefines every color token. It loads nothing from the network and carries its o
 - Small, dense, keyboard-first controls with a visible focus ring.
 - Motion shows state: card moves, busy and starting spinners, the loading shimmer,
   and the breathing Needs you glyph. Sheets, the palette, and toasts enter with a short motion.
+  A hover card fades in over 0.15s and out over 0.1s. Only its opacity moves.
   The slot explanation of the Agents panel opens in 0.2s and closes in 0.15s.
   A dialog enters and exits with a fade, a rise of 8px, and a scale from 0.98.
   A new row of a Queue or History list rises in over 0.16s. Each row also rises in the first time that its list shows rows. The Add from the board panel opens in 0.2s and closes in 0.15s, and its chevron turns in 0.15s.
@@ -296,7 +314,9 @@ decoration.
 **The One Meaning Rule.** Each signal color has one meaning: orange needs you, blue works, green is
 ready or passed, red failed. Amber is a warning: a dirty tree, requested changes, a failed read or
 Herdr check, a board server that does not answer, or another warning. Never use a signal color for
-decoration or emphasis. The selected Codex and Claude Code icons are the only vendor-color
+decoration or emphasis. One exception is the four step colors (`--step-define`, `--step-plan`,
+`--step-build`, `--step-verify`, each with its `-on` token). They name the step of a run. Only the
+timelines use them. The blue now line and the blue now chip of the chart are an exception: there blue means now, not work. The selected Codex and Claude Code icons are the only vendor-color
 exception: retain their original colors and proportions at 18×18 px in both themes. In a menu row, they are 16px. Codex keeps its
 white background; Claude Code keeps its transparency. Add no tile background, border, or shadow. The
 one exception is the agent order, where each 12px icon sits on an 18px disc. The icons identify the agent
@@ -307,7 +327,7 @@ button means "the main action of this card", not a state.
 
 **The Tint Not Fill Rule.** A state reaches a surface only as a `color-mix` tint (6–13% for
 backgrounds, 22–55% for borders) over the neutral layer. Never fill a card or chip with a solid
-signal color.
+signal color. Two chips are the exceptions: the now chip of the chart, in the blue of works, and the orange Badge of Navigation. A solid dot or bar is no chip, so this rule does not reach it.
 
 ## Typography
 
@@ -462,9 +482,11 @@ you keeps a line for the cards below the fold.
   details sheet, `Done` on the last row moves the focus to the close control. The details of a row
   of Home open over Board; Escape and the close control return to Home with the focus on the row. A
   hidden polite status line announces each change of the count of Home. Details that open from a
-  link or from any other area close to Board.
+  link or from any other area close to Board. The exception is Throughput: its details return to
+  Throughput, with the focus on the row when the chart shows it.
 - **Placeholder screens:** none. Throughput shows the header `Throughput` and the two delivery tiles
-  of "Trend tile", in one column, or in two from 720px.
+  of "Trend tile", in one column, or in two from 720px. The chart `What ran when` is below them, 16px
+  apart.
 - **Rhythm:** gaps of 2, 4, 6, 8, 10, 12, 14, 16, and 24px. The epic track takes its own 3px gap (see "Epic Track"). Cards stack with an 8px gap. The parts
   inside a card have a 6px gap.
 
@@ -492,8 +514,8 @@ Shadows are small and have two jobs only.
 - **Raise** (dark: `0 1px 0 rgba(255,255,255,0.035) inset, 0 1px 2px rgba(0,0,0,0.25)`): cards and
   the active view tab. It gives a surface a faint top edge, not a lift.
 - **Float** (dark: `0 16px 40px rgba(0,0,0,0.45), 0 0 0 1px rgba(255,255,255,0.08)`): only for
-  layers above the page. Those are the search palette, toasts, menus, popovers, and dialogs, the
-  update dialog too. The details sheet over the tabs of Board, the drag preview of the agent
+  layers above the page. Those are the search palette, toasts, menus, popovers, hover cards, and dialogs,
+  the update dialog too. The details sheet over the tabs of Board, the drag preview of the agent
   order, and the focused skip link also have it.
 
 ### Named Rules
@@ -645,12 +667,23 @@ control, or a press on the dim layer closes it, and the focus returns to the ope
 - **Facts:** the Status tab lists the facts in two columns. A label is 13px in Ink Faint, in a 96px column. A value is 13px in Ink, with tabular numbers. The rows are Lane, Agent, Changes, Folder, Worktree, Why, Waits for or Blockers closed, Starts with, and a second Why. The first Why gives the epic wait. The second gives the reason for the effort. Waits for lists the open blockers, and Blockers closed lists the closed ones. A row shows only when it applies. A folder or a path has a copy button, `Copy the folder` or `Copy the path`.
 - **Explained command:** a command in the details sheet, on a held card, and on the Control screen. It has a sentence that says what the command does, then a sentence that says where to run it, such as `Run it in a terminal, in the main checkout:`. The command line is in a bordered box in Geist, with a `Copy the command` icon button (44px on a phone). An optional sentence after the command says which part to replace.
 - **Terminal lines:** a quiet button with the fold chevron shows or hides a Geist Mono block (`pre`) of the terminal lines. Its label is `Show` or `Hide`, then `the last terminal lines` or `what it asks`. The first is on a session with a screen, unless a dialog asks. The second is in the Ask block of a session card with a screen that waits on a dialog. The block starts closed. It opens in 0.2 s and closes in 0.15 s. Reduced motion stops the motion.
-- **Tabs:** Status and Conversation, in the look of the Pane tabs (a Veil track, 26px tabs, 44px on a
+- **Tabs:** Status, Timeline, and Conversation, in the look of the Pane tabs (a Veil track, 26px tabs, 44px on a
   phone). Conversation carries the count of its comments as a neutral count chip. Only the selected tab is in
   the Tab order. The arrow keys take the form of "Shared needs". A card opens on Status. A key with no
   card opens on Conversation, and its Status holds one line. That line, and the Status line of a
   landed issue, are Ink Muted. The open issue and its tab are in the URL
   fragment `#issue=<key>&tab=<tab>`.
+- **Timeline:** three totals (`Cost`, `Agent work`, `Waited for you`) come first, in a frame of their own.
+  The value of `Waited for you` is `none` when each ended step has its waits recorded and no step waited.
+  It ends with `in part` when an ended step has no recorded waits. It is `–` when no step has them.
+  Then come one card of steps on one time axis and the key of the colors.
+  A note says that the cost is the list-price
+  estimate. A row shows its step, its time, its cost, and its bar. A running step shows `runs now`
+  for the cost. A step with no recorded end shows `end not recorded` for the time and `–` for the cost.
+  A press opens the row. It shows model and effort, start and end, tokens, and waiting time. It also
+  shows one line for each child agent. The longest step is open at the start. It carries the mark
+  `Longest` when more than one step shows. A dashed hatch marks a wait for you, and a red outline
+  marks a failed step. The gap of a failed bar follows the entry Failure of [What ran when](#what-ran-when). An open issue and a closed issue show the tab.
 - **Conversation:** a meta row, then one timeline.
   - The meta row holds the issue state (`Open` or `Closed`, the Issue state form) and the labels. The
     labels are outline chips.
@@ -697,6 +730,26 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   line in lower case, for example `too few landings yet`. A line of change under `–` starts with a capital. After a failed read with a good value, the
   foot line says `last read <time>`.
 
+### What ran when
+
+The chart of Throughput. It shows each step that ran in the hours in view, with one row for each issue.
+
+- **Head:** the heading `What ran when`, then one line with the range, the count of issues, and the summed cost.
+- **Segments:** the control `Hours in view` sets 3h, 6h, or 12h. `Earlier`, `Later`, and `Now` move the range.
+- **Axis:** the row above the rows has the labels `Issue` and `Cost in view`, the clock times, and a blue chip `now`. It sticks to the top while the rows scroll.
+- **Axis lines:** thin lines in the border color mark the ticks of the axis. A tick that is not on a full hour is at 50% opacity. A 2px blue line marks the now time through the rows.
+- **Rows:** each row has one button with the issue number, the title, and the facts for a screen reader. A press on the title or on a bar opens the issue on its Timeline tab.
+- **Bars:** a bar takes the color of its step. It shows its name and span when they fit, else its name, else no text. A wait is a dashed hatch. Its text `waited` shows when it fits.
+- **Unknown end:** a step with no recorded end is a 2px bar in the muted text color, with no text.
+- **Failure:** a failed wait has a red outline. A failed work bar has a red outline with a 1px gap in the panel color between the outline and its color.
+- **Cost:** the cost of each row is the cost in view, with the notes `in part`, `runs now`, or `so far` when they apply.
+- **Key:** the key under the rows names each step color and `Waited for you`. It adds `Assist, epic acceptance`, `Failed`, and `End not recorded` only when a step has that mark.
+- **Strip:** above the rows, the strip shows the last 7 days as one column for each hour. A column has the colors of its steps, and a 1px line of the panel color on its right side. That line is part of the mark.
+- **Strip view:** the strip frames the hours in view. A cover in the panel color dims the hours outside the frame. The cover has 65% opacity in light and 40% in dark.
+- **Strip control:** a native range input with the label `Hours in view, over the last 7 days` moves the view. Its box has a 6px focus offset.
+- **Empty:** with no step in view, the chart shows its empty sentence in place of the rows, as the table of "Shared needs" gives it.
+- **Hover card:** a hover on a bar opens a hover card after 200 ms, and it closes after 200 ms too. It shows the step name and cost, the times and span of work, the end state, the wait, the model, and the failure. Its edge is the ring of Float.
+
 ### Inputs / Fields
 
 - **Search field:** a Veil field with a hairline border and an 8px radius, and a 14px search icon. It is a 32px row of the sidebar
@@ -706,7 +759,7 @@ The tile of Throughput. It is a card with no action: no hover change, no tooltip
   A word query shows one row for each issue. Another action adds its row for a word that only it has.
   An exact number lists `Go to #<n>` first, then each action of the card.
   A partial number shows only the `Go to` row of each issue, so Enter starts nothing there. A landed issue keeps its link row.
-- **Focus:** a 2px Current Blue outline with a 2px offset on every focusable element. An inset ring is the exception: a 2px outline with a -2px offset.
+- **Focus:** a 2px Current Blue outline with a 2px offset on every focusable element. An inset ring is the exception: a 2px outline with a -2px offset. The box of the strip of the chart has a 6px offset.
   The work area and an open popup can take the focus and show no ring, because a ring round a whole area marks no target.
   A container that clips an outward ring gets an inset ring. Examples are a palette row, a segment, a menu row, a dialog close button, and the drag handle of an agent row.
 
@@ -902,6 +955,7 @@ The paths in these tables start at `engine/board/`.
 | An empty list or frame | One 13px Ink Faint line with no box. Its title is Ink Muted at 500, and an optional second line stays Ink Faint. The title has no final period. A `clear` icon in Go Green stands before the title when Needs you is clear. | `Empty` in `page/board/parts.tsx` | A sentence in a value or a note, such as `No reason given.`, is no empty line. A Throughput tile puts `Too few landings yet` or `No landings listed` under its value, because the tile still shows a value. |
 | The empty words | On Home, the lines are `No issue needs you`, `No run failed`, `Nothing waits for you`, and `Nothing finished since you looked`. The side panels show `No agent runs` and `Too few samples yet for the last 24 hours`. The search shows `No card or command matches`. A Queue or History filter with no match shows `No issue matches the filter`. A frame or a panel of Home or Queue reads `Not read yet` when the board did not read its data. | `Empty` in `page/board/parts.tsx`; each screen gives its words | None. |
 | An empty view with an icon | A centred block with a 40px tile that holds the icon. The tile stands 14px above the title. The title is 14px at 600 in Ink, and the text is 13px in Ink Faint. An optional action sits 18px below the text. | `Empty` with an `icon` in `page/board/parts.tsx` | None. |
+| The chart empty sentence | The chart `What ran when` shows `No agent ran in these hours.`, with its period, centered in its frame when no step is in view. | `page/timeline/chart.tsx`, a paragraph of its frame | The chart has no `Empty`. Its sentence stands in place of the rows. |
 | A disabled control | `aria-disabled`, 0.42 opacity, and `cursor: not-allowed`. Hover changes nothing on the control. The focus stays on the control. A control that has a reason keeps it for a screen reader. | `page/ui/button.tsx` | The update control takes 0.7 opacity and a wait cursor while it checks, because it is busy, not refused. Hover also changes nothing on it. A disabled menu row or search row keeps its highlight, because the highlight shows the position. A busy button that is also disabled takes the look of an act that runs, because the act runs. The handle of the agent order keeps full opacity and takes `cursor: default` while a save runs, because a notice says `Saving the agent order.` |
 | An act that runs | The busy word is the verb in its `-ing` form, with no `…`. [Buttons](#buttons), "States", gives the look. | `page/ui/button.tsx` | The `Refresh` button keeps its label, because its icon spins. The acts `Interrupt` and `End session` keep their labels, because the line below names the act. A Coordinator key keeps its label and its look, because the line below names the act. A switch keeps its name, because it has no word to change. An act of Queue keeps its label, because the state beside the Queue title reads `Saving the queue`. The update control shows no spin, because its label names the check. |
 | A board server that does not answer | `The board server does not answer`, in `Auto mode`, `Daemon`, and the tracker row of Control, and in each notice that names this state. | `SERVER_DOWN` in `page/ui.ts` | A toast and `Auto mode` also give the command that starts the daemon, because the person must run it. |
@@ -943,7 +997,7 @@ The paths in these tables start at `engine/board/`.
 | A state beside a title | The State label of [Chips](#chips), at 12px and 500, with a 13px icon and a 6px gap. | `StateText` in `page/board/meta.tsx` | None. |
 | A value beside its name (Label and value) | A label is 13px in Ink Faint. Its value is 13px at 400 in Ink, with tabular numbers. The Engine panel, the details facts, a Throughput tile, and the update dialog use it. | `Value` in `page/board/parts.tsx` | A row of Control has an Ink name and an Ink Faint value, because the name is a setting and the value is its state. A failed value there is amber. A value in the details starts at a fixed column, not at the right edge, because a path wraps. |
 | The title of a frame or a screen (Title tracking) | The title of each screen, frame, column, details sheet, dialog, and empty view with an icon has -0.012em letter spacing. So have the Queue and History titles. | `TITLE_TRACKING` in `page/ui/card.tsx` | None. |
-| Frame heading | The heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the stage `Not in a step` of Pipeline on a phone. | `FRAME_TITLE` in `page/ui/card.tsx` | The 13px label of a Throughput tile names a value, not a frame. |
+| Frame heading | The heading of each frame on Home, Queue, and Control is 14px at 600 in Ink. So is the chart heading `What ran when`. So is the stage `Not in a step` of Pipeline on a phone. | `FRAME_TITLE` in `page/ui/card.tsx` | The 13px label of a Throughput tile names a value, not a frame. |
 | Section label | A heading (`h2`, `h3`, or `h4`) in Small type at 600, in Ink Muted and in sentence case. Its count follows the name. The group headings of the search and of the shortcuts use this form. | `SectionLabel` in `page/board/parts.tsx` | The `Description` head of the Conversation tab is 500, because it stands where a comment shows its author. |
 | Inline code | 12px Geist at 400 on a 16px line, on Veil, with a 4px radius, 4px at the sides, and 1px above and below. It takes the color of its text. | The utility `inline-code` in `page/app.css`, and `withCode` in `page/ui/code.tsx` for a command in a sentence | The path line of a card and a command with a copy button stand in a box, because the person copies them. A line of the engine has no mark when a terminal shows the same line, such as the diagnostic line of the update dialog. In a sentence, a keyboard key has no mark, as in `Enter sends. Shift+Enter adds a line.`, because the person presses the key and does not type or copy it. |
 | The underline of a link | 3px below the text. | `body` in `page/app.css` | None. |
@@ -958,7 +1012,7 @@ The paths in these tables start at `engine/board/`.
 | Frame padding | A frame pads its sides by 16px from 720px, and by 12px on a phone. Its parts keep the same sides. | `FRAME_INSET` in `page/ui/card.tsx` | None. |
 | Frame head | A frame head is 44px high at least. One hairline stands below it, with rows and with no row. Needs you, Done since you looked, each Queue frame, and each Control group use it. | `FRAME_HEAD` in `page/ui/card.tsx`, and `SettingsCard` in `page/ui/settings.tsx` | The side panels of Home are sections of one frame and have no line below their titles. A Control group keeps its note below its title. The top hairline of its first row is the line below the head. A closed `Add from the board` has no line, because nothing stands below its head. The Agents group of Control has no line while it reads `Not read yet`, because that note is no row. |
 | The space around the middle dot (Fact line) | Two facts stand 12px apart, with a middle dot between them. Cards, issue rows, the Agents panel, the Coordinator head, and a held card use it. | `MetaLine` in `page/board/meta.tsx` | A line that is one string, such as the foot of a Throughput tile, keeps the spacing of its text. |
-| The edge of a floating layer | A menu, a popover, and a toast have only the ring of Float, and no border. | `--float` in `page/app.css` | A dialog also has a 1px hairline ("Dialog form"), because it stands on a dimmed page. |
+| The edge of a floating layer | A menu, a popover, a hover card, and a toast have only the ring of Float, and no border. | `--float` in `page/app.css` | A dialog also has a 1px hairline ("Dialog form"), because it stands on a dimmed page. |
 
 ## Do's and Don'ts
 
@@ -977,9 +1031,9 @@ The paths in these tables start at `engine/board/`.
 ### Don't:
 
 - **Don't** add decorative gradients, charts, illustrations, or hero graphics. The board is not a
-  marketing dashboard. The exceptions are the bars of the trend tile of Throughput and the curve of
-  `Waited for you, last 24 hours`. The bars of the trend tile have no axes and no gradient. The
-  curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots.
+  marketing dashboard. The exceptions are the bars of the trend tile of Throughput, the curve of
+  `Waited for you, last 24 hours`, and the timelines of Throughput and of the issue details. The bars of the trend
+  tile have no axes and no gradient. The curve has a dashed line at the last look and a 5% Ink area fill, with no gridlines and no dots.
 - **Don't** fill a button or a card with a solid signal color.
 - **Don't** add a shadow other than Raise and Float.
 - **Don't** load a font, an icon, or a script from the network.

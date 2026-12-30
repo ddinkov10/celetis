@@ -280,6 +280,22 @@ The answer is `IssueView` of `engine/lib/board-read/types.ts`.
   with the signature of PNG, JPEG, GIF, or WebP, and the images of the answer hold at most 32 MiB.
   A blob that is not an image counts against the budget too. A GitHub issue and a Plane issue have no files.
 
+**The timelines.** `GET /api/timelines` reads the attempt records and the run records of
+`<git common dir>/celetis/`. It starts no process. The answer is `Timelines` of
+`engine/lib/board-read/types.ts`, and it has two forms:
+
+- With no parameter, it holds three kinds of attempt, with no child agents. An attempt with no end
+  is in it when a run record holds it. An ended attempt is in it when it ended in the last 7 days.
+  An attempt with no end and no
+  run record is in it when it started in the last 7 days. An issue with none of them is not in the
+  answer.
+- With `?issue=<key>`, it holds each attempt of that issue, of each age, with its child agents. An
+  issue with no attempt gives `issues: []`.
+
+Neither form holds a `not-started` attempt. An attempt with no end is `running` when a run record
+holds it, else `unknown`. A record that is not valid is left out. A title comes from the last
+issue read of the board, else it is `null`.
+
 **The reads.** A full read reads the open issues, the open PRs, the timelines, and the reviews and
 checks of the open lane PRs. It reads the children of each open epic with no open child in the list.
 It reads the snapshot of an epic only when each of its children is closed. A selected read reads
@@ -635,6 +651,8 @@ and the daemon opens any session tab.
 | Press or read | What the server does |
 |---|---|
 | The data of the issues | The read of "The data", in the process of the daemon, with a limit of 60 seconds. |
+| The Timeline tab of an issue | `GET /api/timelines?issue=<key>` ("The timelines") each 5 seconds while the tab shows and the page is not hidden. It changes nothing. |
+| The chart of Throughput | `GET /api/timelines` ("The timelines") each 5 seconds while Throughput shows and the page is not hidden. It changes nothing. |
 | Run | One `POST /run`. The daemon opens the session tab `#<n> <step>` in the background. A `Run at <level>` entry sends the level. |
 | Resume | One `POST /resume`. The daemon checks the saved session and opens the session tab as for Run. |
 | A queue action | One `POST /queue/action`. The answer is the persisted `QueueView`. For a new wake, the daemon starts each due queue run in the same request. |
@@ -866,8 +884,9 @@ process. Twelve rules hold for the server and the page:
 1. The server listens on `127.0.0.1` only.
 2. It refuses, with 403, a request whose `Host` is not `127.0.0.1:<port>` or `localhost:<port>`.
 3. It refuses, with 403, a POST whose `Origin` is not `http://` and that `Host`, or whose content
-   type is not `application/json`. It refuses, with 403, a `GET /api/issue` whose `Sec-Fetch-Site`
-   is there and is not `same-origin`, before it reads data. A navigation, an image GET, and a
+   type is not `application/json`. It refuses, with 403, a `GET /api/issue` or a
+   `GET /api/timelines` whose `Sec-Fetch-Site` is there and is not `same-origin`, before it reads
+   data. A navigation, an image GET, and a
    no-cors GET of another page carry no `Origin`, but carry `Sec-Fetch-Site: cross-site`. So in a
    browser that sends `Sec-Fetch-Site`, another page cannot make the issue read spend the `gh` quota
    or read the blobs. A browser that sends no `Sec-Fetch-Site` gets the answer, which another page
@@ -882,8 +901,9 @@ process. Twelve rules hold for the server and the page:
    lowercase hex digits as the head and the patch of a Land. The board checks only the shape: the
    daemon compares the head and the patch with the latest `## Held` or `## Released` record of the
    engine login and with the lane branch, and it refuses a mismatch before it writes. The page
-   parses a key of a board document with the grammar of the tracker in the field `grammar` of that
-   document.
+   parses a key of a board document. It uses the grammar of the tracker in the field `grammar` of
+   that document. `GET /api/timelines` takes at most one `issue` parameter. It accepts that parameter
+   only when the grammar of the tracker accepts it.
 6. The page sends an issue key, a session id, a selected Run agent, a selected Run effort level, a
    strict queue action, an agent order with the version that it read, a usage-limit wait ID, the
    issue key and the session ID of a Stop, the issue key and the session ID or `null` of a Resume or
@@ -901,7 +921,7 @@ process. Twelve rules hold for the server and the page:
    one fixed `git for-each-ref` argv. The issue view of `GET /api/issue` starts `gh` (only for a
    GitHub project) and `git`, also one `git cat-file --batch-check` with the full hashes that the
    operations of that issue name, and `git cat-file blob` for each such blob. None of them uses a
-   shell.
+   shell. The read of `GET /api/timelines` starts no process.
 9. For issue and session data, it runs `git` only in the main checkout or in a lane worktree. The
    `git diff` of a session, the ref poll, and the `git cat-file` of the issue view run with
    no optional locks (`engine/lib/process/git.ts`). They write nothing. The ref poll and the issue view run in the main
@@ -1043,15 +1063,15 @@ These files enforce the rules. They are the trust files of the board:
 | Rule | Files that enforce it |
 | --- | --- |
 | 1 (listen on `127.0.0.1`) | `engine/board/start.ts` |
-| 2, 3, 4 (the `Host`, the POST `Origin` and content type, the `Sec-Fetch-Site` of the issue view, `Origin: null` first) | `engine/board/perimeter.ts` |
+| 2, 3, 4 (the `Host`, the POST `Origin` and content type, the `Sec-Fetch-Site` of the issue view and the timelines, `Origin: null` first) | `engine/board/perimeter.ts` |
 | 5 (issue keys, a session of the repository, five levels, the head and the patch of a Land) | `engine/board/requests.ts`, `engine/lib/tracker/key.ts`, `engine/lib/tracker/grammar.ts`, `engine/board/presses.ts` (Go, Stop, Land, Discard, Hold landing, Bring back), `engine/lib/workflow/effort.ts`, `engine/lib/state/fields.ts`, `engine/lib/landing/press.ts` (the comparison with the record and the branch) |
 | 6 (what the page sends) | `engine/board/requests.ts`, the page modules of `engine/board/page/` |
 | 7 (safe ids) | `engine/lib/terminal/terminal.ts` |
-| 8 (no shell) | `engine/board/perimeter.ts`, `engine/lib/process/process.ts` (the issue and status reads), `engine/lib/host/codex/app-server.ts` |
+| 8 (no shell) | `engine/board/perimeter.ts`, `engine/lib/process/process.ts` (the issue and status reads), `engine/lib/host/codex/app-server.ts`, `engine/lib/board-read/timelines.ts` and `engine/lib/run/record.ts` (the timelines start no process) |
 | 9 (`git` only in the repository, no optional locks; update workers validate the installations) | `engine/lib/board-read/board-read.ts`, `engine/lib/process/git.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/board/update/worker.ts`, `engine/lib/update/updater.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/majors.ts`, `engine/lib/update/types.ts`, `engine/lib/update/target.ts` (the ref of a target), `engine/lib/release/release.ts` (the release form), `engine/lib/install/dependencies.ts`, `engine/lib/package/registry.ts`, `engine/lib/package/archive.ts`, `engine/lib/package/package.ts` |
 | 9 (the trunk read of a Celetis source) | `engine/lib/source/tip.ts`, `engine/lib/source/move.ts`, `engine/lib/source/trunk.ts` |
 | 10 (Open shell under `.claude/worktrees/`) | `engine/board/presses.ts`, `engine/lib/board-read/board-read.ts` |
-| 11 (no write in a product working tree, except `.celetis.local.yaml`; the trend files only in the git common dir) | No one file: each module of the board. Only `engine/lib/agent/order.ts`, through the `agents replace` command of `engine/board/adapter.ts`, writes `.celetis.local.yaml`. Only `engine/lib/source/trunk.ts` writes the trunk copy of an approved trunk offer, through `engine/lib/install/installation.ts`. Then `engine/lib/daemon/server.ts` moves `current` to that copy at the successor start. When a stop cancels that successor, `cancelHandover` of `engine/lib/daemon/handover.ts` moves it back through `moveTrunkCopy`. The read model only reads; only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/` |
+| 11 (no write in a product working tree, except `.celetis.local.yaml`; the trend files only in the git common dir) | No one file: each module of the board. Only `engine/lib/agent/order.ts`, through the `agents replace` command of `engine/board/adapter.ts`, writes `.celetis.local.yaml`. Only `engine/lib/source/trunk.ts` writes the trunk copy of an approved trunk offer, through `engine/lib/install/installation.ts`. Then `engine/lib/daemon/server.ts` moves `current` to that copy at the successor start. When a stop cancels that successor, `cancelHandover` of `engine/lib/daemon/handover.ts` moves it back through `moveTrunkCopy`. The read model only reads. Only `engine/board/trends.ts` through `engine/lib/board-read/trends.ts`, and the History read through the trend cache, write, in `<git common dir>/celetis/`. |
 | 12 (text as text, the Content-Security-Policies, the visual page, the images of an issue) | `engine/board/perimeter.ts`, `engine/lib/state/fields.ts`, `engine/lib/board-read/board-read.ts`, `engine/lib/local/format.ts`, `engine/lib/local/local.ts`, `engine/lib/workflow/visual.ts`, the page modules |
 | Start rule 1 (the engine read) | `engine/board/adapter.ts`, `engine/lib/install/installation.ts` |
 | Start rule 2 (fixed argvs and requests) | `engine/board/adapter.ts`, `engine/lib/daemon/types.ts` and `engine/lib/daemon/server.ts` (`/continue`, `/fresh`), `engine/lib/run/engine.ts`, `engine/lib/run/activities.ts`, `engine/lib/landing/press.ts` (Land and Discard in the daemon), `engine/lib/terminal/terminal.ts`, `engine/lib/host/codex/app-server.ts` |
@@ -1088,7 +1108,8 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   rows, hand the rows over and give an Undo toast of 10 seconds. In the details of an issue of
   Home, the head has the button `<i> of <n> on Home`. It opens the next one. The action row has
   `Done, next`, or `Done` on the last one. The sheet opens over Board. When a Home row opens
-  it, its close returns to Home; a link or any other area closes to Board. The announcement of the
+  it, its close returns to Home. When the details open from Throughput, also through the search, their
+  close returns to Throughput. A link or any other area closes to Board. The announcement of the
   Undo toast holds only its visible text and ends with `Actions available.`, and a separate polite
   status line announces each change of the count of Home.
 - The tab All shows the three frames, and hides Done when it is empty. Running shows only Agents.
@@ -1115,6 +1136,17 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   parts. The large text is the change against the 7 days before. When a week has no value, it is the
   value of the last 7 days, or `–`. Below it are the values of the two weeks. Below them are bars for
   the last eight weeks. One line names the sample, the span, and the source.
+- Below the tiles, the chart `What ran when` shows the agent runs of all issues. Each issue that ran in
+  the hours in view has one row. A row holds the number, the title, one bar for each part of a
+  run, and the cost of the runs in view. The color of a bar names the group of its step, as the key shows. A dashed bar is a wait for
+  you, and a red outline marks a failed run. A press on the row opens the tab Timeline of the issue.
+  A hover on a bar shows the facts of its run. The name of the button of the row gives the facts of each run
+  to a screen reader.
+- The chart shows 3, 6, or 12 hours, and it starts with the last 6 hours
+  (3 hours below 720 px). Earlier and Later move the
+  view by half of its hours, and Now returns to the current time. The strip above the rows shows the work of
+  the last 7 days, hour by hour. It is a slider that moves the hours in view. The choice stays while the
+  page is open, and the browser does not store it.
 - Board has four tabs. Agents holds Needs you, Running, and Idle, with the strip Human sessions
   above. Pipeline holds one column for each item of `flow.stages`, and the fold Not in a step for an
   issue whose step is in no stage. The other tabs are Queue and History. The details of a card open as
@@ -1230,7 +1262,7 @@ Throughput. Below 720 px the sidebar is a top bar with the logo, the folder name
   That first open ends at the first read with a history. Until then, a new issue gives no notification.
 
 **The URL.** While details of an issue show, the fragment of the page URL is
-`#issue=<key>&tab=<status|conversation>`, with no new history entry. The page reads it once at the
+`#issue=<key>&tab=<status|timeline|conversation>`, with no new history entry. The page reads it once at the
 first good read: a key that the key grammar of the tracker refuses clears the fragment, and a known
 key opens its card, else the details of the issue from `GET /api/issue`. Details of a session with
 no issue give no fragment.

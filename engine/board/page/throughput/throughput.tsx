@@ -6,6 +6,7 @@ import { BoardReading, SCREEN, ScreenBody, ScreenHeader } from '../app/screen.ts
 import { Value, WARNING } from '../board/parts.tsx';
 import { FRAME } from '../board/row.tsx';
 import { useShellStore } from '../store.ts';
+import { IssueChart } from '../timeline/chart.tsx';
 import { FRAME_INSET } from '../ui/card.tsx';
 
 function Bars({ bars }: { bars: NonNullable<Tile['bars']> }) {
@@ -104,6 +105,7 @@ export function Throughput() {
         <div className="grid grid-cols-[minmax(0,1fr)] gap-4 min-[720px]:grid-cols-2 min-[720px]:gap-y-0">
           {board && (['landed', 'median'] as const).map((kind) => <TileCard key={kind} tile={tileOf(kind, board)} />)}
         </div>
+        <IssueChart />
       </ScreenBody>
     </section>
   );

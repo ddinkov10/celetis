@@ -2,7 +2,7 @@
 {
   "schema": 1,
   "name": "plan-condition-must-not-narrow-a-spec-rule",
-  "description": "A plan, a repair ruling, a fix brief, a findings file, a design-review refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
+  "description": "A plan, a repair ruling, a fix brief, a findings file, a design-review refine fix, a build sentence, a text fix after a failed reading case, an exception in a design document, or a text fix offered to the maintainer changed a spec rule or its scope with no maintainer decision on the named conflict, and the build dropped a required case or broke a spec rule",
   "tags": [
     "process",
     "ui",
@@ -12,8 +12,31 @@
   ],
   "date": "2026-12-20",
   "status": "active",
-  "source": "The implement session of #672 on Claude Code, re-review of Task 4 round 1, 2026-12-29\n\nThe implement session of #537 on Claude Code, Task 4 and its task review, 2026-12-20\n\nThe implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
+  "source": "The implement session of #676 on Claude Code, re-review of Task 4, 2026-12-29\n\nThe implement session of #672 on Claude Code, re-review of Task 4 round 1, 2026-12-29\n\nThe implement session of #537 on Claude Code, Task 4 and its task review, 2026-12-20\n\nThe implement session of #472 on Claude Code, Task 2 and its task review, 2026-12-09\n\nThe implement session of #374 on Claude Code, Task 4 (design review) and its task review, 2026-12-06\n\nThe verify session of #444 on Claude Code, verify-2 fix, 2026-12-05\n\nThe implement session of #427 on Claude Code, task review of Task 4, 2026-11-30\n\nThe implement session of #404 on Claude Code, final whole-branch review, 2026-11-29\n\nimplement session of #381 (coordinator), claude\n\nThe implement session of #311 on Claude Code, task review of Task 11 (the design review), 2026-11-14\n\nTask 4 of ddinkov10/celetis#269 (implement step, subagent flow), controller Ruling 6 and its correction Ruling 7\n\nFinal fix wave of ddinkov10/celetis#263\n\nFinal review of ddinkov10/celetis#250, implement step session (coordinator incident)\n\nTask 3 review of #182 (ddinkov10/celetis), controller-confirmed reproduction",
   "incidents": [
+    {
+      "id": "5d634a6f-6b19-46cf-b234-33659ce9a382",
+      "date": "2026-12-29",
+      "action": "The fix round of Task 4 added a text exception to DESIGN.md:447-448 for a color that the page already had, the Ink Muted title of an issue that waits for a slot",
+      "expected": "A Decision: line that quotes the affected rule and names the conflict",
+      "observed": "The report says \"No written rule gave this color\", while DESIGN.md:288 gives titles Ink",
+      "source": {
+        "kind": "tool-output",
+        "excerpt": "Re-review of Task 4 at caaa6d22: \"One new Important item is open: the `Decision:` line for `DESIGN.md:447-448`.\" The report of the implementer said \"No written rule gave this color\".",
+        "reference": "https://github.com/ddinkov10/celetis/issues/676"
+      },
+      "inference": "The implementer read line 288 as a summary of colors and not as a rule. Not certain.",
+      "diagnosis": [
+        "not-followed"
+      ],
+      "revision": "caaa6d22",
+      "brief": "task-4-implementer.md of #676 carried .celetis/lessons/plan-condition-must-not-narrow-a-spec-rule.md with the digest 69bacc2f4936dcff5378872b5ab477597d0e4a778f8977e9a8dbd1b39f210812",
+      "lesson": {
+        "name": "plan-condition-must-not-narrow-a-spec-rule",
+        "revision": "87e228633668ec00e2b4bb6000e3d39aa73af976",
+        "digest": "69bacc2f4936dcff5378872b5ab477597d0e4a778f8977e9a8dbd1b39f210812"
+      }
+    },
     {
       "id": "672-task-4-finding-1.2",
       "date": "2026-12-29",
@@ -318,7 +341,7 @@
       "revision": "44d1e65"
     }
   ],
-  "recurrences": 13,
+  "recurrences": 14,
   "reviews": [
     {
       "id": "8385ab4c-cffb-479f-9c23-69fddfe2c2e9",
@@ -529,15 +552,30 @@
         "state": "not-needed",
         "detail": "No structural check is known: to tell if a kept case, an exception, or a restating sentence contradicts a spec rule or a replay block needs judgment or a machine-readable spec, which the project does not have."
       }
+    },
+    {
+      "id": "6f0c1a52-3b7e-4d19-9a46-8d1f27c9b3e5",
+      "requestDigest": "65960d9dc684be554b1b0c05b85b288e8ba476ce0158527b772c7057c1d314d8",
+      "date": "2026-12-30",
+      "decision": "merge",
+      "source": "agent review: lesson curation in the landing of #373; claude child opus/high\n\nMerge (reviewer rule: merge a proposal into an active lesson that states the same rule, and keep every incident). The proposal has observed evidence. This review read lines 288 and 447-448 of DESIGN.md at caaa6d22, the sentence of issue #676 that a rule does not change only because the page breaks it, and the later Decision line of the build of #676, which names line 288 and the waiting title. The re-review text and the report of the implementer were read only as the retained excerpt, because the lane folder of #676 is gone. The proposal names this lesson as the examined one, with the diagnosis not-followed, and its own Fix asks for this merge. An exception in a design document that the approved spec binds narrows a rule with no quoted conflict, which is the mistake of this lesson. The survivor keeps its name, each incident, each source, and each prior review. It gains the exception in a design document in its applicability, its action, and its check. The cause stays an inference. The proposal has the tag spec, which is not in the vocabulary, so the survivor does not take it. The rule widens no permission, weakens no check, and adds no network or credential act.",
+      "related": [
+        "quote-the-rule-that-a-color-exception-in-a-design-document-changes",
+        "plan-condition-must-not-narrow-a-spec-rule"
+      ],
+      "followUp": {
+        "state": "not-needed",
+        "detail": "No structural check is known: only a reader can say that a general sentence of a design document covers an element, and to compare a changed text with a spec rule needs judgment or a machine-readable spec, which the project does not have."
+      }
     }
   ]
 }
 ---
-# A plan, a repair ruling, a fix brief, a findings file, a refine fix, a build sentence, a text fix after a failed reading case, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
+# A plan, a repair ruling, a fix brief, a findings file, a refine fix, a build sentence, a text fix after a failed reading case, an exception in a design document, or a text fix offered to the maintainer must not change a spec rule or its scope without a maintainer decision on the named conflict
 
 ## What happened
 
-Fourteen incidents. In #182, the plan added a link-label condition to the spec's session rule for a
+Fifteen incidents. In #182, the plan added a link-label condition to the spec's session rule for a
 runner foreground. The build followed the plan. A hand-run `celetis-flow --resume <n>` sets no
 link label, so its terminal got no board card. The Task 3 review reproduced it at the
 `sessionsOf` boundary (`hand-run resume, no link label: []`), and fix 6506cd7 also accepts a
@@ -632,6 +670,8 @@ In #537, Task 4 wrote the six blocks of the spec into the new module file `stop/
 
 In #672, the review of Task 4 found that a late answer of the chief reached a run that the maintainer had already answered. The coordinator accepted the finding. Its Finding 1.2 named three cases that must keep working. One was "an answer that the chief gives while no turn waits (a text for a running session)". Step 4 of the replay block of "You are first" in the same brief says "refused: nothing waits" for that act, and the spec refuses that step too. The re-review at b45fdf60 showed that the run held `TYPED 1` and then `ANSWER 1` when it already worked at the save. Finding 2.1 withdrew the exception for the chief, and 8fedc8af refuses the answer. The brief of Task 4 did not carry this lesson.
 
+In #676, the approved issue says that a rule of `DESIGN.md` does not change only because the page breaks it. The fix round of Task 4 (caaa6d22) kept the Ink Muted title of an issue that waits for a slot, and wrote it into the panel text of `DESIGN.md` as an exception. The report said "No written rule gave this color". Line 288 of the same document gives titles Ink. The re-review asked for the `Decision:` line, and the build then recorded it against line 288. The brief of Task 4 carried this lesson.
+
 ## Root cause
 
 Inferred, not established: in #182 the condition was added to hold out a stale status between two
@@ -701,6 +741,8 @@ In #537, inferred: the implementer put a part of the cited table into the pointe
 
 In #672, inferred: the coordinator wrote the kept cases from its own model of the command, and did not read them against the replay block. Alternative: the brief states the refusal only as a value in that block, which is easy to miss.
 
+In #676, inferred: the implementer read the list of color tokens as a summary and not as a rule. The brief carried this lesson, so this is a further recurrence of a rule that was not followed. Uncertain alternative: the earlier applicability named the approved spec, not a design document that the spec binds.
+
 ## Fix
 
 Proposed prevention (text, not enforced): when a plan states a rule that the spec states, quote
@@ -748,6 +790,10 @@ that did not name the conflict is no maintainer decision for that conflict.
 A findings file or a fix brief that names a case to keep, an exception, or a direction quotes the line
 that permits it. A replay block of a scenario is such a line, also when it gives the rule only as a value.
 
+A change that adds an exception to a design document for a value that the page already has searches the
+document for the general rule first, also in its list of tokens. The exception stands only with a
+`Decision:` line that quotes that rule and names the conflict.
+
 A text fix after a failed reading case quotes the expected act of the case and the spec sentence of
 the rule that the fix changes. It changes the rule only when the spec gives that act; else it
 corrects the case, or asks the maintainer with the named conflict.
@@ -782,7 +828,7 @@ more"). A question to the maintainer that offers a sentence for a file with no q
 rules of that file, and a fix brief that cites the answer as the maintainer decision for a sentence
 that adds a word the spec excludes (a status word in a principle that names no status). A text fix after a failed reading case that
 extends a rule to more paths than its spec sentence ("Run this check on both paths" for "After the
-run"). A task report with fewer pairs than the new text has sentences that state a spec rule. A findings file with "keep these cases working" and no quoted source beside a case.
+run"). A task report with fewer pairs than the new text has sentences that state a spec rule. A findings file with "keep these cases working" and no quoted source beside a case. "No written rule gave this" in a report that adds an exception to a design document.
 
 ## Rule
 
@@ -796,7 +842,8 @@ rules of that element cover (for example how a dialog opens, or when a process s
 after a failed reading case changes the scope of a rule that the spec or the plan keeps (wider or
 narrower), or a session
 offers the maintainer text for a file that the approved spec constrains, or a findings file or a fix brief
-names a case to keep, an exception, or a direction. Action: quote each affected spec rule, including each
+names a case to keep, an exception, or a direction, or a change adds an exception to a design document
+for a value that the page already has. Action: quote each affected spec rule, including each
 other rule of the same element that the changed mode can reach; name every mode, caller, entry
 point, card state, or act that it covers, also each member of a set that the rule names ("each
 issue card", "a running action"), and each mode that a new pass condition matches; and add a probe case for
@@ -810,7 +857,7 @@ the conflict with the quoted rule in the question. For a text fix after a failed
 the expected act of the case and the spec sentence of the changed rule; change the rule only when
 the spec gives that act, else correct the case or ask the maintainer with the named conflict. For each case to keep, exception, or direction
 of a findings file or a fix brief, quote the line of the spec, the brief, or the replay block that permits it. With no such line, leave it
-out, or get a maintainer decision. For a race between two actors, list each order of their acts with its expected result. In `implement` or `verify`, a decision recorded by `<plugin>/references/procedures/stop/decide.md` counts as the maintainer decision for a repair ruling, a fix brief, or a text fix, when its `Decision:` line quotes the spec rule and names the conflict. Check: each
+out, or get a maintainer decision. For an exception in a design document, before the edit, search the document for each general rule of the property and of the kind of element, also in a list of tokens, and quote it; when one gives another value, write a `Decision:` line that quotes the rule and names the conflict. For a race between two actors, list each order of their acts with its expected result. In `implement` or `verify`, a decision recorded by `<plugin>/references/procedures/stop/decide.md` counts as the maintainer decision for a repair ruling, a fix brief, or a text fix, when its `Decision:` line quotes the spec rule and names the conflict. Check: each
 excluded mode is one that the spec excludes too, or the plan or the ruling records a maintainer
 decision for it; a repair brief names each sibling rule with its case, and the repair's probe runs
 each case; each probe case that a fix moves from refused to passed, or the reverse, gets the same
@@ -825,7 +872,7 @@ maintainer decision; a maintainer decision covers a change of a spec rule only w
 quoted that rule and named the conflict, and the fix brief that follows it quotes the same rule;
 the task report pairs each rule that a text fix after a failed reading case changes with its spec
 sentence and the expected act of the case, and the fix gives no scope that the spec sentence lacks; each kept case,
-exception, and direction of a findings file or a fix brief has its quoted source or its decision, and the test of the fix covers each listed order.
+exception, and direction of a findings file or a fix brief has its quoted source or its decision, and the test of the fix covers each listed order; the report of an exception in a design document gives the `Decision:` line with the quoted general rule and the conflict, or names the searches that found no such rule.
 
 ## Related lessons
 
