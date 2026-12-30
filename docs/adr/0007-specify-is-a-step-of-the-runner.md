@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0013. Each issue number of this record is 
 
 ## Date
 
-2026-12-29
+2026-12-30
 
 ## Related
 
@@ -65,7 +65,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
   starts it.
 - **Its session on Claude Code gets no step text.** The command line is
   `claude --permission-mode auto -n '#<n> specify' '/feature #<n>'`. The session then asks and waits
-  as a session that the maintainer starts by hand does. On Claude Code, a step that starts while the chief is on duty also gets the step text. It has the header line `- chief: yes` and no question tool. The chief can approve the design (ADR-0224). On OpenCode, the session gets the step text in each case.
+  as a session that the maintainer starts by hand does. On Claude Code, a step that starts while the chief is on duty also gets the step text. A step of an issue with a link to a channel does too (ADR-0227). It has the header line `- chief: yes` and no question tool. The chief can approve the design (ADR-0224). On OpenCode, the session gets the step text in each case.
 - **The step end does not change.** The session starts with `run /feature #<n>`, and the job types
   `/exit` at the first idle moment after the line becomes `run /plan #<n>`,
   `stop #<n> is an epic. Each child runs its own flow.`, or `stop #<n> is closed as wontfix.`
@@ -107,7 +107,7 @@ started `claude` directly for a `specify` card (ADR-0003), with no script and no
 - A turn that moves the line and then asks loses its later acts. The skills cover the three known
   acts; a new path of `specify` that moves the line must keep the rule.
 - The session of `specify` has no step text, so the limits of that text (the merge path, no
-  promotion) reach it only through `.claude/settings.json` and the skills. A Claude Code step with the chief on duty and an OpenCode session are the exceptions (ADR-0224).
+  promotion) reach it only through `.claude/settings.json` and the skills. A Claude Code step with the chief on duty or with a link to a channel, and an OpenCode session, are the exceptions (ADR-0224, ADR-0227).
 - A session that the maintainer starts by hand, a Resume session, and a session outside herdr do
   not end by themselves.
 

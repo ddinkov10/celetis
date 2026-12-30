@@ -51,7 +51,7 @@ repair; a new run of setup does not repair it. A permission failure is a blocked
 never a missing part. Status reads `.celetis.yaml` first. With the tracker `github`, or with no
 valid config, the tracker reads go to the repository of `origin` only: its host must be
 `github.com` or a GitHub host that `gh` is logged in to, and an SSH host alias resolves by
-`ssh -G`. With the tracker `plane`, status reads the Plane server ([The Plane tracker](#the-plane-tracker)), and no GitHub host. With the tracker `local`, status reads no GitHub host, no `gh` login, and no label. With either, it
+`ssh -G`. With the tracker `plane`, status reads the Plane server ([The Plane tracker](#the-plane-tracker)), and no GitHub host. With `channels`, status also reads each channel ([The channels](#the-channels)). With the tracker `local`, status reads no GitHub host, no `gh` login, and no label. With either, it
 needs a remote `origin` with any URL, also a bare path on disk, and reports `no remote origin; add
 the remote of the project as origin` when there is none. A missing or invalid
 [`.celetis-lock.yaml`](#the-lock-file-celetis-lockyaml) is a stop. Unlike
@@ -94,6 +94,7 @@ row that matches decides the class. "The record" is
 | An invalid file, when the record lists the file or a part of it | Stop |
 | An invalid file, when the record lists nothing of it | Suggestion |
 | A missing label | Suggestion |
+| A finding of a channel ([The channels](#the-channels)) | Suggestion |
 | A missing issue field `Priority` (GitHub only) | Suggestion |
 | An issue field `Priority` that lacks an option (GitHub only) | Suggestion |
 | Issue fields that `gh` cannot read (GitHub only) | Suggestion |
@@ -831,6 +832,32 @@ the exit 6. Each finding, its class, and its remedy:
 | `the account of PLANE_API_KEY needs the role member or admin in the project <project>` | Stop | Give the account the role member or admin. |
 | `the project <project> has no state of the group <group>; add one in Plane` | Stop | Add a state of the group `started`, `completed`, or `cancelled` in the project. |
 | `the project has no such label; setup makes it`, or `a project admin makes it, or setup runs with the key of a project admin` | Suggestion | Run setup with an admin key, or ask a project admin. |
+
+## The channels
+
+With the field `channels` of `.celetis.yaml` ([Fields](configuration.md#fields-and-defaults)), `setup status`
+reads each channel with the key. The entries come from the main checkout. With no entry, it sends no request.
+
+**The key.** The only kind of channel is `azure-boards`. The engine reads its key, a personal access token of
+Azure DevOps, only from the environment variable `AZURE_DEVOPS_EXT_PAT`. One key serves each entry. The key is in
+no file of the project, and the engine prints it nowhere.
+
+**The report.** Status prints the ID of the account of the key and the `account` of each entry, so that you see a
+wrong ID:
+
+```text
+setup: channel: account of the key: <ID>
+setup: channel: <name>: account <ID, or "of the key">
+```
+
+Each channel finding is a suggestion, so it stops no work and changes no exit:
+
+| Cause | Remedy |
+| --- | --- |
+| `AZURE_DEVOPS_EXT_PAT is not set` | Set the variable for your login, then start a new terminal. |
+| `Azure answered HTTP <status>` or `Azure gave no answer`, for the account | Make a valid token for the organization of the entries. A wrong token gets HTTP 302. |
+| `the account of the key has no name` | Make sure that the token is from the account of a person. |
+| `cannot read its project` | Correct the `url` of the entry, or give the account access to the project and its work items. |
 
 ## The labels
 

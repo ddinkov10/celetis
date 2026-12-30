@@ -586,6 +586,8 @@ test('each token form exits 3 with no token', async () => {
     ['chief', 'answer', key, text, '--as', 'chief'],
     ['chief', 'order', text, '--as', 'chief'],
     ['chief', 'told', '1'],
+    ['chief', 'comment', key, text],
+    ['chief', 'comments', key],
     ['chief', 'coordinator'],
     ['chief', 'end'],
     ['coordinator', 'send', key, text, '--as', 'coordinator'],
@@ -717,3 +719,35 @@ test('an attended auto start with a live chief has the chief header', async () =
   await until('an auto start', () => w.spawns(`run-${key}`).length);
   hasChiefHeader(w, key);
 }, 120_000);
+
+test('with no chief, only a step of a linked issue has the chief header', async () => {
+  const w = await open();
+  const config = join(w.project, '.celetis.yaml');
+  const before = readText(config);
+  const entry = (project: string) =>
+    `  - {kind: azure-boards, url: "https://dev.azure.com/org/${project}", name: ${project}}\n`;
+  const commit = async (text: string) => {
+    writeFileSync(config, text);
+    await w.git(w.project, 'commit', '-am', 'set the channels');
+    await w.git(w.project, 'push', 'origin', 'main');
+  };
+  await commit(`${before}channels:\n${entry('kept')}${entry('gone')}`);
+  const link = async (key: string, project: string) => {
+    await w.celetis(w.project, 'issue', key, 'channel', `https://dev.azure.com/org/${project}/_workitems/edit/1`);
+  };
+  const plain = await newIssue(w);
+  const linked = await newIssue(w);
+  await link(linked, 'kept');
+  const quick = await w.lab.createIssue('a quick change');
+  await w.celetis(w.project, 'issue', quick, 'route', 'quick');
+  await link(quick, 'kept');
+  const stale = await newIssue(w);
+  await link(stale, 'gone');
+  await commit(`${before}channels:\n${entry('kept')}`);
+  await startRun(w, linked);
+  hasChiefHeader(w, linked);
+  for (const key of [plain, quick, stale]) {
+    await startRun(w, key);
+    expect(JSON.parse(readText(w.host(`run-${key}`, 'args')))).not.toContain('--disallowedTools');
+  }
+}, 180_000);

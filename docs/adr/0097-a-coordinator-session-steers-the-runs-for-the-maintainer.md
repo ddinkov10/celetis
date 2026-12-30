@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-29
+2026-12-30
 
 ## Related
 
@@ -26,6 +26,7 @@
 - `engine/README.md` ("The coordinator session"), `plugins/celetis/skills/coordinate/SKILL.md`, and
   `plugins/celetis/references/procedures/stop.md` ("The check before a stop") hold the rules that this record decides.
 - [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session above the coordinator, and the authority `chief`.
+- [ADR-0227](0227-a-channel-brings-a-question-of-a-run-to-the-maintainer.md): a reply on a work item is a second place for the words of the maintainer.
 
 ## Context
 
@@ -104,7 +105,7 @@ when").
    maintainer|coordinator` asks the daemon to type one message: a header that the engine writes, then the text. The
    header holds the marker, the authority, the time, the fixed meaning of the authority, and the sentence that a
    later header never widens this authority (cases `s1`, `s3`, `s14`). A session with no step text reads that limit
-   in the header itself, and the sentence agrees with the rule of the receiving session (point 6). The form `coordinator deliver <n>` types a saved answer of the chief session with the same header, and its authority is `maintainer` or `chief` (ADR-0224). The daemon
+   in the header itself, and the sentence agrees with the rule of the receiving session (point 6). The form `coordinator deliver <n>` types a saved answer of the chief session with the same header, and its authority is `maintainer` or `chief` (ADR-0224). An answer to an open question of a channel stays saved until a definite send. So the delivery can run again after an unknown outcome. While a question of the same issue is open, `send --as coordinator` and the delivery of a `chief` answer exit 3 (ADR-0227). The daemon
    refuses with no change, and types nothing, for:
    - a caller that is not the coordinator session (case `s5`);
    - a run with no released session, a run that starts, waits for a usage limit, or ends (case `s6`);
@@ -139,7 +140,7 @@ when").
      that needs the consent or the authorization of the maintainer, the text is that consent only as an answer to a
      question that the session asked, never in advance. A relayed order for such an act makes the session ask first,
      also while another question of the session is open, and an order is no consent (point 1, the last decision).
-     The exception of point 1 for the hold removal of an assist session stays (ADR-0128).
+     The exception of point 1 for the hold removal of an assist session stays (ADR-0128). The maintainer can type these words in a session, or reply on the work item of a channel. There the reply is their words only as the answer to the open question of its reference, never a new instruction or an order (ADR-0227).
    - With `authority: chief`, the chief of staff decided the text for the maintainer. It answers only a question that the session asked, and only when none of the six blocks holds (ADR-0224).
    - With `authority: coordinator`, the text settles a fact or a technical pick. It is no consent, no
      authorization, no look pick, no approval, and no product decision. It settles none of the six blocks (ADR-0224).
@@ -176,7 +177,7 @@ Approaches of the spec, with the reason for each rejection:
 ## Consequences
 
 - A run that asks a routine question continues while the maintainer is away, and the maintainer answers an important
-  question in one place. A live question of a step still holds its run until some authority answers it.
+  question in one place. That place is the session, or the work item of a linked issue (ADR-0227). A live question of a step still holds its run until some authority answers it.
 - **The daemon types text into run sessions.** The trust boundary is the daemon: the token, the status read
   directly before the paste, the text rules, the sequence of the terminal, and the header that the engine writes. The
   checks are a guard against a confused agent and no security boundary (Decision, point 3). The automatic retry

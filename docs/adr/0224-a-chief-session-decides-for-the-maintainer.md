@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-29
+2026-12-30
 
 ## Related
 
@@ -23,6 +23,7 @@
   - [ADR-0166](0166-an-interactive-opencode-session-starts-on-the-configured-model-and-a-usage-block-needs-that-model.md) and [ADR-0175](0175-a-session-starts-only-on-a-host-that-the-project-is-wired-for.md): the interactive sessions.
   - [ADR-0177](0177-the-celetis-source-runs-its-own-engine-and-skills.md): the commands that run the trunk copy.
   - [ADR-0194](0194-the-sessions-of-a-celetis-source-follow-the-trunk-copy.md): the sessions that have a start revision.
+- [ADR-0227](0227-a-channel-brings-a-question-of-a-run-to-the-maintainer.md): a channel brings a question of a run to a work item.
 - [ADR-0225](0225-work-without-the-maintainer-goes-through-the-chief.md): no unattended mode, the duty of the chief, the resume of auto mode, and the acceptance.
 - `plugins/celetis/skills/chief/SKILL.md`, `plugins/celetis/references/procedures/stop/chief.md`, `plugins/celetis/references/procedures/stop/check.md`, "The source of an answer", and `engine/README.md`, "The chief session", hold the rules that this record decides.
 
@@ -40,12 +41,12 @@ The maintainer talked to the coordinator session, and that session brought each 
 
 The maintainer picked approach B on 2026-12-28. The maintainer wrote that the coordinator has the goal "to be like an operator in the factory itself". "The chief is a step above." The maintainer also picked a new authority for the decisions of the chief.
 
-1. **A chief session above the coordinator.** `celetis chief` opens it in a tab `Chief`, and the coordinator first when none lives. The maintainer talks to it. The coordinator stays the one session that sends text into a run and that changes the queue.
+1. **A chief session above the coordinator.** `celetis chief` opens it in a tab `Chief`, and the coordinator first when none lives. The maintainer talks to it, or replies on the work item of a linked issue (ADR-0227). The coordinator stays the one session that sends text into a run and that changes the queue.
 2. **What the chief decides.** It decides each question of a run for which none of the six blocks of `stop/blocks.md`, "What still blocks", holds. The blocks and the holds go to the maintainer. The allow for the removal of a hold goes there too. So does the approval of a command that a guard of the host refused. The chief also orders the starts, the resumes, the queue changes, and the acceptance of a finished epic (ADR-0225). An assist run and `daemon auto on|off` need a direct order of the maintainer. So does a steering text that changes what gets built. So does each start, resume, or retry of the lane `quick`, and each queue change that starts it. Only a person starts that lane (ADR-0221). `chief resume` needs no order, because the daemon holds its rules (ADR-0225).
 3. **A third authority.** A message into a run has the authority `maintainer`, `chief`, or `coordinator`, from wide to narrow. A `chief` answer is an approval, a consent, a pick, or a product decision only when the run asked that question and no block holds. The run checks the blocks itself, so one wrong judgment of the chief alone does not pass a block. A `coordinator` text settles no block in any project.
-4. **The guard of an answer.** Only the chief session can save a `chief` answer: the daemon checks its token, and `coordinator send` takes no authority `chief`. The daemon saves the answer before it tells the coordinator. It types the answer with its header one time. It types it only into the run session for which the chief saved it, and only for the same coordinator process. The token is a guard against a confused agent. It is no security boundary (ADR-0097).
+4. **The guard of an answer.** Only the chief session can save a `chief` answer: the daemon checks its token, and `coordinator send` takes no authority `chief`. The daemon saves the answer before it tells the coordinator. While a question of the same issue is open in a channel, no `chief` answer is saved (ADR-0227). The daemon types each saved answer with its header one time, with one exception. After an unknown outcome, only an answer to a channel question stays saved, and the daemon can type that answer again. The daemon types an answer only into the run session for which the chief saved it, and only for the same coordinator process. The token is a guard against a confused agent. It is no security boundary (ADR-0097).
 5. **The maintainer hears each decision.** The daemon saves an entry for each `chief` answer and order, and for each `coordinator send --as coordinator` while a chief lives. The chief lists the open entries at each message of the maintainer. An entry stays over a restart of the daemon and of each session, so a report that a session lost comes again.
-6. **A question that the chief can read.** A step that starts while the chief is on duty (ADR-0225) gets the header line `- chief: yes`. It asks in the text of its message and ends the turn, and on Claude Code its session has no question tool. It takes the hand-built path for a look decision and makes no pick. A `quick` step and an `assist` session get no line and ask as before. An acceptance run of a chief gets the line (ADR-0225).
+6. **A question that the chief can read.** A step that starts while the chief is on duty gets the header line `- chief: yes` (ADR-0225). A step of an issue with a link to a channel gets it too (ADR-0227). It asks in the text of its message and ends the turn, and on Claude Code its session has no question tool. It takes the hand-built path for a look decision and makes no pick. A `quick` step and an `assist` session get no line and ask as before. An acceptance run of a chief gets the line (ADR-0225).
 
 ## Constitution
 

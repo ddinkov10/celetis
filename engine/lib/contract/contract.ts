@@ -225,7 +225,8 @@ export type IssueArgument =
   | 'key'
   | 'branch'
   | 'domains'
-  | 'level';
+  | 'level'
+  | 'link';
 type ActDeclaration = Readonly<{
   words: readonly string[];
   flags: readonly Flag[];
@@ -294,6 +295,17 @@ export const issueActs = {
     prerequisite: 'open',
     writes: 'an `Effort: <step> <model> <level>` comment ("What lives on the issue", "Effort"); no label change',
   },
+  channel: {
+    words: ['channel', '<url>|none'],
+    flags: [],
+    read: false,
+    names: { '<url>|none': 'link' },
+    argument: 'link',
+    purpose:
+      'Links an issue to a work item of a channel, or with `none` ends the link. The maintainer gives the URL, never an agent.',
+    prerequisite: 'open; `.celetis.yaml` names a channel',
+    writes: 'a `Channel: <url>` or `Channel: none` comment; no label change',
+  },
   create: {
     words: ['create', '<file>'],
     flags: [],
@@ -312,10 +324,10 @@ export const issueActs = {
     read: false,
     argument: 'file',
     purpose:
-      'Posts a file as a comment on an issue, with the files of `attach` uploaded. It refuses a file whose first line is a lifecycle heading, `## Held`, `## Released`, or the effort marker, and names the act for that write.',
+      'Posts a file as a comment on an issue, with the files of `attach` uploaded. It refuses a file whose first line is a lifecycle heading or a mark that an act writes, and names that act.',
     prerequisite: 'an issue, open or closed; not a pull request',
     writes:
-      'the file as a comment, with each `--attach` file uploaded (the flag repeats, at most 50 times); it refuses a first line that is a lifecycle heading, `## Held`, `## Released`, or the effort marker',
+      'the file as a comment, with each `--attach` file uploaded (the flag repeats, at most 50 times). It refuses a first line that is a lifecycle heading, `## Held`, or `## Released`. It refuses the effort marker and the channel line',
   },
   view: {
     words: ['view'],
@@ -837,7 +849,7 @@ export const commands: readonly Entry[] = [
       form('coordinator status', [], {
         ...reads,
         purpose:
-          'Reads the status object of the daemon as one JSON line, with the runs that need a decision. Each run row holds `attention`, the state that needs a decision (`dialog`, `turn-ended`, or `quota-wait`) or null.',
+          'Reads the status object of the daemon as one JSON line, with the runs that need a decision. Each run row holds `attention`, the state that needs a decision (`dialog`, `turn-ended`, or `quota-wait`) or null. The field `errand` lists the issues of a chief that the daemon opened for one item of a channel, else it is null.',
       }),
       form('coordinator read <n>', [], {
         ...reads,
@@ -845,7 +857,7 @@ export const commands: readonly Entry[] = [
       }),
       form('coordinator send <n> <file>', [required('--as', 'maintainer|coordinator')], {
         ...changes,
-        purpose: `Types the text of a file into the session of the live run of an issue, as the maintainer or as the coordinator. It types a header line with the authority and the time, then the text of the file with one final newline removed. It prints \`coordinator: sent to #<n> as <authority>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.usage} when the file cannot be read or is not valid UTF-8. It also exits ${exits.usage} when the file holds an empty text or a text of more than 4096 characters. It exits ${exits.usage} when the file holds a control character other than a newline or a tab. It exits ${exits.prerequisite} when the caller is not the coordinator session, or the issue has no live run with a released session. It also exits ${exits.prerequisite} when the run starts, waits for a usage limit, ends, or gets its exit request. It exits ${exits.prerequisite} when the session shows a dialog. It exits ${exits.blocked} when the hc status cannot be read or the outcome of the send is unknown.`,
+        purpose: `Types the text of a file into the session of the live run of an issue, as the maintainer or as the coordinator. It types a header line with the authority and the time, then the text of the file with one final newline removed. It prints \`coordinator: sent to #<n> as <authority>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.usage} when the file cannot be read or is not valid UTF-8. It also exits ${exits.usage} when the file holds an empty text or a text of more than 4096 characters. It exits ${exits.usage} when the file holds a control character other than a newline or a tab. It exits ${exits.prerequisite} when the caller is not the coordinator session, or the issue has no live run with a released session. It also exits ${exits.prerequisite} when the run starts, waits for a usage limit, ends, or gets its exit request. It exits ${exits.prerequisite} when the session shows a dialog. With \`--as coordinator\`, it also exits ${exits.prerequisite} while a question of the issue is open in the channel. It exits ${exits.blocked} when the hc status cannot be read or the outcome of the send is unknown. It also exits ${exits.blocked}, with each authority, when the daemon cannot read its record of the channel, and sends nothing.`,
       }),
       form('coordinator end <n>', [], {
         ...changes,
@@ -857,7 +869,7 @@ export const commands: readonly Entry[] = [
       }),
       form('coordinator deliver <n>', [], {
         ...changes,
-        purpose: `Types the saved answer of the chief session for issue <n> into the session of its run, one time. The header has the authority of the saved answer. It prints \`coordinator: delivered the answer for #<n>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} with no saved answer, and when the run or its session changed after the answer. It also exits ${exits.prerequisite} when the question of the answer no longer waits, and then it drops the answer and its open entry. It has the send checks and the exit classes of \`coordinator send\`.`,
+        purpose: `Types the saved answer of the chief session for issue <n> into the session of its run, one time. The header has the authority of the saved answer. It prints \`coordinator: delivered the answer for #<n>\` and exits ${exits.done}. It sends only from the coordinator session (\`CELETIS_COORDINATOR\`). It exits ${exits.prerequisite} with no saved answer, and when the run or its session changed after the answer. It also exits ${exits.prerequisite} when the question of the answer no longer waits, and then it drops the answer and its open entry. While a question of the issue is open in the channel, it exits ${exits.prerequisite} for a saved answer of the authority \`chief\` and sends nothing. That answer stays saved, and an answer of the maintainer replaces it. An answer of the maintainer stays saved until a definite send. Then a second call after an unknown outcome sends only at the same ended turn. It has the send checks and the exit classes of \`coordinator send\`. So it also exits ${exits.blocked}, with each authority, when the daemon cannot read its record of the channel, and sends nothing.`,
       }),
     ],
     `Each form sends one request to the master daemon of the repository of the current folder and returns at its answer. With no daemon, it exits ${exits.prerequisite} and starts nothing. It exits ${exits.prerequisite} when the daemon runs another revision of the engine, and ${exits.blocked} when the daemon does not answer or the outcome is unknown. Any other form exits ${exits.usage} with the usage line. \`engine/README.md\`, "The coordinator session", gives the rules`,
@@ -873,16 +885,16 @@ export const commands: readonly Entry[] = [
       }),
       form('chief end', [], {
         ...changes,
-        purpose: `Sends the chief home. The daemon asks the chief session to exit at an ended turn, and opens it no more. Auto mode and the coordinator session stay as they are. It prints \`chief: sent the chief home; the daemon opens it no more\` and exits ${exits.done}, also for a second call. \`/exit\` is no \`chief end\`. With \`--agent\`, only the chief session runs it, and only when the maintainer sends it home.`,
+        purpose: `Sends the chief home. The daemon asks the chief session to exit at an ended turn, and opens it no more. One exception holds for an item of an issue with a link to a channel. The daemon opens the chief for that item at most 3 times. Auto mode and the coordinator session stay as they are. It prints \`chief: sent the chief home; the daemon opens it again only for an item of a channel\` and exits ${exits.done}, also for a second call. \`/exit\` is no \`chief end\`. With \`--agent\`, only the chief session runs it, and only when the maintainer sends it home.`,
       }),
       form('chief status', [], {
         ...reads,
         purpose:
-          'Prints one JSON line with `chief` and `coordinator`, whether each session lives, and `entries`, each open entry of the record of the decisions. The field `stage` is the state of the chief. The field `opens` counts the opens of the daemon in 24 hours. The field `auto` is auto mode, and `together` says whether both started by `chief --auto`. The field `failures` holds the failed runs. The field `resume` says whether a resume is possible, and why not.',
+          'Prints one JSON line with `chief` and `coordinator`, whether each session lives, and `entries`, each open entry of the record of the decisions. The field `stage` is the state of the chief. The field `opens` counts the opens of the daemon in 24 hours. The field `auto` is auto mode, and `together` says whether both started by `chief --auto`. The field `failures` holds the failed runs. The field `resume` says whether a resume is possible, and why not. The field `errand` lists the issues of a chief that the daemon opened for one item of a channel, else it is null.',
       }),
       form('chief answer <n> <file>', [required('--as', 'maintainer|chief')], {
         ...changes,
-        purpose: `Saves the text of a file as the answer to the open question of the run of issue <n>. Then it tells the coordinator session that the answer is ready. It prints \`chief: saved the answer for #<n> as <authority>\` and exits ${exits.done}. It has the checks of \`coordinator send\`: the text rules, the live run, the dialog, and the exit classes. With \`--as chief\`, it also exits ${exits.prerequisite} when no ended turn of the run waits, and saves nothing. A newer answer for the issue replaces the saved one.`,
+        purpose: `Saves the text of a file as the answer to the open question of the run of issue <n>. Then it tells the coordinator session that the answer is ready. It prints \`chief: saved the answer for #<n> as <authority>\` and exits ${exits.done}. It has the checks of \`coordinator send\`: the text rules, the live run, the dialog, and the exit classes. With \`--as chief\`, it also exits ${exits.prerequisite} when no ended turn of the run waits, and saves nothing. It does the same while a question of the issue is open in the channel. With each authority, it exits ${exits.blocked} when the daemon cannot read its record of the channel, and saves nothing. A newer answer for the issue replaces the saved one.`,
       }),
       form('chief order <file>', [required('--as', 'maintainer|chief')], {
         ...changes,
@@ -895,6 +907,14 @@ export const commands: readonly Entry[] = [
       form('chief coordinator', [], {
         ...changes,
         purpose: `Opens a coordinator session when none lives. It prints \`chief: opened the coordinator session of the daemon PID <pid> in the tab Coordinator\` or \`chief: a coordinator session runs; its tab Coordinator is at the front\`; both exit ${exits.done}.`,
+      }),
+      form('chief comment <n> <file>', [optional('--question'), optional('--notice')], {
+        ...changes,
+        purpose: `Posts the text of a file as a comment on the work item of the link of issue <n>. The daemon adds a mention of the maintainer and a footer. It accepts the comment, then posts it, and tells the result with a note in the chief session. It prints \`chief: accepted the <form> for #<n>; its reference is <reference>\` and exits ${exits.done}. With \`--question\`, the comment is the question of the ended turn that waits. With \`--notice\`, it tells that the run waits or ended with a hold, and it takes no reply. With no option, it is a reply under the newest question of the issue. It exits ${exits.usage} for a text that breaks the text rules of \`coordinator send\`, holds a mention, or ends with the form of the footer. It exits ${exits.prerequisite} when the issue has no link to an entry of \`channels\`, or when the daemon has no key in \`AZURE_DEVOPS_EXT_PAT\`. With \`--question\`, it also exits ${exits.prerequisite} when no ended turn waits or that turn has a question. The same holds when the work item has an open question. With \`--notice\`, it also exits ${exits.prerequisite} when the run does not wait and has no hold, or when that wait has a notice. With no option, it also exits ${exits.prerequisite} when the issue has no posted question in the record. In each form, it exits ${exits.blocked} when the daemon cannot read its record of the channel, and accepts nothing.`,
+      }),
+      form('chief comments <n>', [], {
+        ...reads,
+        purpose: `Reads the comments of the work item again. Then it prints one JSON line. Its \`question\` is the newest question of issue <n> in the channel, and its \`comments\` are the comments of the maintainer after it. The question has its \`reference\`, \`text\`, and \`state\`, and \`closed\` says why it closed. It exits ${exits.done}. It exits ${exits.prerequisite} when the record has no question of the issue, and ${exits.blocked} when the channel does not answer. It also exits ${exits.blocked} when the daemon cannot read its record of the channel.`,
       }),
       form('chief resume', [], {
         ...changes,

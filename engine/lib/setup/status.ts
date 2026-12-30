@@ -19,6 +19,7 @@ import { runGit } from '../process/git.ts';
 import { run } from '../process/process.ts';
 import { type Choice, planeConnection, services } from '../services/services.ts';
 import { fits } from '../state/schemas.ts';
+import { readChannels } from './channel.ts';
 import { domainsFinding } from './domains.ts';
 import { checkoutLine, type Finding, findingLine, importTarget, isStop, statusReport, type Target } from './finding.ts';
 import { planeFindings, planePlace, readPlane } from './plane.ts';
@@ -717,6 +718,11 @@ export async function setupStatus(operation: Operation): Promise<ExitCode> {
   if (origin !== null) await status.tracker(origin, config ?? freshChoice);
   const place = planePlace(config, validConfig(checkout.main));
   if (place !== null) await status.plane(place);
+  const channels = validConfig(checkout.main)?.channels ?? [];
+  const transport = { fetch: (url: string, init: RequestInit) => fetch(url, init), now: () => Date.now() };
+  const channelReads = await readChannels(channels, process.env.AZURE_DEVOPS_EXT_PAT, transport);
+  status.findings.push(...channelReads.findings);
+  for (const line of channelReads.lines) out(line);
   const { lines: report, code } = statusReport(
     status.findings,
     status.stops,

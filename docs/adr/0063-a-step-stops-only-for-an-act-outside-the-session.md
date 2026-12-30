@@ -2,7 +2,7 @@
 
 ## Date
 
-2026-12-29
+2026-12-30
 
 ## Related
 
@@ -164,7 +164,7 @@ tab of `/permissions`, or a message that names the exact action. Codex: its own 
 - **The sort is judgment.** A step can still make a hold for agent work, or ask a live question for
   an act outside the session. The list of class 3 and its examples limit this; the engine cannot
   check it.
-- **A live question holds the queue** until an answer comes (accepted, decision 1). With no chief session, only the maintainer answers, and if the maintainer is away, nothing else moves. A chief session answers each question for which no block holds (ADR-0224).
+- **A live question holds the queue** until an answer comes (accepted, decision 1). With no chief session, only the maintainer answers, and if the maintainer is away, nothing else moves. For an issue with a link to a channel, the daemon opens a chief. The chief posts the question on the work item, and the maintainer can answer there (ADR-0227). A chief session answers each question for which no block holds (ADR-0224).
 - **A general "yes" does not lift a Claude Code block.** The question names the exact action. A
   wrong answer form gives a second refusal and a hold.
 - **A Codex session with the approval policy `never`** cannot show an approval prompt, so its guard

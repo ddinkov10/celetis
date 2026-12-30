@@ -117,15 +117,20 @@ type ChiefStatus = {
   together: boolean;
   failures: RunFailure[];
   resume: { possible: boolean; why: string | null };
+  errand: string[] | null;
 };
 export type Kind = 'chief' | 'coordinator';
 
-export const open = async (autoLanes = '[]') => {
+export const open = async (
+  autoLanes = '[]',
+  prepare?: (lab: ReturnType<typeof openLab>) => Promise<{ config: string; env: string[] }>,
+) => {
   lab = openLab({ claude });
   const opened = lab;
   const { fixture, project, git, celetis, exec, inLab } = opened;
   writeFileSync(join(fixture, 'fake-host.cjs'), fakeHost);
   await opened.createProject('');
+  const added = await prepare?.(opened);
   writeFileSync(join(project, '.gitignore'), '.celetis/\n');
   await git(project, 'commit', '-am', 'track the settings');
   await celetis(
@@ -143,14 +148,17 @@ export const open = async (autoLanes = '[]') => {
   );
   writeFileSync(
     join(project, '.celetis.yaml'),
-    `${readFileSync(join(project, '.celetis.yaml'), 'utf8')}maxAgents: 5\nautoLanes: ${autoLanes}\n`,
+    `${readFileSync(join(project, '.celetis.yaml'), 'utf8')}maxAgents: 5\nautoLanes: ${autoLanes}\n${added?.config ?? ''}`,
   );
   await git(project, 'add', '-A');
   await git(project, 'commit', '-m', 'configure');
   await git(project, 'push', 'origin', 'main');
-  await celetis(project, 'daemon', 'start');
 
   const engine = (args: string[]) => bunArgs(join(checkout, 'engine/celetis'), ['--agent', 'claude', ...args]);
+  const startDaemon = () =>
+    inLab(project, 'env', ...(added?.env ?? []), process.execPath, ...engine(['daemon', 'start']));
+  await startDaemon();
+
   const cli = (...args: string[]) => exec(project, process.execPath, ...engine(args));
   const record = (kind: Kind) =>
     JSON.parse(readText(join(project, `.git/celetis/daemon/${kind}.json`)) || 'null') as {
@@ -159,6 +167,7 @@ export const open = async (autoLanes = '[]') => {
       barrier: { pid: number; start: string };
       session: string | null;
       mode?: string;
+      errand?: true;
       usage?: { id: string; sessionId: string | null };
     } | null;
   const as = (kind: Kind, ...args: string[]) => {
@@ -206,6 +215,7 @@ export const open = async (autoLanes = '[]') => {
     fixture,
     project,
     celetis,
+    startDaemon,
     git,
     cli,
     as,

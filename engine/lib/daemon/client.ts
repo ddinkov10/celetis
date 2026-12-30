@@ -229,6 +229,8 @@ const sessionLimits: Partial<Record<SessionRequest['kind'], number>> = {
   'chief-coordinator': 240_000,
   'chief-order': 420_000,
   'chief-answer': 420_000,
+  'chief-comment': 420_000,
+  'chief-comments': 420_000,
   'coordinator-pass': 420_000,
   'coordinator-deliver': 420_000,
 };

@@ -88,6 +88,7 @@ export type Resolution = Readonly<{
   authority: RecoveryAuthority;
   decided: EffortDecision | null;
   prompt: string;
+  linked: boolean;
 }>;
 export type QuotaWait = Readonly<
   | {
@@ -221,6 +222,7 @@ export type Event =
       next: Next;
       decided: EffortDecision | null;
       authority: RecoveryAuthority | null;
+      linked: boolean;
       line: string;
       recovery: QuotaRecovery | null;
     }>
@@ -667,7 +669,15 @@ function resolve(state: StateOf<'resolving'>, event: EventOf<'resolved'>, run: R
     state: {
       kind: 'selecting',
       issue,
-      resolution: { operation: event.operation, config, next, authority, decided: event.decided, prompt },
+      resolution: {
+        operation: event.operation,
+        config,
+        next,
+        authority,
+        decided: event.decided,
+        prompt,
+        linked: event.linked,
+      },
     },
     effects: finished,
   };

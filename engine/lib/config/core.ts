@@ -7,7 +7,7 @@ import { levels, models, reviewerLevels } from '../workflow/effort.ts';
 import { autoLaneNames, lanes, type Step, steps } from '../workflow/workflow.ts';
 
 export const bunFloor = '1.4.4';
-export const configSchema = 13;
+export const configSchema = 14;
 
 type Path = (string | number)[];
 
@@ -341,6 +341,67 @@ function entries<T extends z.ZodType>(key: z.ZodType<string>, entry: T) {
 
 const domains = entries(domainName, domainText);
 
+const channelUrlLine = 'need https://dev.azure.com/<organization>/<project>, with an optional final /';
+const channelNameLine = 'need one line of 1 to 60 characters, with no space at an end';
+const channelAccountLine = 'need 1 to 128 of the characters A-Z, a-z, 0-9, ., _, or -';
+const channelPlaceLine = 'one project is named two times';
+const channelOrganizationLine = 'need one organization for all the channels';
+const channelUrl = /^https:\/\/dev\.azure\.com\/([^/?#@\s\\\p{Cc}]+)\/([^/?#@\s\\\p{Cc}]+)\/?$/u;
+
+const decodedPart = (raw: string): string | null => {
+  let part: string;
+  try {
+    part = decodeURIComponent(raw);
+  } catch {
+    return null;
+  }
+  return part !== '' && part === part.trim() && part !== '.' && part !== '..' && !/[/\\?#\p{Cc}]/u.test(part)
+    ? part
+    : null;
+};
+
+export function channelPlace(url: string): { organization: string; project: string } | null {
+  const match = channelUrl.exec(url);
+  if (!match) return null;
+  const organization = decodedPart(match[1] ?? '');
+  const project = decodedPart(match[2] ?? '');
+  return organization && project ? { organization, project } : null;
+}
+
+const channelEntry = z.strictObject({
+  kind: z.literal('azure-boards'),
+  url: z.string().refine((url) => channelPlace(url) !== null, channelUrlLine),
+  name: z
+    .string()
+    .refine(
+      (name) =>
+        [...name].length >= 1 && [...name].length <= 60 && name.trim() === name && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(name),
+      channelNameLine,
+    ),
+  account: z
+    .string()
+    .regex(/^[A-Za-z0-9._-]{1,128}$/)
+    .optional(),
+});
+
+export type ChannelEntry = Frozen<z.output<typeof channelEntry>>;
+
+const channels = z.array(channelEntry).superRefine((entries, ctx) => {
+  const places = new Set<string>();
+  let organization: string | undefined;
+  entries.forEach((entry, index) => {
+    const place = channelPlace(entry.url);
+    if (!place) return;
+    const key = [place.organization, place.project].map((part) => part.toLowerCase());
+    if (places.has(key.join('/')))
+      ctx.addIssue({ code: 'custom', message: channelPlaceLine, path: [index, 'url'], input: entry.url });
+    places.add(key.join('/'));
+    if (organization !== undefined && organization !== key[0])
+      ctx.addIssue({ code: 'custom', message: channelOrganizationLine, path: [index, 'url'], input: entry.url });
+    organization ??= key[0];
+  });
+});
+
 export const configShape = z.strictObject({
   schema: z.number(),
   tracker: z.enum(['github', 'local', 'plane']),
@@ -357,6 +418,7 @@ export const configShape = z.strictObject({
   pushLanes: z.boolean().optional(),
   trunk: z.string().refine(trunkName).optional(),
   domains: domains.optional(),
+  channels: channels.optional(),
   suite: nulFree.optional(),
   custom: entries(z.string().regex(skillName), nulFree).optional(),
   codexProfiles: entries(z.string().min(1), hostProfile).optional(),
@@ -400,6 +462,11 @@ const leaves: [pattern: string, line: (value: unknown) => string][] = [
   ['suite', textLine],
   ['custom.*', textLine],
   ['domains.*', () => domainTextLine],
+  ['channels', () => 'need a list of channel entries'],
+  ['channels.*.kind', () => 'invalid value'],
+  ['channels.*.url', () => channelUrlLine],
+  ['channels.*.name', () => channelNameLine],
+  ['channels.*.account', () => channelAccountLine],
   ['codexProfiles.*.reviewer.rank', integerLine],
   ['codexProfiles.*.reviewer.effort', () => 'invalid value'],
   ['opencodeProfiles.*.reviewer.rank', integerLine],
@@ -423,6 +490,7 @@ function configError(issue: z.core.$ZodIssue, value: unknown, prefix: Path = [])
   }
   if (issue.code === 'invalid_key' && at(path, 'custom.*')) return new ConfigError(path, skillLine);
   if (issue.code === 'invalid_key' && at(path, 'domains.*')) return new ConfigError(path, domainNameLine);
+  if (issue.code === 'custom' && at(path, 'channels.*.url')) return new ConfigError(path, issue.message);
   if (issue.code === 'invalid_key' && inProfiles(path, '*'))
     return new ConfigError(path.slice(0, 1), 'runtime keys must be nonempty');
   const parent = child(value, path.slice(0, -1));

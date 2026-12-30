@@ -556,9 +556,9 @@ export function createIo(place: Place, input: RunInput, options: Options, from: 
     const { lineOf } = await import('../resolver/lines.ts');
     const keeps =
       permit && (async (lane: string) => lane === permit.lane && permitHolds(current.checkout.main as string, permit));
-    const { next, decided, authority, stderr } = await nextIssue(n, current, abort, keeps);
+    const { next, decided, authority, linked, stderr } = await nextIssue(n, current, abort, keeps);
     process.stderr.write(stderr);
-    return { next, decided, authority, line: lineOf(n, next) };
+    return { next, decided, authority, linked, line: lineOf(n, next) };
   };
   const blockedText = (blocked: readonly QuotaBlock[]) =>
     blocked
@@ -1690,7 +1690,7 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
       say(error.message);
       return undefined;
     });
-  const { next, decided, authority, line } = await nextOf(n, current, halt.signal, permit);
+  const { next, decided, authority, linked, line } = await nextOf(n, current, halt.signal, permit);
   stopped();
   return {
     kind: 'resolved',
@@ -1699,6 +1699,7 @@ async function resolving(at: StateOf<'resolving'>, io: Io): Promise<EventOf<Own[
     next,
     decided,
     authority,
+    linked,
     line,
     recovery: bound,
   };
@@ -1978,7 +1979,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   }
   const { stopped, requireStart, removal, say, hooks } = io;
   const { main, root, state } = io.place;
-  const { operation: current, config, next, authority, decided, prompt } = at.resolution;
+  const { operation: current, config, next, authority, decided, prompt, linked } = at.resolution;
   const { step } = next;
   const issue = at.issue.number;
   const { override } = at.issue;
@@ -1986,7 +1987,7 @@ async function preparing(at: StateOf<'preparing'>, io: Io): Promise<EventOf<Own[
   const stepHost = at.host;
   const adapter = hostAdapter(stepHost);
   const sessionId = adapter.startId();
-  const chief = sessionChief(hooks.chief(), next.lane);
+  const chief = sessionChief(hooks.chief() || linked, next.lane);
   const prepared = await preflight(async () => {
     stopped();
     await requireStart(issue, stepHost, current.checkout.cwd, { kind: 'step', step });

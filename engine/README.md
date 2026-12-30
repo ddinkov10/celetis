@@ -1057,7 +1057,10 @@ the chief process each 2 seconds:
   `celetis daemon status` give the line. Only `celetis chief` or `celetis chief --auto` opens the
   chief again.
 - **`home` with a live chief.** The daemon sends the exit request of the host after a turn ended.
-  It sends it again after the grace when the session still lives.
+  It sends it again after the grace when the session still lives. A chief with the mark of an open for
+  one item stays until its items end.
+- **`home` with no chief.** The daemon opens the chief only for an item of a channel ("The open for one
+  item" in [The channel](#the-channel)).
 
 `celetis chief end` sets `home`. An `/exit` in the tab does not: the daemon then opens the chief
 again. Only a definite end of the process counts: a failed read opens nothing. The same holds when a
@@ -1066,7 +1069,7 @@ and the stage is `closed`, because the daemon sees no chief. An open by a person
 It does not end a session of the old record.
 
 A start of the daemon that takes no work over is `COMPUTER_RESTARTED` in the record. A live chief
-with no `duty.json` gets the state `wanted`. With a damaged `duty.json`, the daemon starts, opens
+with no `duty.json` gets the state `wanted`, unless it has the mark of an open for one item. With a damaged `duty.json`, the daemon starts, opens
 nothing, and keeps the file, and each form that reads it exits 6.
 
 **The resume after a failed run.** An auto run that ends with a code other than 0 while auto mode is on
@@ -1120,7 +1123,8 @@ refusal ends when the record ends or 10 seconds pass.
 that starts with a live chief and no live coordinator session types the note too.
 
 **The questions of a step.** A step that starts while the duty is `wanted` gets the line `- chief: yes` in its header, so it asks its questions as text. On Claude Code, the start removes the
-question tool, and `specify` gets the step text too. A new step, the next step of a run, and a quota retry each read the duty again. The engine saves the flag as `chief` in the
+question tool, and `specify` gets the step text too. A step of an issue with a link to an entry of
+`channels` gets the same line with no duty. A new step, the next step of a run, and a quota retry each read the duty again. The engine saves the flag as `chief` in the
 session record. So `run resume <n>` starts the session with the same line and arguments, also after
 the chief ended. The lane `quick` and `assist` get no line.
 The run kind `accept` gets the header of `acceptHeader` with this line and has no session record.
@@ -1134,6 +1138,107 @@ session has.
 
 **Limit.** In a permission mode that asks for each command, a send of the chief or the coordinator
 waits for the maintainer in that tab.
+
+## The channel
+
+An entry of `channels` in `.celetis.yaml` lets the chief session ask the maintainer on a work item of
+another tracker. The act `issue <n> channel <url>` links an issue to its work item. The desk
+(`engine/lib/channel/desk.ts`) of the daemon posts the comments, reads the replies, and closes the
+questions. Only `engine/lib/channel/azure.ts` knows the server. The daemon reads `channels` from the main
+checkout and the key from `AZURE_DEVOPS_EXT_PAT` of its environment. It writes the key to no file and
+no log. With no key, it starts as usual, and `chief comment` exits 3.
+
+**The record.** `daemon/questions.json` (`engine/lib/channel/questions.ts`) holds each comment of the
+daemon with its reference, its wait, and its post. It also holds the replies of the maintainer and the
+ends of runs with a hold. It holds the notes that no chief session has yet, and the opens of the chief for
+each item. A closed question stays in a list until the daemon told each other wait that the work item is
+free. The list keeps the runs that a pass could not read, so one such run delays no other note. The desk
+is its one writer. A question or a notice keeps the work item and the account of its first post, also when its entry leaves
+`channels`. A closed question leaves the record after 24 hours. With no `channels`, the daemon makes
+no request and no record.
+
+**The comments.** `chief comment` has three forms:
+
+- **`--question`** is for the ended turn that waits. A wait has at most one question, and a work item
+  has at most one open question.
+- **`--notice`** tells that a run waits or ended with a hold. The daemon adds the fixed sentence that a
+  reply does not reach the run or does not release the hold. A dialog always gets the first sentence, also
+  with a hold.
+- **No option** is a reply under the newest question.
+
+The command writes the row to the record and answers with the reference. The post comes later. The
+daemon reads the link again before each post.
+
+**The post.** The daemon writes `sentAt` before the request. So a stop or a failed write of the result
+never causes a second post without a look:
+
+- **A refusal** fails the post. It is a 4xx, a read that the server refused, a missing key, or a link that
+  no longer names the work item. The note says that nothing was written. After an earlier post with an
+  unknown outcome, the note says that the comment of that post can still appear.
+- **A wait** that the server asks for (`Retry-After`) sends no request. The post stays in the record, and
+  goes out after the wait. After 10 minutes of waits, the post fails as a refusal.
+- **An unknown outcome** can leave a comment on the board. It is no answer, a 5xx, a stop of the daemon, or
+  a failed write of the result to the record. After 30 seconds, the daemon looks for the reference in the
+  comments. When the look does not find it, the daemon posts one more time and looks again. A second miss
+  fails the post.
+- **No answer to a read for 10 minutes** fails the post. After a sent post, the note says that the
+  comment can be on the board.
+
+A new `chief comment --question` for the same wait after a failure keeps the reference and starts with
+a look.
+
+**The replies.** The daemon reads the comments of a posted question each 30 seconds, also for 24 hours
+after the question closed. A comment counts when the account of the maintainer wrote it and edited it
+last. The first comment of another account gets one fixed reply. A comment with the footer of the daemon
+never counts. The first late reply gives one note, and each later one gives no note.
+
+**The close.** A question or a notice closes as `delivered` after a definite send of an answer. It closes as
+`moved` at another turn number, and as `ended` when the run or its terminal ended. A failed read closes
+nothing.
+
+While a question of an issue is open, only the maintainer answers for that issue. Then `chief answer --as chief` and
+`coordinator send --as coordinator` exit 3. The form `coordinator deliver` also exits 3 for a saved
+answer of the authority `chief`. That answer stays saved until an answer of the maintainer replaces it.
+Until the daemon read the record once after its start, a question can be open. So a record that it cannot
+read makes these three commands exit 6 for each answer, also of the maintainer, and nothing is sent.
+The forms `chief comment` and `chief comments` exit 6 too. The daemon tries the read again each 30
+seconds.
+
+**The notes.** The daemon types a note into the chief session for a post, a failed post, a reply, and a
+work item that is free again. A note holds fixed words, the issue, and the reference, never the text of a
+comment. It leaves the record only after the daemon typed it. A new chief session gets one note with each
+open question and each reply that is not handled. The daemon types no note before it read the record.
+`chief comments <n>` gives the texts.
+
+**The holds.** The daemon keeps the end of a run in the record while its issue has a hold. It reads
+the hold again each 5 minutes and drops the end when the hold is gone.
+
+**The open for one item.** In the duty state `home`, the daemon opens the chief and the coordinator for an
+item of an issue with a link. An item is one of these:
+
+- A run waits with an ended turn or a dialog, or it ended with a hold. The wait has no question and no
+  notice yet. A run at a usage limit gives no item. A run of the kind `resume`, `assist`, or `accept`
+  gives an item only for a dialog, because a person sits at it.
+- A reply of the maintainer to an open question is not handled.
+- A post failed, and no session got the note.
+
+The open changes no focus and uses the start mode `auto`. The daemon writes the count of the item before
+the open. Each item gets at most 3 opens, and these opens do not count in `opens` of the duty. After a
+failed open, the daemon waits at least 60 seconds.
+
+The record of each session that the daemon opened so has the mark `errand`. The mark stays over a restart
+of the daemon. The field `errand` of `chief status` and `coordinator status` gives the issues that still
+need this chief, or `null` with no mark. The daemon sends the exit request to a marked chief when no item, no note, no
+open post, and no saved answer is left. A marked coordinator ends after its chief. A coordinator with no
+mark stays. The command `celetis chief` removes both marks, so these sessions stay as the normal ones. The
+command `celetis coordinator` removes the mark of the coordinator only, also while the chief has its mark. The
+command `celetis chief coordinator` removes the mark of the coordinator only when the chief has no mark.
+The command `chief end` ends the chief, and the daemon opens it again only for an item with fewer than 3
+opens.
+
+The daemon reads the link of an issue only while its run waits or its end is in the record. It keeps the
+answer for 60 seconds. A failed read opens and ends nothing. The same holds for a run whose state the
+daemon does not know yet after its restart.
 
 ## The message router
 

@@ -104,7 +104,7 @@ const retry =
     ? 'run the command again'
     : 'check the login files of $SHELL, then run the command again';
 
-type Start = Readonly<{ quiet?: boolean; mode?: InteractiveStart['mode'] }>;
+type Start = Readonly<{ quiet?: boolean; mode?: InteractiveStart['mode']; errand?: boolean }>;
 export type Session = Readonly<{
   open(selection: Selection, start?: Start): Promise<Said>;
   // The last turn ended at a usage limit. A session with no capture gives false. A failed read gives the last answer.
@@ -119,8 +119,9 @@ export type Session = Readonly<{
   // The other session of the daemon sends the text, so a refusal has the prefix of its command.
   type(text: (host: Host) => string, keep?: (record: SessionRecord) => Promise<Kept>): Promise<Reply>;
   note(text: (host: Host) => string): Promise<boolean>;
-  // It asks the host to exit at an ended turn, and again only after the grace.
-  exit(): Promise<void>;
+  unmark(): Promise<void>;
+  // It asks the host to exit at an ended turn, and again only after the grace. `when` is the last check before the request.
+  exit(when?: () => boolean): Promise<void>;
   onEnd(listener: () => void): void;
   adopt(): Promise<void>;
   watch(pass: () => Promise<void>): void;
@@ -209,7 +210,10 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     }
   };
 
-  const start = async (selection: Selection, { quiet = false, mode = 'user' }: Start): Promise<Said> => {
+  const start = async (
+    selection: Selection,
+    { quiet = false, mode = 'user', errand = false }: Start,
+  ): Promise<Said> => {
     const operation = await createOperation(checkout, selection, 'main');
     const host = await interactiveHost(operation, name, name);
     const adapter = hostAdapter(host);
@@ -296,6 +300,7 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
         prompt,
         startedAt,
         mode: given,
+        ...(errand ? { errand } : {}),
         usage,
       };
       try {
@@ -332,6 +337,15 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     return { status: 200, answer: { accepted: true, opened: true } };
   };
 
+  const unmark = () =>
+    serial(async () => {
+      const record = current;
+      if (!record?.errand) return;
+      const { errand: _, ...next } = record;
+      await writeAtomic(path, `${JSON.stringify(next)}\n`);
+      if (current === record) current = next;
+    });
+
   const openOnce = async (selection: Selection, options: Start): Promise<Said> => {
     if (halt.signal.aborted) return refused(stopLine, exits.prerequisite);
     await forgetting;
@@ -356,6 +370,14 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
             if (!(error instanceof TerminalError)) throw error;
             return refused(`${name}: cannot bring the tab ${tab} to the front: ${error.message}`, exits.blocked);
           }
+        if (!options.errand && record.errand) {
+          try {
+            await unmark();
+          } catch (error) {
+            return refused(`${name}: cannot write the ${name} record ${path}: ${described(error)}`, exits.blocked);
+          }
+          if (hold?.token === record.token) return openOnce(selection, options);
+        }
         return { status: 200, answer: { accepted: true, opened: false } };
       }
       await forget(record);
@@ -505,13 +527,13 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     hold = { token, until: performance.now() + exitGraceMs };
   };
 
-  const exit = async () => {
+  const exit: Session['exit'] = async (when = () => true) => {
     const record = current;
     if (record === null || turns > 0) return;
     await inSequence(record.terminal, async () => {
       if (!holds(record) || hold?.token === record.token) return;
       const seen = await readTerminal(record.terminal, { exec }).catch(() => null);
-      if (!seen?.status || !settled.has(seen.status)) return;
+      if (!seen?.status || !settled.has(seen.status) || !when()) return;
       exiting(record);
       const asked = await requestExit(record.terminal, record.host, undefined, exec).catch(() => false);
       exiting(record);
@@ -569,6 +591,7 @@ export function createSession(kind: SessionKind, place: Place, checkout: Checkou
     exiting,
     type,
     note,
+    unmark,
     exit,
     onEnd: (listener) => {
       endings.push(listener);

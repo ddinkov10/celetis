@@ -158,7 +158,8 @@ Celetis step session
 ```
 
 A step that starts while the [chief is on duty](#work-while-you-are-away) has the header line
-`- chief: yes` after the landing line (and before `- recovery: yes`). A step of `quick` never has it,
+`- chief: yes` after the landing line (and before `- recovery: yes`). A step of an issue that
+`issue <n> channel <url>` linked has it too, with no chief. A step of `quick` never has it,
 and keeps the question tool. A session that a person starts by hand and an assistance session get no
 line. The session asks each question in the text of its message and ends its turn, so the chief can
 read and answer it. On Claude Code, it has no question tool, and `specify` gets the step text. On
@@ -177,8 +178,9 @@ says what it does "In a step session". A step session is a session that the daem
 step text. The exit status of the host decides nothing: the resolver decides.
 
 The session of `specify` can start without the step text, and then it is no step session. On
-OpenCode, it gets the step text. On Claude Code, it gets the step text only when the chief is on
-duty at the start of the step. On Codex, it gets none. A start on Claude Code with no chief runs
+OpenCode, it gets the step text. On Claude Code, it gets the step text only in two cases. The chief is
+on duty at the start of the step, or the issue has a link to a channel ([The channel](#the-channel)). On
+Codex, it gets none. A start on Claude Code with no chief and no link runs
 this command for `run /celetis:feature #402`:
 
 ```bash
@@ -320,7 +322,8 @@ step is done, so no step starts. Do the act that the comment names. The precondi
 preserves build completion even if a label write fails. A plain stop records no completion: after
 its clearance, an unfinished plan resumes the build without requiring the agent label. A `specify`
 session of Codex and a session that you start by hand have no step text. A `specify` session of Claude
-Code has none either, when no chief is on duty at its start (ADR-0011).
+Code has none either in one case. No chief is on duty at its start, and the issue has no link (ADR-0011).
+For a linked issue, the question also reaches you on the work item ([The channel](#the-channel)).
 
 In `implement` and `verify`, a session decides a small choice itself, unless an item of a closed list holds
 ([the rule](../references/procedures/stop/decide.md)). The comment `Decisions of the build of #<n>` on the issue holds each
@@ -841,8 +844,8 @@ feature with its number runs `specify` and stops before `plan` at its `manual` g
 
 ## Work while you are away
 
-The chief session stands in for you. With no chief, a question waits for you in its tab. No setting
-lets a session decide alone.
+The chief session stands in for you. With no chief, a question waits for you in its tab, or also on a
+work item for a linked issue ([The channel](#the-channel)). No setting lets a session decide alone.
 
 | You want | Command |
 | --- | --- |
@@ -867,7 +870,8 @@ failed open counts, and the next try comes 60 seconds later at the earliest. An 
 count. After the third open, the next end stops the opens. Then `celetis daemon status` and the log say
 so. The daemon also types a note into the coordinator session.
 Only `chief` or `chief --auto` opens the chief again. This holds over a crash, a restart of
-the computer, and an update.
+the computer, and an update. A chief that you sent home stays home, except for an item of a linked
+issue ([The channel](#the-channel)).
 
 **The permission mode.** `chief --auto`, an open by the daemon, and `chief coordinator` use the
 permission mode `auto` on Claude Code. `chief` uses your own mode. A session that is
@@ -897,6 +901,51 @@ can turn auto mode on again with `chief resume`. The daemon refuses it in each o
 - The permission mode of the host can refuse `chief resume`. Auto mode then stays off.
 - A chief that is on duty all the time costs tokens.
 - A wrong decision of the chief can land with no review by you. The text of an issue becomes code.
+
+### The channel
+
+A channel is a board of another tracker. The chief session asks you there, as a comment on a work
+item with a mention, and your reply comes back to the run. The only kind is `azure-boards`.
+
+**Setup.**
+
+1. Make a personal access token of Azure DevOps with the scope "Work Items (Read & write)" only, and a
+   short end date. Set it as `AZURE_DEVOPS_EXT_PAT` for your login, so that the shell of
+   `celetis daemon start` has it. Restart a daemon that runs already from such a shell.
+2. Add an entry to `channels` of `.celetis.yaml` with config schema 14
+   ([Fields](configuration.md#fields-and-defaults)). An entry is the consent of the project to send its
+   questions to that board. Each person who can read the work item can read them.
+3. Run `celetis setup status` and read the accounts ([The channels](setup.md#the-channels)).
+4. Link an issue with `celetis --agent <host> issue <n> channel <url>`, or end the link with `none`. You
+   give the URL, never an agent.
+
+**What happens.** A step of a linked issue gets the line `- chief: yes`, also with no chief
+session. A step of `quick` never gets it. A run can wait while you sent the chief home or never
+started it. Then the daemon opens a chief for that item only, at most 3 times for each item. The chief posts the
+question. Your reply is the answer to that question only, never a new order. The rules of the chief
+are in [CHANNEL.md](../skills/chief/CHANNEL.md), and the rules of the daemon are in the
+[engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md#the-channel).
+Read [ADR-0227](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0227-a-channel-brings-a-question-of-a-run-to-the-maintainer.md) for the choices.
+
+**The results on the real Azure** (2026-12-29). A mention of the own account sends a mail, so one
+account is enough. The mail showed the name, bold type, and the characters `<` and `&` correctly. A
+wrong token gets a redirect to a sign-in page. The look of a comment on the work item page is not
+checked.
+
+**Limits.**
+
+- A comment counts only when your account wrote it and edited it last. Another person gets one fixed
+  reply.
+- A work item has one open question at a time. A second run on it waits.
+- After 3 opens of a lost chief in 24 hours, the daemon opens no chief, also not for an item. Then no new
+  question reaches the work item. The command `celetis chief` opens the chief. The opens for an item do not
+  count here: they have their own limit of 3 for each item.
+- After a post with no answer, two comments with one reference can stay on the board.
+- A reply that you wrote for one question after the next one appeared counts for the next one.
+- A dialog of the host or a hold gets a notice. A reply does not reach the run and does not release
+  the hold.
+- The daemon reads replies only while it runs, and the key is visible to each agent of your login.
+- A chief or coordinator that stops at a dialog or a usage limit holds back each new question.
 
 ## The board
 
@@ -962,6 +1011,13 @@ Claude Code and Codex TUI/CLI only (ADR-0016). A desktop probe has its own recor
 UNRUN desktop probe does not block complete CLI checks, and a desktop success does not close a CLI
 gap. An observed version is no minimum version.
 
+- **The channel (#557).** partial. Hosts: the real Azure DevOps REST API 7.1-preview.4 on
+  2026-12-29 (the mail of a mention, the token, and the text of a comment). Claude Code 2.1.358 and
+  hc 0.1.23 (the turn number of a session). OpenCode 2.7.0 (the reading cases R1 to R7 of the chief
+  and the coordinator passed). Open: the check of the whole path on a real board and the look of a
+  comment on the work item page. A real channel session on OpenCode is open. Codex is open too
+  (ADR-0146). Evidence:
+  [issue #557](https://github.com/ddinkov10/celetis/issues/557).
 - **OpenCode 2.7.0 (#679).** partial. Hosts: OpenCode 2.7.0 (`@opencode/cli` from npm) on native
   Windows 11, with the model `opencode/deepseek-v4.1-flash-free` and no sign-in, in a lab of
   `scripts/herdr-lab.ts` on 2026-12-29. All live checks passed. L1 was a

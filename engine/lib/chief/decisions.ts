@@ -72,7 +72,8 @@ export type DecisionStore = Readonly<{
   update(change: (d: Decisions) => Decisions): Promise<Decisions>;
 }>;
 // A write that precedes its paste: a definite refusal of the paste undoes it, and an unknown outcome keeps it.
-export type Kept = Readonly<{ undo(): Promise<unknown>; stays: string }>;
+// `done` runs after a definite send.
+export type Kept = Readonly<{ undo(): Promise<unknown>; done?(): Promise<unknown>; stays: string }>;
 
 export async function keepEntry(store: DecisionStore, added: Pick<Entry, 'sender' | 'issue' | 'text'>): Promise<Kept> {
   const { next } = await store.update((d) => addEntry(d, { ...added, at: new Date().toISOString() }));
@@ -107,23 +108,31 @@ export async function takeAnswer(
   terminal: string,
   coordinator: Identity,
   endedTurn: number | null,
+  stays = false,
 ): Promise<(SavedAnswer & { late: boolean; kept: Kept }) | null> {
   let taken = null as SavedAnswer | null;
   let late = false;
+  let pinned = false;
   await store.update((d) => {
     taken = answerFor(d, issue, terminal, coordinator);
     if (taken === null) return d;
     late = typeof taken.turn === 'number' && taken.turn !== endedTurn;
+    const turn = taken.turn ?? endedTurn;
+    pinned = stays && !late && turn !== null;
+    if (pinned) return turn === taken.turn ? d : saveAnswer(d, { ...taken, turn });
     const left = dropAnswer(d, issue);
     return late && taken.entry !== undefined ? dropEntry(left, taken.entry) : left;
   });
   if (taken === null) return null;
   const answer = taken;
-  return {
-    ...answer,
-    late,
-    kept: { undo: () => store.update((d) => saveAnswer(d, answer)), stays: 'the saved answer is used' },
-  };
+  const kept: Kept = pinned
+    ? {
+        undo: async () => {},
+        done: () => store.update((d) => dropAnswer(d, issue)),
+        stays: `the answer to #${issue} stays saved`,
+      }
+    : { undo: () => store.update((d) => saveAnswer(d, answer)), stays: 'the saved answer is used' };
+  return { ...answer, late, kept };
 }
 
 export function createDecisions(path: string): DecisionStore {

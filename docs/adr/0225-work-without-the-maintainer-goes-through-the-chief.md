@@ -2,12 +2,13 @@
 
 ## Date
 
-2026-12-29
+2026-12-30
 
 ## Related
 
 - [Issue #672](https://github.com/ddinkov10/celetis/issues/672): the spec (the body of the issue, `Spec: 2026-12-29`), with its logic demo, external facts, and risks. Its body and its comments hold the decisions of the maintainer that this record names. The plan decisions of the issue are not approved by the maintainer.
 - [Issue #668](https://github.com/ddinkov10/celetis/issues/668) and [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the chief session, what it decides, and the six blocks that it cannot pass.
+- [ADR-0227](0227-a-channel-brings-a-question-of-a-run-to-the-maintainer.md): the opens of the chief for one item of a channel.
 - [ADR-0056](0056-epic-completion-requires-declared-acceptance.md): the acceptance of an epic.
 - [ADR-0072](0072-one-master-daemon-runs-every-issue-run.md) and [ADR-0077](0077-the-master-daemon-hosts-the-board-and-restarts-as-a-successor.md): a start of the daemon keeps auto mode off, and an update restart carries it.
 - [ADR-0096](0096-the-lanes-of-auto-mode-are-tracked-policy.md): the lanes of auto mode.
@@ -34,8 +35,8 @@ Without the unattended mode, the factory needs three things. The chief must stil
 The maintainer picked approach A of the spec on 2026-12-29: the daemon holds the rules.
 
 1. **No unattended mode.** The configuration field, the flag of `daemon auto on`, the form `chief unattended`, the header line, and the decision rule of that mode are gone. Schema 13 removes the field, and setup deletes it. The maintainer approved the delete by setup on #672. A session of a step asks, or it holds the issue by the six blocks, which now stand in `stop/blocks.md`. No project and no time lets a session decide alone.
-2. **The duty of the chief is a record of the daemon.** It says `home`, `wanted`, or `stopped`. While it is `wanted`, the daemon opens a chief that ended, and the coordinator with it. An end by `chief end` is the maintainer sending it home, and it stays closed. An `/exit` or a closed tab is no such end, because a lost session and a wanted end look the same to the daemon. On whether the end of the chief also stops auto mode, the maintainer said: "no, i think they are separate things". So `chief end` leaves auto mode as it is.
-3. **3 opens in 24 hours.** After them the duty is `stopped`, and only a person opens the chief again. A broken session must not spend tokens all night. A usage limit opens no second chief and counts nothing.
+2. **The duty of the chief is a record of the daemon.** It says `home`, `wanted`, or `stopped`. While it is `wanted`, the daemon opens a chief that ended, and the coordinator with it. An end by `chief end` is the maintainer sending it home, and it stays closed. One exception holds for an item of an issue with a link to a channel. While the duty is `home`, the daemon opens the chief for that item. It does so at most 3 times for each item (ADR-0227). An `/exit` or a closed tab is no such end, because a lost session and a wanted end look the same to the daemon. On whether the end of the chief also stops auto mode, the maintainer said: "no, i think they are separate things". So `chief end` leaves auto mode as it is.
+3. **3 opens in 24 hours.** After them the duty is `stopped`, and only a person opens the chief again. A broken session must not spend tokens all night. The opens for an item of a channel do not count. A usage limit opens no second chief and counts nothing.
 4. **One command starts the chief with auto mode.** `celetis chief --auto`, with the alias `sauron`. The maintainer asked for "cheif plus auto mode, and there should be an option to start this". The alias is an easter egg. In an agent session, both exit 3 before a request to the daemon. An agent session is a process with a non-empty value in the session variable of a host adapter. The specification says that a person runs the two commands. A session decided to add the check in the step `verify` of #672, and the maintainer did not approve the check.
 5. **The chief turns auto mode on again after a first failed run**, with `chief resume`, only when the two were started together. The same cause and error class twice keeps auto mode off. So two runs with no cause count as the same when their error class is equal. Two runs with the cause `unknown` do so too. An internal error of the daemon keeps it off too. A person's `daemon auto off`, a `chief end`, and a start of the daemon that takes no work over (a computer restart, a crash, `daemon stop`), end the permission. The daemon checks these rules, not the text of a skill.
 6. **The chief accepts a finished epic**, by `celetis run accept <n>`, which the coordinator sends on its order, with auto mode on or off. The maintainer said "chief do it". Auto mode starts no acceptance. The daemon refuses an epic that the maintainer set aside, and one whose earlier acceptance changed nothing. The second refusal ends when the state of the epic changes. In both cases, and with no chief, the epic waits for the Accept press or for `celetis accept-epic <n>`.
@@ -61,7 +62,7 @@ Read: `CONSTITUTION.md`, amended 2026-12-02.
 
 - One rule for work without the maintainer: the chief stands in, or the work waits.
 - A chief that is on all the time costs tokens.
-- With no chief, a finished epic and each question wait for the maintainer.
+- With no chief, a finished epic and each question wait for the maintainer. For an issue with a link, the daemon opens a chief that brings the question to the work item (ADR-0227).
 - A ready issue or epic with no ended run gives the chief no signal. The chief looks when a message comes.
 - The chief can turn auto mode on by a plain `daemon auto on`, which checks no caller. Only the text of the skill forbids it.
 - A person who types `! celetis chief --auto` in a Claude Code session is refused too, and needs a terminal of their own.

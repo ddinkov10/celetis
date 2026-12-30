@@ -94,6 +94,8 @@ describe('the authorities of the sessions of the daemon', () => {
     ['/chief/told', { id: 1, token }],
     ['/chief/coordinator', { selection: {}, token }],
     ['/chief/resume', { token }],
+    ['/chief/comment', { number: '7', form: 'question', text: 'a', token }],
+    ['/chief/comments', { number: '7', token }],
     ['/coordinator/pass', { text: 'a', token }],
     ['/coordinator/deliver', { number: '7', token }],
   ])('%s takes its fields and no other', (path, body) => {

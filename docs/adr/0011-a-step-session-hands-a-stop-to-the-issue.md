@@ -4,7 +4,7 @@ Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is 
 
 ## Date
 
-2026-12-29
+2026-12-30
 
 ## Related
 
@@ -18,7 +18,7 @@ Source: ddinkov10/fwrh_calculator ADR-0017. Each issue number of this record is 
 - ADR-0002 (`docs/adr/0002-loop-script-and-mod-run-the-agent-flow.md`) and ADR-0005
   (`docs/adr/0005-herdr-gives-the-session-state-and-ends-each-step.md`): the step-end rule
 - ADR-0007 (`docs/adr/0007-specify-is-a-step-of-the-runner.md`): a `specify` session has no step
-  text. On Claude Code, a `specify` step that starts while the chief is on duty is an exception (ADR-0224).
+  text. On Claude Code, a `specify` step that starts while the chief is on duty is an exception (ADR-0224). A `specify` step of an issue with a link to a channel is one too (ADR-0227).
 - `.claude/agent-flow/step-prompt.md`, `.claude/agent-flow/step-prompt.test.sh`
 - `docs/agents/agent-flow.md`, `docs/agents/issue-tracker.md`
 
@@ -266,5 +266,5 @@ One more option, for the home of the two rules:
   `## Landing refused` only for the reason of an issue that has the label. With a line for the
   comment, the label is not the only signal that ends a session.
 - Claude Code gives a session a supported way to end itself.
-- On Claude Code, `specify` gets the step text only for a step that starts while the chief is on duty (ADR-0224). Rules 4 and 5 then reach a session that waits for the approval of a
+- On Claude Code, `specify` gets the step text only in two cases. The step starts while the chief is on duty (ADR-0224), or its issue has a link to a channel (ADR-0227). Rules 4 and 5 then reach a session that waits for the approval of a
   design.

@@ -1,4 +1,5 @@
 import { expect, test } from 'bun:test';
+import type { Row } from '../channel/questions.ts';
 import { addEntry, type Decisions, saveAnswer } from '../chief/decisions.ts';
 import { exits } from '../contract/contract.ts';
 import type { RunView } from '../run/engine.ts';
@@ -116,15 +117,18 @@ function coordinate({
   chief = false,
   send = { code: 0 },
   status = 'idle',
+  asked = null,
 }: {
   decisions?: Decisions;
   chief?: boolean;
   send?: { code: number; kind?: string };
   status?: string;
+  asked?: Row | null;
 } = {}) {
   const state = { decisions };
   const pasted: string[] = [];
   const passed: string[] = [];
+  const delivered: string[] = [];
   const session = {
     current: () => record,
     holder: async (given: string) => (given === token ? record : null),
@@ -173,9 +177,15 @@ function coordinate({
         return state.decisions;
       },
     },
+    desk: {
+      question: () => asked,
+      delivered: async (number, terminal) => {
+        delivered.push(`${number} ${terminal}`);
+      },
+    },
     exec: exec as never,
   });
-  return { coordinator, state, pasted, passed };
+  return { coordinator, state, pasted, passed, delivered };
 }
 
 test('a deliver sends the saved answer one time, with the header of its authority', async () => {
@@ -252,6 +262,75 @@ test('a definite refusal of a deliver keeps the answer, and an unknown outcome d
     line: 'coordinator: the outcome of the send to #7 is unknown; the saved answer is used; read its screen before you send again: celetis --agent claude coordinator read 7',
   });
   expect(unknown.state.decisions.answers).toEqual([]);
+});
+
+const asked = { code: '3f9a1c2e' } as Row;
+const ofMaintainer = {
+  issue,
+  authority: 'maintainer',
+  text: 'yes',
+  terminal: 't2',
+  coordinator: barrier,
+} as const;
+
+test('only the maintainer answers a question that is open in the channel', async () => {
+  const { coordinator, state, pasted, delivered } = coordinate({ chief: true, asked });
+  const request = { number: issue, text: 'go', token } as const;
+  expect((await coordinator.send({ ...request, authority: 'coordinator' })).answer).toEqual({
+    accepted: false,
+    line: 'coordinator: the question 3f9a1c2e of #7 is in the channel, so only the maintainer answers it; nothing was sent',
+    code: exits.prerequisite,
+  });
+  expect([pasted, state.decisions, delivered]).toEqual([[], empty, []]);
+  expect(await coordinator.send({ ...request, authority: 'maintainer' })).toEqual(accepted);
+  expect(delivered).toEqual(['7 t2']);
+});
+
+test.each([
+  ['a turn', 1],
+  ['no turn', null],
+])('the answer to a question in the channel, saved with %s, stays until a definite send', async (_name, turn) => {
+  const answer = { ...ofMaintainer, turn };
+  const pinned = { ...answer, turn: 1 };
+  const unknown = coordinate({ decisions: saveAnswer(empty, answer), send: { code: 1 }, asked });
+  expect((await unknown.coordinator.deliver({ number: issue, token })).answer).toMatchObject({
+    code: exits.blocked,
+    line: expect.stringContaining('the answer to #7 stays saved'),
+  });
+  expect([unknown.state.decisions.answers, unknown.delivered]).toEqual([[pinned], []]);
+  const again = coordinate({ decisions: unknown.state.decisions, asked });
+  expect(await again.coordinator.deliver({ number: issue, token })).toEqual(accepted);
+  expect([again.state.decisions.answers, again.delivered]).toEqual([[], ['7 t2']]);
+  const works = coordinate({ decisions: unknown.state.decisions, asked, status: 'working' });
+  expect((await works.coordinator.deliver({ number: issue, token })).answer).toMatchObject({
+    code: exits.prerequisite,
+  });
+  expect([works.state.decisions.answers, works.pasted]).toEqual([[], []]);
+});
+
+test('a deliver sends no answer of the factory to a question in the channel', async () => {
+  const { coordinator, state, pasted, delivered } = coordinate({ decisions: saved, asked });
+  expect((await coordinator.deliver({ number: issue, token })).answer).toEqual({
+    accepted: false,
+    line: 'coordinator: the question 3f9a1c2e of #7 is in the channel, so only the maintainer answers it; nothing was sent',
+    code: exits.prerequisite,
+  });
+  expect([pasted, state.decisions, delivered]).toEqual([[], saved, []]);
+  const replaced = coordinate({ decisions: saveAnswer(state.decisions, ofMaintainer), asked });
+  expect(await replaced.coordinator.deliver({ number: issue, token })).toEqual(accepted);
+  expect(replaced.pasted[0]).toContain('authority: maintainer');
+});
+
+test('a definite refusal keeps the answer to a question in the channel', async () => {
+  const refused = coordinate({
+    decisions: saveAnswer(empty, ofMaintainer),
+    send: { code: 1, kind: 'blocked' },
+    asked,
+  });
+  expect((await refused.coordinator.deliver({ number: issue, token })).answer).toMatchObject({
+    code: exits.prerequisite,
+  });
+  expect([refused.state.decisions.answers.length, refused.delivered]).toEqual([1, []]);
 });
 
 test('a send as coordinator writes an entry only while a chief lives', async () => {

@@ -1,4 +1,6 @@
 import { expect, spyOn, test } from 'bun:test';
+import type { Desk } from '../channel/desk.ts';
+import type { Row } from '../channel/questions.ts';
 import { HostError } from '../command/errors.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import type { Reply, Said } from '../coordinator/coordinator.ts';
@@ -53,6 +55,7 @@ function setup(
     view = runView,
     exec = hc('idle'),
     duty = home,
+    asked = null,
     turnOn = sent,
     auto = 'off',
     autoAfter = 'on',
@@ -65,6 +68,7 @@ function setup(
     view?: RunView | null;
     exec?: ReturnType<typeof hc>;
     duty?: Duty | null;
+    asked?: Row | null;
     turnOn?: Reply;
     auto?: DaemonStatus['auto'];
     autoAfter?: DaemonStatus['auto'];
@@ -83,20 +87,32 @@ function setup(
     auto,
     now: 0,
     limited: false,
+    unmarkFails: false,
     selections: [] as unknown[],
     unread: new Set<string>(),
     afterRead: null as (() => void) | null,
     open,
     records: { chief, coordinator },
+    desk: { items: 0, busy: [] as IssueKey[], complete: true, opens: 0 },
   };
   const ends: Record<string, () => void> = {};
   const passes: Record<string, () => Promise<void>> = {};
+  const unmark = (name: 'chief' | 'coordinator') => {
+    const record = state.records[name];
+    if (record === null) return;
+    const { errand: _, ...rest } = record;
+    state.records[name] = rest;
+  };
   const session = (name: 'chief' | 'coordinator'): Session => {
     return {
       open: async (selection, start) => {
-        calls.push([name, 'open', selection, start?.quiet ?? false, start?.mode ?? 'user']);
+        const mark = start?.errand ? (['errand'] as const) : [];
+        calls.push([name, 'open', selection, start?.quiet ?? false, start?.mode ?? 'user', ...mark]);
         const said = state.open[name] ?? opened;
-        if (said.answer.accepted) state.records[name] ??= name === 'chief' ? chiefRecord : coordinatorRecord;
+        const live = state.records[name];
+        const own = name === 'chief' ? chiefRecord : coordinatorRecord;
+        if (said.answer.accepted && live === null) state.records[name] = start?.errand ? { ...own, errand: true } : own;
+        else if (said.answer.accepted && !start?.errand) unmark(name);
         return said;
       },
       limited: async () => state.limited,
@@ -115,6 +131,10 @@ function setup(
       note: async (text) => {
         if (state.notes) notes.push(text('claude'));
         return state.notes;
+      },
+      unmark: async () => {
+        if (state.unmarkFails) throw new Error('disk full');
+        unmark(name);
       },
       exit: async () => {
         calls.push([name, 'exit']);
@@ -160,6 +180,25 @@ function setup(
         state.afterRead = null;
         afterRead?.();
         return updated;
+      },
+    },
+    desk: {
+      items: () => Array.from({ length: state.desk.items }, () => ({ key: 'k', issue })),
+      busy: () => state.desk.busy,
+      complete: () => state.desk.complete,
+      countOpen: async () => {
+        if (state.desk.opens === 0) return false;
+        state.desk.opens -= 1;
+        return true;
+      },
+      question: () => asked,
+      comment: async (request) => {
+        calls.push(request);
+        return { status: 200, answer: { accepted: true, reference: '3f9a1c2e' } };
+      },
+      comments: async (number) => {
+        calls.push(number);
+        return failed(exits.prerequisite) as Awaited<ReturnType<Desk['comments']>>;
       },
     },
     auto: () => state.auto,
@@ -240,6 +279,8 @@ test('each form with a token refuses another session', async () => {
     chief.openCoordinator({ selection: {}, token: bad }),
     chief.end({ token: bad }),
     chief.resume({ token: bad }),
+    chief.comment({ number: issue, form: 'question', text: 'a', token: bad }),
+    chief.comments({ number: issue, token: bad }),
   ]);
   for (const { status, answer } of answers)
     expect([status, answer]).toEqual([
@@ -276,6 +317,30 @@ test('the chief cannot answer a session that works, and the words of the maintai
   expect([typed, state.decisions]).toEqual([[], empty]);
   expect(await chief.answer({ number: issue, authority: 'maintainer', text: 'stop', token })).toEqual(sent);
   expect(state.decisions.answers).toMatchObject([{ authority: 'maintainer', text: 'stop', turn: null }]);
+});
+
+test('only the maintainer answers a question that is open in the channel', async () => {
+  const { state, typed, chief } = setup({ asked: { code: '3f9a1c2e' } as Row });
+  expect(await chief.answer({ number: issue, authority: 'chief', text: 'yes', token })).toEqual({
+    status: 409,
+    answer: {
+      accepted: false,
+      line: 'chief: the question 3f9a1c2e of #7 is in the channel, so only the maintainer answers it; nothing was sent',
+      code: exits.prerequisite,
+    },
+  });
+  expect([typed, state.decisions]).toEqual([[], empty]);
+  expect(await chief.answer({ number: issue, authority: 'maintainer', text: 'yes', token })).toEqual(sent);
+});
+
+test('a comment goes to the desk with no token', async () => {
+  const { calls, chief } = setup();
+  expect(await chief.comment({ number: issue, form: 'notice', text: 'a', token })).toEqual({
+    status: 200,
+    answer: { accepted: true, reference: '3f9a1c2e' },
+  });
+  await chief.comments({ number: issue, token });
+  expect(calls).toEqual([{ number: issue, form: 'notice', text: 'a' }, issue]);
 });
 
 test('an answer of the maintainer writes no entry', async () => {
@@ -367,6 +432,7 @@ test('the status gives the entries and never an answer or a token', async () => 
       accepted: true,
       chief: true,
       coordinator: true,
+      errand: null,
       entries: [{ ...entry, id: 1 }],
       stage: 'noChief',
       opens: 0,
@@ -703,4 +769,151 @@ test('a failed run with no cause has no cause in the note', async () => {
   const { notes, pass } = setup({ duty: { ...runStopped, failures: [{ ...failure, step: null, cause: null }] } });
   await pass();
   expect(notes[0]).toContain('A failed run: #7, no step, no cause');
+});
+
+const forItem = [
+  ['coordinator', 'open', {}, true, 'auto', 'errand'],
+  ['chief', 'open', {}, true, 'auto', 'errand'],
+];
+const marked = { ...chiefRecord, errand: true } as SessionRecord;
+const markedCoordinator = { ...coordinatorRecord, errand: true } as SessionRecord;
+
+test('an item opens both sessions with a mark, and the duty stays as it is', async () => {
+  const { calls, state, chief, pass } = setup({ chief: null, coordinator: null });
+  await pass();
+  expect(calls).toEqual([]);
+  state.desk = { items: 1, busy: [issue], complete: true, opens: 1 };
+  await pass();
+  await pass();
+  expect([calls, state.duty]).toEqual([forItem, home]);
+  expect([state.records.chief?.errand, state.records.coordinator?.errand]).toEqual([true, true]);
+  expect([chief.wanted(), chief.errand()]).toEqual([false, [issue]]);
+  expect((await chief.status()).answer).toMatchObject({ stage: 'noChief', opens: 0, errand: [issue] });
+});
+
+test('only the duty state home opens a chief for an item', async () => {
+  for (const duty of [wanted, { ...wanted, state: 'stopped', opens: [0, 0, 0] } as Duty]) {
+    const { state, pass } = setup({ chief: null, duty });
+    state.desk.opens = 1;
+    await pass();
+    expect([state.desk.opens, state.records.chief?.errand]).toEqual([1, undefined]);
+  }
+});
+
+test.each(['chief', 'coordinator'])('an unreadable record of the %s opens nothing for an item', async (name) => {
+  const { calls, state, pass } = setup({ chief: null });
+  state.desk.opens = 1;
+  state.unread.add(name);
+  await pass();
+  expect([calls, state.desk.opens]).toEqual([[], 1]);
+});
+
+test('a damaged duty record opens nothing for an item', async () => {
+  const { calls, state, pass } = setup({ chief: null });
+  state.desk.opens = 1;
+  state.dutyDamaged = true;
+  await muted(pass as () => Promise<void>);
+  expect([calls, state.desk.opens]).toEqual([[], 1]);
+});
+
+test('a failed open for an item waits 60 seconds and uses up one count', async () => {
+  const { calls, state, pass } = setup({ chief: null, open: { chief: refusal } });
+  state.desk.opens = 2;
+  const lines = await muted(async () => {
+    await pass();
+    state.now = 59_999;
+    await pass();
+    expect([calls, state.desk.opens]).toEqual([forItem, 1]);
+    state.now = 60_000;
+    await pass();
+  });
+  expect([state.desk.opens, lines.length]).toEqual([0, 2]);
+});
+
+test('with no item left, the marked chief ends, then the marked coordinator', async () => {
+  const { calls, state, pass } = setup({ chief: marked, coordinator: markedCoordinator });
+  state.desk.busy = [issue];
+  await pass();
+  state.desk.busy = [];
+  state.desk.complete = false;
+  await pass();
+  expect(calls).toEqual([]);
+  state.desk.complete = true;
+  await pass();
+  expect(calls).toEqual([['chief', 'exit']]);
+  state.records.chief = null;
+  await pass();
+  expect(calls).toEqual([
+    ['chief', 'exit'],
+    ['coordinator', 'exit'],
+  ]);
+});
+
+test('a coordinator of the maintainer stays after an open for one item', async () => {
+  const { calls, state, pass } = setup({ chief: null });
+  state.desk.opens = 1;
+  await pass();
+  await pass();
+  state.records.chief = null;
+  await pass();
+  expect(calls).toEqual([...forItem, ['chief', 'exit']]);
+});
+
+test('a saved answer that waits, and an unread record of the answers, keep the marked sessions', async () => {
+  const { calls, state, pass } = setup({
+    chief: marked,
+    coordinator: markedCoordinator,
+    decisions: saveAnswer(empty, earlier),
+  });
+  await pass();
+  state.damaged = true;
+  await pass();
+  state.damaged = false;
+  state.records.chief = null;
+  await pass();
+  expect(calls).toEqual([]);
+  state.decisions = empty;
+  await pass();
+  expect(calls).toEqual([['coordinator', 'exit']]);
+});
+
+test('celetis chief during an item makes both sessions normal', async () => {
+  const { calls, state, chief, pass } = setup({ chief: marked, coordinator: markedCoordinator });
+  await chief.open({}, 'user');
+  await pass();
+  expect([state.records.chief?.errand, state.records.coordinator?.errand]).toEqual([undefined, undefined]);
+  expect([state.duty?.state, chief.errand(), calls.length]).toEqual(['wanted', null, 2]);
+});
+
+test('an end of the maintainer ends a marked chief that has an item', async () => {
+  const { calls, state, chief, pass } = setup({ chief: marked, coordinator: markedCoordinator });
+  state.desk.busy = [issue];
+  await chief.end({ token: null });
+  await pass();
+  expect([calls, state.duty, state.records.coordinator?.errand]).toEqual([[['chief', 'exit']], home, true]);
+});
+
+test('a second end of the maintainer repairs an end whose write of the chief record failed', async () => {
+  const { calls, state, chief, pass } = setup({ duty: wanted, chief: marked, coordinator: markedCoordinator });
+  state.desk.busy = [issue];
+  state.unmarkFails = true;
+  await expect(chief.end({ token: null })).rejects.toThrow('disk full');
+  await pass();
+  expect([calls, state.duty?.state, state.records.chief?.errand]).toEqual([[], 'home', true]);
+  state.unmarkFails = false;
+  expect((await chief.end({ token: null })).answer.accepted).toBe(true);
+  await pass();
+  expect([calls, state.duty?.state]).toEqual([[['chief', 'exit']], 'home']);
+});
+
+test('a coordinator that a marked chief opens has the mark', async () => {
+  const { state, chief } = setup({ chief: marked, coordinator: null });
+  await chief.openCoordinator({ selection: {}, token });
+  expect(state.records.coordinator?.errand).toBe(true);
+});
+
+test('a marked chief with no duty record stays marked after a start of the daemon', async () => {
+  const { state, chief } = setup({ duty: null, chief: marked });
+  await chief.adopt(true);
+  expect([state.duty, chief.errand()]).toEqual([home, []]);
 });

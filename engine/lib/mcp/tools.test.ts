@@ -78,6 +78,8 @@ describe('mcp tools', () => {
       'chief_order',
       'chief_told',
       'chief_coordinator',
+      'chief_comment',
+      'chief_comments',
       'chief_resume',
     ]);
     const words = commands.flatMap(({ forms }) => forms.map((form) => form.words.join(' ')));

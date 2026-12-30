@@ -26,7 +26,7 @@ trust checks of a TCP port. A restart with no takeover loses the steering of a w
 
 ## What the daemon does
 
-The daemon has four jobs:
+The daemon has five jobs:
 
 - It runs the issue runs. The run engine is `engine/lib/run/engine.ts`.
 - It runs each landing, one at a time. The command `celetis land` is then a client: it sends one request
@@ -38,6 +38,10 @@ The daemon has four jobs:
   `run`, `queue`, and `land` are its clients, and the board gives its presses to the same
   dispatcher inside the daemon process
   ([The master daemon](../../engine/README.md#the-master-daemon), "The requests").
+- It serves a channel for an issue with a link. It posts the questions of a run as comments on a work
+  item. It reads the replies, and it opens the chief session for such an item
+  ([The channel](../../engine/README.md#the-channel),
+  [ADR-0227](../adr/0227-a-channel-brings-a-question-of-a-run-to-the-maintainer.md)).
 
 The daemon takes its environment from the shell of `celetis daemon start`. A later change of that
 environment does not reach a running daemon or its runs. A client sends only its host selection, its

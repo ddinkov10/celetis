@@ -7,6 +7,8 @@ import { format } from 'node:util';
 import { type BoardDaemon, celetisAdapter } from '../../board/adapter.ts';
 import { type BoardHandle, startBoard } from '../../board/start.ts';
 import { readFailedAttempt } from '../attempt/attempt.ts';
+import { createDesk } from '../channel/desk.ts';
+import { createQuestions } from '../channel/questions.ts';
 import { createChief } from '../chief/chief.ts';
 import { createDecisions } from '../chief/decisions.ts';
 import { createDuty } from '../chief/duty.ts';
@@ -59,6 +61,7 @@ import {
   writeRunRecord,
 } from '../run/record.ts';
 import { type Disposal, disposeRunRecord, refusalSession } from '../run/refused.ts';
+import { services } from '../services/services.ts';
 import { createTrunkMove, type TrunkMove } from '../source/move.ts';
 import { runsTrunkCopy } from '../source/source.ts';
 import { nextStage } from '../source/stage.ts';
@@ -88,6 +91,8 @@ import { createLifecycle, type Lifecycle, type LifecycleData } from './lifecycle
 import { createSlots } from './slots.ts';
 import { daemonArgv, startDetached } from './start.ts';
 import {
+  type ChiefCommentAnswer,
+  type ChiefCommentsAnswer,
   type ChiefStatusAnswer,
   type CoordinatorAnswer,
   codexStopLine,
@@ -196,7 +201,15 @@ function refusalLine(
 }
 const reply = (
   status: number,
-  value: DaemonAnswer | QueueAnswer | CoordinatorAnswer | ChiefStatusAnswer | ScreenAnswer | DaemonStatus,
+  value:
+    | DaemonAnswer
+    | QueueAnswer
+    | CoordinatorAnswer
+    | ChiefStatusAnswer
+    | ChiefCommentAnswer
+    | ChiefCommentsAnswer
+    | ScreenAnswer
+    | DaemonStatus,
 ) => Response.json(value, { status });
 const refused = (status: number, line: string, code: ExitCode): Said => ({
   status,
@@ -456,17 +469,31 @@ async function serve(
       view: handle.view(),
       outcome,
     }));
+  const desk = createDesk({
+    store: createQuestions(layout.questions),
+    session: chiefSession,
+    runs: runFacts,
+    channels: async () => (await createOperation(checkout, {}, 'main')).mainConfig?.channels,
+    read: async (issue) => {
+      const { mainConfig } = await createOperation(checkout, {}, 'main');
+      return (await services(mainConfig as Config, main).tracker.read(issue)).data;
+    },
+    key: process.env.AZURE_DEVOPS_EXT_PAT,
+    transport: { fetch: (url, init) => fetch(url, init), now: Date.now },
+  });
   const coordinator = createCoordinator({
     session: coordinatorSession,
     runs: runFacts,
     chief: chiefSession,
     decisions,
+    desk,
   });
   const chief = createChief({
     sessions: { chief: chiefSession, coordinator: coordinatorSession },
     runs: runFacts,
     decisions,
     duty: createDuty(layout.duty),
+    desk,
     // A restart that will turn auto mode on again is no end of auto mode.
     auto: () => (due === null ? autoNow() : 'on'),
     turnOn: (selection) => auto({ kind: 'auto', on: true, selection }),
@@ -562,9 +589,14 @@ async function serve(
     chief: chief.wanted,
   });
 
+  const tellDesk = ({ handle }: Entry) => {
+    const { issue } = handle.view();
+    if (issue !== null) desk.ended(issue, handle.id);
+  };
   const ended = (entry: Entry, end: RunEnd) => {
     if (end.kind === 'detached') return;
     entry.outcome = { kind: end.kind, reason: clip(end.reason), code: end.code };
+    tellDesk(entry);
     if (end.code !== exits.done)
       recordEvent({
         name: 'run-exit',
@@ -594,6 +626,7 @@ async function serve(
     const message = described(error);
     frames.run(entry.frame, () => console.error(error instanceof Error ? (error.stack ?? message) : message));
     entry.outcome = { kind: 'stopped', reason: clip(message), code: exits.internal };
+    tellDesk(entry);
     recordEvent({ name: 'run-defect', message, issue: entry.handle.view().issue, error });
   };
   const journal = (record: RunRecord) =>
@@ -742,6 +775,7 @@ async function serve(
       chief: chief.live(),
       chiefStopped: chief.stopped(),
       chiefRevision: chief.startRevision(),
+      errand: chief.errand(),
       slots: await slots.fresh(),
     };
   };
@@ -903,7 +937,10 @@ async function serve(
     return refusal(409, error.message, error.code);
   };
   const sessionReply = async (
-    work: () => Promise<{ status: number; answer: DaemonAnswer | CoordinatorAnswer | ChiefStatusAnswer }>,
+    work: () => Promise<{
+      status: number;
+      answer: DaemonAnswer | CoordinatorAnswer | ChiefStatusAnswer | ChiefCommentAnswer | ChiefCommentsAnswer;
+    }>,
   ) => {
     try {
       const { status, answer } = await work();
@@ -1127,6 +1164,10 @@ async function serve(
         return sessionReply(() => chief.openCoordinator(parsed));
       case 'chief-resume':
         return sessionReply(() => chief.resume(parsed));
+      case 'chief-comment':
+        return sessionReply(() => chief.comment(parsed));
+      case 'chief-comments':
+        return sessionReply(() => chief.comments(parsed));
       case 'run': {
         const { number, selection, effort, model } = parsed;
         return answerRun(begin({ kind: 'number', number: number, selection, effort, model }, true));
@@ -1248,6 +1289,7 @@ async function serve(
     // The record is read before the board opens, so no read of the board sees a live session with no record.
     await chief.adopt(handover.after === null);
     await coordinator.adopt();
+    await desk.adopt();
     board = await startBoard(main, top, port, await celetisAdapter(main, dispatcher), {
       env,
       revision: identity.revision,
@@ -1298,6 +1340,7 @@ async function serve(
     await queue.work(true);
     coordinator.watch();
     chief.watch();
+    desk.watch();
     messageRouter.watch();
     taking = false;
     slots.nudge();
@@ -1329,7 +1372,7 @@ async function serve(
       await beginHandover(layout, start, claim.successor.common).catch((error) =>
         console.error(`daemon: cannot record the restart: ${described(error)}`),
       );
-    await Promise.all([coordinator.close(), chief.close()]);
+    await Promise.all([coordinator.close(), chief.close(), desk.close()]);
     await messageRouter.close();
     clearInterval(poll);
     for (const { handle } of entries.values()) handle.detach();

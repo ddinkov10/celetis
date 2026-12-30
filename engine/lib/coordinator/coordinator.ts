@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { type DecisionStore, type Kept, keepEntry, takeAnswer } from '../chief/decisions.ts';
+import type { Desk } from '../channel/desk.ts';
+import { answerFor, type DecisionStore, type Kept, keepEntry, takeAnswer } from '../chief/decisions.ts';
 import { type ExitCode, exits } from '../contract/contract.ts';
 import {
   type Attention,
@@ -188,13 +189,19 @@ type RunTarget = Readonly<{
   dialog(kind: DialogKind | null): { status: number; answer: Refusal };
 }>;
 
-export async function withRun(
+export const channelRefusal = (name: SessionKind['name'], number: IssueKey, reference: string) =>
+  refused(
+    `${name}: the question ${reference} of #${number} is in the channel, so only the maintainer answers it; nothing was sent`,
+    exits.prerequisite,
+  );
+
+export async function withRun<T>(
   name: SessionKind['name'],
   runs: () => readonly RunFacts[],
   number: IssueKey,
   exec: Exec,
-  work: (target: RunTarget) => Promise<Reply>,
-): Promise<Reply> {
+  work: (target: RunTarget) => Promise<T>,
+): Promise<T | { status: number; answer: Refusal }> {
   const facts = runs();
   const found =
     facts.find(({ view }) => view.issue === number && view.terminal !== null) ??
@@ -278,6 +285,8 @@ export const coordinatorShape = z.strictObject({
   prompt: filled,
   startedAt: count,
   mode: z.enum(['user', 'auto']).optional(),
+  // The daemon opened this session for one item of a channel, and ends it when no item is left.
+  errand: z.literal(true).optional(),
   // The daemon removes the capture folder with this name.
   usage: usageAttemptSchema.refine(({ id }) => uuidText.safeParse(id).success).optional(),
 });
@@ -287,12 +296,14 @@ export function createCoordinator({
   runs,
   chief,
   decisions,
+  desk,
   exec = run,
 }: Readonly<{
   session: Session;
   runs: () => readonly RunFacts[];
   chief: Session;
   decisions: DecisionStore;
+  desk: Pick<Desk, 'question' | 'delivered'>;
   exec?: Exec;
 }>): Coordinator {
   const attentions = new Map<string, { key: string; value: Attention | null }>();
@@ -420,6 +431,12 @@ export function createCoordinator({
     const what = `#${number}${view.step === null ? '' : ` ${view.step}`} as ${authority}, ${text.length} characters`;
     if (sent === 'sent') {
       console.log(`daemon: coordinator: sent to ${what}`);
+      await desk.delivered(number, terminal);
+      await kept
+        ?.done?.()
+        .catch((error) =>
+          console.error(`daemon: coordinator: cannot drop the answer to #${number}: ${described(error)}`),
+        );
       return { status: 200, answer: { accepted: true, run: null } };
     }
     if (sent === 'blocked') return dialog((await readTerminal(terminal, { exec }).catch(() => null))?.kind ?? null);
@@ -507,7 +524,9 @@ export function createCoordinator({
       if (!record) return refused(notCoordinator, exits.prerequisite);
       const problem = textRefusal('coordinator', text);
       if (problem !== null) return problem;
-      return withRun('coordinator', runs, number, exec, async (target) => {
+      return withRun<Reply>('coordinator', runs, number, exec, async (target) => {
+        const asked = desk.question(number);
+        if (authority === 'coordinator' && asked !== null) return channelRefusal('coordinator', number, asked.code);
         const kept =
           authority === 'coordinator' && chief.current() !== null
             ? await keepEntry(decisions, { sender: 'coordinator', issue: number, text })
@@ -518,8 +537,18 @@ export function createCoordinator({
     deliver: async ({ number, token }) => {
       const record = await session.holder(token);
       if (!record) return refused(notCoordinator, exits.prerequisite);
-      return withRun('coordinator', runs, number, exec, async (target) => {
-        const answer = await takeAnswer(decisions, number, target.terminal, record.barrier, target.endedTurn);
+      return withRun<Reply>('coordinator', runs, number, exec, async (target) => {
+        const asked = desk.question(number);
+        const saved = answerFor(await decisions.read(), number, target.terminal, record.barrier);
+        if (asked !== null && saved?.authority === 'chief') return channelRefusal('coordinator', number, asked.code);
+        const answer = await takeAnswer(
+          decisions,
+          number,
+          target.terminal,
+          record.barrier,
+          target.endedTurn,
+          asked !== null,
+        );
         if (answer === null)
           return refused(`coordinator: no saved answer waits for #${number}; nothing was sent`, exits.prerequisite);
         if (answer.late)

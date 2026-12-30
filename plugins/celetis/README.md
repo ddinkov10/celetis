@@ -558,8 +558,9 @@ the actions, the record, and its conversion.
 
 A step session follows the step text: it asks only for a decision that the issue does not hold, and
 at a stop it puts the reason on the issue and adds `ready-for-human`. An attended `specify` session
-of Claude Code or Codex, with no chief session, has no step text. It waits for your approval of the
-design, as a session by hand does.
+of Claude Code or Codex, with no chief session and no link to a channel, has no step text. It waits for
+your approval of the design, as a session by hand does. With a link, the question also reaches you as a
+comment on a work item ([The channel](docs/workflow.md#the-channel)).
 
 [The engine document](https://github.com/ddinkov10/celetis/blob/main/engine/README.md) holds the
 daemon and the runs in full. `docs/issue-tracker.md` holds the labels, what lives on the issue, the
@@ -607,7 +608,7 @@ explicitly name or select the advertised `celetis:<skill>`, as "The full loop" s
 | | [`/celetis:accept-epic #<n>`](skills/accept-epic/SKILL.md) | Checks current parent acceptance and completes an epic when its evidence and children permit it. You start it, or the chief orders it with `run accept`; it creates no lane |
 | | [`/celetis:assist #<n>`](skills/assist/SKILL.md) | Completes permitted work for the current block, records verified completion, and clears the hold. It asks for missing human contributions and leaves continuation to the normal run |
 | | [`/celetis:coordinate`](skills/coordinate/SKILL.md) | The coordinator session that `celetis coordinator` or the Coordinator control of the board opens. It reports each run, answers a routine question of a run, and brings each product decision, consent, and host approval to you. While a chief session lives, it passes them to that session. Only that command and that control start it |
-| | [`/celetis:chief`](skills/chief/SKILL.md) | The chief session that `celetis chief` opens above the coordinator session. It decides each question of a run for which no block holds. It orders starts and the acceptance of a finished epic, and reports each decision to you. It brings you the blocks and the holds. `celetis chief` starts it, and the daemon opens it again when its session is lost |
+| | [`/celetis:chief`](skills/chief/SKILL.md) | The chief session that `celetis chief` opens above the coordinator session. It decides each question of a run for which no block holds. It orders starts and the acceptance of a finished epic, and reports each decision to you. It brings you the blocks and the holds. `celetis chief` starts it, and the daemon opens it again when its session is lost. The daemon also opens it for a question of an issue with a link to a [channel](docs/workflow.md#the-channel) |
 | | [`/celetis:writing-for-agents`](skills/writing-for-agents/SKILL.md) | The reference for a document that an agent reads: a skill, or an `AGENTS.md` |
 | | [`/celetis:create-verification`](skills/create-verification/SKILL.md) | Creates project-owned recipes and proves at least one core flow. Only you can start it |
 | | [`/celetis:maintain-verification`](skills/maintain-verification/SKILL.md) | Reviews and exercises the whole existing verification map. Only you can start it |

@@ -4,7 +4,14 @@ import { commandInput, locateCheckouts } from './lib/command/operation.ts';
 import { readText } from './lib/command/text.ts';
 import { type ExitCode, exits, usage } from './lib/contract/contract.ts';
 import { askDaemonSession } from './lib/daemon/client.ts';
-import { isChiefAuthority, parseAnswer, parseChiefStatusAnswer, type SessionRequest } from './lib/daemon/types.ts';
+import {
+  isChiefAuthority,
+  parseAnswer,
+  parseChiefStatusAnswer,
+  parseCommentAnswer,
+  parseCommentsAnswer,
+  type SessionRequest,
+} from './lib/daemon/types.ts';
 import { requireBun } from './lib/host/host.ts';
 import { installRecorder, markDefect } from './lib/state/events.ts';
 import { uuid } from './lib/state/fields.ts';
@@ -26,7 +33,8 @@ export async function main(argv: string[]): Promise<ExitCode> {
     const at = args[0] === 'answer' || args[0] === 'order' ? args.indexOf('--as') : -1;
     const named = at < 0 ? undefined : args[at + 1];
     const authority = isChiefAuthority(named) ? named : null;
-    const words = at < 0 ? args : args.toSpliced(at, 2);
+    const flags = args[0] === 'comment' ? args.filter((arg) => /^--(question|notice)$/.test(arg)) : [];
+    const words = at < 0 ? args.filter((arg) => !flags.includes(arg)) : args.toSpliced(at, 2);
     const [verb, first = '', second = ''] = words;
     const key = parseHandle(first);
     const form =
@@ -42,7 +50,11 @@ export async function main(argv: string[]): Promise<ExitCode> {
                 ? 'told'
                 : words.length === 3 && verb === 'answer' && key !== null && authority
                   ? 'answer'
-                  : null;
+                  : words.length === 3 && verb === 'comment' && key !== null && flags.length <= 1
+                    ? 'comment'
+                    : words.length === 2 && verb === 'comments' && key !== null
+                      ? 'comments'
+                      : null;
     if (form === null) throw new HostError(usage('chief'), exits.usage);
     const { common, main } = await locateCheckouts(process.cwd());
     if (common === null || main === null) throw new HostError('chief: this folder is no Git checkout', exits.usage);
@@ -55,6 +67,36 @@ export async function main(argv: string[]): Promise<ExitCode> {
       }
       const { accepted: _, ...status } = answer;
       console.log(JSON.stringify(status));
+      return exits.done;
+    }
+
+    if (form === 'comment' && key !== null) {
+      const text = await readText('chief', second);
+      const kind = flags[0] === '--question' ? 'question' : flags[0] === '--notice' ? 'notice' : 'reply';
+      const { answer } = await askDaemonSession(
+        common,
+        { kind: 'chief-comment', number: key, form: kind, text, token: chiefToken() },
+        parseCommentAnswer,
+      );
+      if (!answer.accepted) {
+        console.error(answer.line);
+        return answer.code;
+      }
+      console.log(`chief: accepted the ${kind} for #${key}; its reference is ${answer.reference}`);
+      return exits.done;
+    }
+    if (form === 'comments' && key !== null) {
+      const { answer } = await askDaemonSession(
+        common,
+        { kind: 'chief-comments', number: key, token: chiefToken() },
+        parseCommentsAnswer,
+      );
+      if (!answer.accepted) {
+        console.error(answer.line);
+        return answer.code;
+      }
+      const { accepted: _, ...comments } = answer;
+      console.log(JSON.stringify(comments));
       return exits.done;
     }
 
@@ -78,7 +120,7 @@ export async function main(argv: string[]): Promise<ExitCode> {
       done = 'chief: turned auto mode on again';
     } else if (form === 'end') {
       request = { kind: 'chief-end', token: explicit === undefined ? null : chiefToken() };
-      done = 'chief: sent the chief home; the daemon opens it no more';
+      done = 'chief: sent the chief home; the daemon opens it again only for an item of a channel';
     } else {
       request = { kind: 'chief-told', id: Number(first), token: chiefToken() };
       done = `chief: closed the entries up to ${first}`;

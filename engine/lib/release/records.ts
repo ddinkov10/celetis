@@ -4,6 +4,7 @@ import { usageRecord } from '../agent/usage.ts';
 import { attemptEntry } from '../attempt/attempt.ts';
 import { commitLine, issueLine, sample } from '../board-read/trend-lines.ts';
 import { dispatchRecord, historicalRecords } from '../capability/dispatch-record.ts';
+import { questionsShape } from '../channel/questions.ts';
 import { decisionsShape } from '../chief/decisions.ts';
 import { dutyShape } from '../chief/duty.ts';
 import { coordinatorShape } from '../coordinator/coordinator.ts';
@@ -54,6 +55,7 @@ export const records: Readonly<Record<string, z.ZodType>> = {
   'plan-task': taskState,
   'coordinator 2': coordinatorShape,
   'chief 1': chiefShape,
+  'channel-questions 1': questionsShape,
   'decisions 1': decisionsShape,
   'chief-duty 1': dutyShape,
   'daemon 1': daemonIdentity,

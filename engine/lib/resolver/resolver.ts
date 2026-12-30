@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdir, stat } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { readFailedAttempt } from '../attempt/attempt.ts';
+import { placeIn } from '../channel/channel.ts';
 import { type Bucket, bucket, type Pull as CodeHostPull, type PullDetails } from '../code-host/code-host.ts';
 import type { Operation } from '../command/operation.ts';
 import type { Config } from '../config/core.ts';
@@ -218,7 +219,7 @@ async function listedDecision(
 const causeOf = (error: unknown) =>
   (error instanceof Error ? error.message : String(error)).split(/\r?\n/)[0] as string;
 const lines = (failed: readonly string[]) => failed.map((line) => `${line}\n`).join('');
-type Resolved = { next: Next; decided: EffortDecision | null; authority: RecoveryAuthority | null };
+type Resolved = { next: Next; decided: EffortDecision | null; authority: RecoveryAuthority | null; linked: boolean };
 
 function authorityOf(data: IssueData, next: Decision): RecoveryAuthority | null {
   if (next.kind !== 'run') return null;
@@ -240,14 +241,15 @@ export async function nextIssue(
   keeps?: Keeps,
   read = reader(operation, signal),
 ): Promise<Resolved & { stderr: string }> {
-  const missing: Resolved = { next: unreadable, decided: null, authority: null };
+  const missing: Resolved = { next: unreadable, decided: null, authority: null, linked: false };
   const { value, stderr } = await read.settle<Resolved>(missing, async () => {
     const observed = await read.observe(n, await read.tree(read.checkout), keeps);
-    if (observed) return { next: observed, decided: null, authority: null };
+    if (observed) return { next: observed, decided: null, authority: null, linked: false };
     try {
       const { data } = await read.tracker.read(n);
       const next = await settleEpic(read.tracker, n, decide(data), false);
-      return { next, decided: decisionOf(data, next), authority: authorityOf(data, next) };
+      const linked = placeIn(operation.mainConfig?.channels, data.history) !== null;
+      return { next, decided: decisionOf(data, next), authority: authorityOf(data, next), linked };
     } catch {
       return missing;
     }

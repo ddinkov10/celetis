@@ -138,9 +138,9 @@ describe('config', () => {
   });
 
   test('refuses a schema above the reader', () => {
-    const error = refuse('schema: 14\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
-    expect(error.message).toBe('the file has schema 14, a newer one');
-    expect(error.schema).toBe(14);
+    const error = refuse('schema: 15\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n');
+    expect(error.message).toBe('the file has schema 15, a newer one');
+    expect(error.schema).toBe(15);
   });
 });
 
@@ -250,7 +250,7 @@ describe('the tracker plane', () => {
   test('a schema 5 file converts with no other change', () => {
     expect(
       convertConfig('schema: 5\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 13']);
+    ).toEqual(['sets schema: 14']);
   });
 
   test('accepts a trunk', () => {
@@ -268,30 +268,30 @@ describe('the tracker plane', () => {
     },
   );
 
-  test('the schema is 13 and a schema 9 file converts with no other change', () => {
-    expect(configSchema).toBe(13);
+  test('the schema is 14 and a schema 9 file converts with no other change', () => {
+    expect(configSchema).toBe(14);
     expect(
       convertConfig('schema: 9\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 13']);
+    ).toEqual(['sets schema: 14']);
   });
 
   test('a schema 11 file converts with no other change', () => {
     expect(
       convertConfig('schema: 11\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 13']);
+    ).toEqual(['sets schema: 14']);
   });
 
   test('a schema 12 file converts with no other change', () => {
     expect(
       convertConfig('schema: 12\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 13']);
+    ).toEqual(['sets schema: 14']);
   });
 
   test.each(['true', 'false'])('step 12 deletes unattended: %s and keeps the comments', (value) => {
     const head = 'schema: 12\ntracker: github\nlanding: pr\n';
     const tail = 'agents:\n  order: [claude]\n';
     const conversion = convertConfig(`${head}# the factory\nunattended: ${value} # as agreed\n${tail}`, null);
-    expect(conversion?.changes).toEqual([`removes unattended: ${value}`, 'sets schema: 13']);
+    expect(conversion?.changes).toEqual([`removes unattended: ${value}`, 'sets schema: 14']);
     expect(conversion?.text).not.toContain('unattended:');
     expect(conversion?.text).toContain('# the factory\n');
     expect(conversion?.text).toContain('# as agreed\n');
@@ -302,14 +302,14 @@ describe('the tracker plane', () => {
   test('a schema 10 file converts with no other change', () => {
     expect(
       convertConfig('schema: 10\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 13']);
+    ).toEqual(['sets schema: 14']);
   });
 
   test('a schema 7 file validates without domains and converts with no other change', () => {
     expect(validateConfig(parseConfigText(valid)).domains).toBeUndefined();
     expect(
       convertConfig('schema: 7\ntracker: github\nlanding: pr\nagents:\n  order: [claude]\n', null)?.changes,
-    ).toEqual(['sets schema: 13']);
+    ).toEqual(['sets schema: 14']);
   });
 });
 
@@ -397,5 +397,158 @@ describe('the field pushLanes', () => {
     const error = refuse(`${valid}pushLanes: ${value}\n`);
     expect(error.field).toBe('pushLanes');
     expect(error.message).toBe('need a boolean');
+  });
+});
+
+const channel = (url: string, name = 'Test', extra = '') =>
+  `  - kind: azure-boards\n    url: ${url}\n    name: ${name}\n${extra}`;
+const withChannels = (body: string) => `${valid}channels:\n${body}`;
+const channelUrlLine = 'need https://dev.azure.com/<organization>/<project>, with an optional final /';
+
+describe('the setting channels', () => {
+  test('accepts an empty list, one entry, an account, and two projects of one organization', () => {
+    expect(validateConfig(parseConfigText(withChannels('  []\n'))).channels).toEqual([]);
+    expect(validateConfig(parseConfigText(withChannels(channel('https://dev.azure.com/org/p')))).channels).toEqual([
+      { kind: 'azure-boards', url: 'https://dev.azure.com/org/p', name: 'Test' },
+    ]);
+    expect(
+      validateConfig(
+        parseConfigText(withChannels(channel('https://dev.azure.com/org/p/', 'Test', '    account: me.x_1-2\n'))),
+      ).channels,
+    ).toEqual([{ kind: 'azure-boards', url: 'https://dev.azure.com/org/p/', name: 'Test', account: 'me.x_1-2' }]);
+    expect(
+      validateConfig(
+        parseConfigText(
+          withChannels(channel('https://dev.azure.com/org/p1') + channel('https://dev.azure.com/org/p2')),
+        ),
+      ).channels,
+    ).toHaveLength(2);
+  });
+
+  test.each<[string, string, string, string]>([
+    ['no project', withChannels(channel('https://dev.azure.com/org')), 'channels.0.url', channelUrlLine],
+    ['http', withChannels(channel('http://dev.azure.com/org/p')), 'channels.0.url', channelUrlLine],
+    ['another host', withChannels(channel('https://dev.azure.com.evil.test/org/p')), 'channels.0.url', channelUrlLine],
+    ['a user part', withChannels(channel('https://u@dev.azure.com/org/p')), 'channels.0.url', channelUrlLine],
+    [
+      'a name of 0 characters',
+      withChannels(channel('https://dev.azure.com/org/p', '""')),
+      'channels.0.name',
+      'need one line of 1 to 60 characters, with no space at an end',
+    ],
+    [
+      'a name of 61 characters',
+      withChannels(channel('https://dev.azure.com/org/p', 'a'.repeat(61))),
+      'channels.0.name',
+      'need one line of 1 to 60 characters, with no space at an end',
+    ],
+    [
+      'a name with a line break',
+      withChannels(channel('https://dev.azure.com/org/p', '"a\\nb"')),
+      'channels.0.name',
+      'need one line of 1 to 60 characters, with no space at an end',
+    ],
+    [
+      'an account that is a mail address',
+      withChannels(channel('https://dev.azure.com/org/p', 'Test', '    account: me@example.com\n')),
+      'channels.0.account',
+      'need 1 to 128 of the characters A-Z, a-z, 0-9, ., _, or -',
+    ],
+    [
+      'kind slack',
+      withChannels(channel('https://dev.azure.com/org/p').replace('azure-boards', 'slack')),
+      'channels.0.kind',
+      'invalid value',
+    ],
+    [
+      'an unknown key',
+      withChannels(channel('https://dev.azure.com/org/p', 'Test', '    surprise: 1\n')),
+      'channels.0.surprise',
+      'unknown field',
+    ],
+    [
+      'one project two times',
+      withChannels(
+        channel('https://dev.azure.com/org/My%20Project') + channel('https://dev.azure.com/org/my%20project/'),
+      ),
+      'channels.1.url',
+      'one project is named two times',
+    ],
+    [
+      'two organizations',
+      withChannels(channel('https://dev.azure.com/org/p') + channel('https://dev.azure.com/other/p')),
+      'channels.1.url',
+      'need one organization for all the channels',
+    ],
+    ['channels is null', withChannels(' null\n'), 'channels', 'need a list of channel entries'],
+    [
+      'kind is missing',
+      withChannels('  - url: https://dev.azure.com/org/p\n    name: Test\n'),
+      'channels.0.kind',
+      'required field',
+    ],
+    [
+      'kind is null',
+      withChannels(channel('https://dev.azure.com/org/p').replace('kind: azure-boards', 'kind: null')),
+      'channels.0.kind',
+      'invalid value',
+    ],
+    ['url is missing', withChannels('  - kind: azure-boards\n    name: Test\n'), 'channels.0.url', 'required field'],
+    ['url is null', withChannels(channel('null')), 'channels.0.url', channelUrlLine],
+    [
+      'name is missing',
+      withChannels('  - kind: azure-boards\n    url: https://dev.azure.com/org/p\n'),
+      'channels.0.name',
+      'required field',
+    ],
+    [
+      'name is null',
+      withChannels(channel('https://dev.azure.com/org/p', 'null')),
+      'channels.0.name',
+      'need one line of 1 to 60 characters, with no space at an end',
+    ],
+    [
+      'account is null',
+      withChannels(channel('https://dev.azure.com/org/p', 'Test', '    account: null\n')),
+      'channels.0.account',
+      'need 1 to 128 of the characters A-Z, a-z, 0-9, ., _, or -',
+    ],
+  ])('refuses %s', (_name, text, field, message) => {
+    expect(refuse(text)).toMatchObject({ field, message });
+  });
+});
+
+describe('the setting channels, limits and place forms', () => {
+  test('accepts the limits and the letter case of one organization', () => {
+    expect(
+      validateConfig(parseConfigText(withChannels(channel('https://dev.azure.com/org/p', 'a'.repeat(60))))),
+    ).toBeDefined();
+    expect(
+      validateConfig(
+        parseConfigText(
+          withChannels(channel('https://dev.azure.com/org/p', 'Test', `    account: ${'a'.repeat(128)}\n`)),
+        ),
+      ),
+    ).toBeDefined();
+    expect(
+      validateConfig(
+        parseConfigText(
+          withChannels(channel('https://dev.azure.com/Org/p1') + channel('https://dev.azure.com/org/p2')),
+        ),
+      ).channels,
+    ).toHaveLength(2);
+  });
+
+  test.each<[string, string]>([
+    ['a space at the end of a project', 'https://dev.azure.com/org/p%20'],
+    ['a line break in a project', 'https://dev.azure.com/org/p%0A'],
+    ['a space at the start of an organization', 'https://dev.azure.com/%20org/p'],
+    ['a dot part', 'https://dev.azure.com/org/..'],
+    ['an encoded dot part', 'https://dev.azure.com/org/%2E%2E'],
+    ['an encoded slash', 'https://dev.azure.com/org/a%2Fb'],
+    ['a backslash', 'https://dev.azure.com/org/a\\b'],
+    ['a space in the url', 'https://dev.azure.com/org/a b'],
+  ])('refuses the url with %s', (_name, url) => {
+    expect(refuse(withChannels(channel(url)))).toMatchObject({ field: 'channels.0.url', message: channelUrlLine });
   });
 });

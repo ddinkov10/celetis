@@ -113,7 +113,7 @@ task.
 
 A step session that the daemon starts adds two more texts. The session of `specify` can start
 without the step text ([the workflow document](../../plugins/celetis/docs/workflow.md), "The
-session of `specify`"). On OpenCode, it gets the step text. On Claude Code, it gets the step text only when the chief is on duty at the start of the step. On Codex, it gets none. The daemon puts a facts header before the step text: the issue, the step,
+session of `specify`"). On OpenCode, it gets the step text. On Claude Code, it gets the step text only in two cases. The chief is on duty at the start of the step, or the issue has a link to a channel. On Codex, it gets none. The daemon puts a facts header before the step text: the issue, the step,
 the host, the main checkout, the plugin root, and the landing mechanism. The header also has a line for a step that a chief reads, and for a recovery. Claude gets the text
 through `--append-system-prompt`, and Codex through `developer_instructions`.
 `plugins/celetis/step-prompt.md` holds only what differs in a step session. It overrides no skill

@@ -1,6 +1,8 @@
+import type { Desk } from '../channel/desk.ts';
 import { HostError } from '../command/errors.ts';
 import { exits } from '../contract/contract.ts';
 import {
+  channelRefusal,
   described,
   headerLine,
   noteMarker,
@@ -12,13 +14,13 @@ import {
   withRun,
 } from '../coordinator/coordinator.ts';
 import type { Session } from '../coordinator/session.ts';
-import type { ChiefAuthority, ChiefStatusAnswer, DaemonStatus, Selection } from '../daemon/types.ts';
+import type { ChiefAuthority, ChiefStatusAnswer, CommentForm, DaemonStatus, Selection } from '../daemon/types.ts';
 import { causeLabels } from '../failure/failure.ts';
 import type { Host } from '../host/names.ts';
 import { run } from '../process/process.ts';
 import type { Exec } from '../terminal/terminal.ts';
 import type { IssueKey } from '../tracker/key.ts';
-import { type DecisionStore, keepAnswer, keepEntry, told } from './decisions.ts';
+import { answerFor, type DecisionStore, keepAnswer, keepEntry, told } from './decisions.ts';
 import {
   type createDuty,
   type Duty,
@@ -45,10 +47,14 @@ export type Chief = Readonly<{
   stopped(): boolean;
   status(): Promise<{ status: number; answer: ChiefStatusAnswer }>;
   answer(request: { number: IssueKey; authority: ChiefAuthority; text: string; token: string }): Promise<Reply>;
+  comment(request: { number: IssueKey; form: CommentForm; text: string; token: string }): ReturnType<Desk['comment']>;
+  comments(request: { number: IssueKey; token: string }): ReturnType<Desk['comments']>;
   order(request: { authority: ChiefAuthority; text: string; token: string }): Promise<Reply>;
   told(request: { id: number; token: string }): Promise<Reply>;
   openCoordinator(request: { selection: Selection; token: string }): Promise<Said>;
   live(): boolean;
+  // The issues that keep a chief that the daemon opened for one item. Null: no such chief.
+  errand(): IssueKey[] | null;
   startRevision(): string | null;
   adopt(restarted: boolean): Promise<void>;
   watch(): void;
@@ -99,6 +105,7 @@ export function createChief({
   runs,
   decisions,
   duty,
+  desk,
   auto,
   turnOn,
   now = Date.now,
@@ -108,6 +115,7 @@ export function createChief({
   runs: () => readonly RunFacts[];
   decisions: DecisionStore;
   duty: ReturnType<typeof createDuty>;
+  desk: Pick<Desk, 'question' | 'comment' | 'comments' | 'items' | 'busy' | 'complete' | 'countOpen'>;
   auto: () => DaemonStatus['auto'];
   turnOn: (selection: Selection) => Promise<Reply>;
   now?: () => number;
@@ -157,7 +165,7 @@ export function createChief({
     opening = next.catch(() => {});
     return next;
   };
-  const openBoth = async (selection: Selection, start: { quiet: boolean; mode: 'user' | 'auto' }) => {
+  const openBoth = async (selection: Selection, start: { quiet: boolean; mode: 'user' | 'auto'; errand?: true }) => {
     const first = await coordinator.open(selection, { ...start, quiet: true });
     return first.answer.accepted ? session.open(selection, start) : first;
   };
@@ -192,21 +200,46 @@ export function createChief({
     }
   };
 
-  const reopen = async ({ selection }: Duty) => {
-    if ((await apply({ type: 'OPENS_USED_UP', at: now() })) !== null) {
-      console.error(stoppedLine);
-      return;
-    }
-    if (now() < nextTry || (await apply({ type: 'CHIEF_OPENED_AGAIN', at: now() })) === null) return;
+  const openQuietly = async (selection: Selection, errand?: true) => {
     let opened = false;
     try {
-      const { answer } = await openBoth(selection, { quiet: true, mode: 'auto' });
+      const { answer } = await openBoth(selection, { quiet: true, mode: 'auto', ...(errand && { errand }) });
       opened = answer.accepted;
       if (!answer.accepted)
         console.error(`daemon: ${answer.line}; the next open of the chief comes after 60 seconds at the earliest`);
     } finally {
       nextTry = opened ? 0 : now() + retryMs;
     }
+  };
+  const reopen = async ({ selection }: Duty) => {
+    if ((await apply({ type: 'OPENS_USED_UP', at: now() })) !== null) {
+      console.error(stoppedLine);
+      return;
+    }
+    if (now() < nextTry || (await apply({ type: 'CHIEF_OPENED_AGAIN', at: now() })) === null) return;
+    await openQuietly(selection);
+  };
+
+  const answerWaits = async () => {
+    const barrier = coordinator.current()?.barrier;
+    if (barrier === undefined) return false;
+    const saved = await decisions.read();
+    return runs().some(
+      ({ view: { issue, terminal }, outcome }) =>
+        outcome === null && issue !== null && terminal !== null && answerFor(saved, issue, terminal, barrier) !== null,
+    );
+  };
+  const watchHome = async ({ selection }: Duty) => {
+    const record = session.current();
+    if (record !== null && !record.errand) return session.exit();
+    if (record === null) {
+      if (session.unread() || coordinator.unread()) return;
+      if (now() >= nextTry && (await desk.countOpen())) return openQuietly(selection, true);
+      if (!coordinator.current()?.errand) return;
+    }
+    const left = record === null ? desk.items() : desk.busy();
+    if (!desk.complete() || left.length > 0 || (await answerWaits().catch(() => true))) return;
+    return record === null ? coordinator.exit(() => coordinator.current()?.errand === true) : session.exit();
   };
 
   const limits = new Map<Session, { token: string; since: number; last: number | null }>();
@@ -232,6 +265,8 @@ export function createChief({
     if (await session.note((host) => autoEndedNote(current, why, host))) toldAuto = token;
   };
 
+  const errand = () => (session.current()?.errand ? desk.busy() : null);
+
   let toldStopped = false;
   const watchDuty = async () => {
     const current = await update((d) => d).catch(() => null);
@@ -240,7 +275,7 @@ export function createChief({
     if (current.state !== 'wanted') limits.clear();
     switch (current.state) {
       case 'home':
-        return session.exit();
+        return watchHome(current);
       case 'stopped':
         if (!toldStopped) toldStopped = await coordinator.note(stoppedNote);
         return;
@@ -295,6 +330,7 @@ export function createChief({
     end: async ({ token }) => {
       const sendHome = async () => {
         await apply({ type: 'YOU_SENT_CHIEF_HOME' });
+        await session.unmark();
         return done;
       };
       return token === null ? sendHome() : asChief<Reply>(token, sendHome);
@@ -326,6 +362,7 @@ export function createChief({
           together: current.together,
           failures: [...current.failures],
           resume: { possible: why === null, why },
+          errand: errand(),
         },
       };
     },
@@ -334,7 +371,9 @@ export function createChief({
         let saved = false;
         const { status, answer } =
           textRefusal('chief', text) ??
-          (await withRun('chief', runs, number, exec, async ({ terminal, endedTurn }) => {
+          (await withRun<Reply>('chief', runs, number, exec, async ({ terminal, endedTurn }) => {
+            const asked = desk.question(number);
+            if (authority === 'chief' && asked !== null) return channelRefusal('chief', number, asked.code);
             if (authority === 'chief' && endedTurn === null)
               return refused(
                 `chief: no ended turn of #${number} waits for an answer; nothing was saved and nothing was sent; wait for the next question of the run`,
@@ -367,6 +406,8 @@ export function createChief({
           : answer.line;
         return { status, answer: { ...answer, line } };
       }),
+    comment: ({ token, ...request }) => asChief(token, () => desk.comment(request)),
+    comments: ({ number, token }) => asChief(token, () => desk.comments(number)),
     order: ({ authority, text, token }) =>
       asChief<Reply>(
         token,
@@ -393,7 +434,10 @@ export function createChief({
             );
       }),
     openCoordinator: ({ selection, token }) =>
-      asChief(token, () => coordinator.open(selection, { quiet: true, mode: 'auto' })),
+      asChief(token, () =>
+        coordinator.open(selection, { quiet: true, mode: 'auto', errand: session.current()?.errand === true }),
+      ),
+    errand,
     live: () => session.current() !== null,
     startRevision: () => session.current()?.revision ?? null,
     adopt: async (restarted) => {
@@ -405,7 +449,8 @@ export function createChief({
       );
       await update((before) => {
         // A chief of an engine with no duty record is at work already.
-        if (absent && record !== null) return { ...home, state: 'wanted', selection: { explicit: record.host } };
+        if (absent && record !== null && !record.errand)
+          return { ...home, state: 'wanted', selection: { explicit: record.host } };
         return (restarted ? dutyAfter(before, { type: 'COMPUTER_RESTARTED' }) : null) ?? before;
       }).catch(() => {});
       if (inState('stopped')) console.error(stoppedLine);

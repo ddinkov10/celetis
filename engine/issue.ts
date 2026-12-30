@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { entryOf } from './lib/channel/channel.ts';
 import { HostError } from './lib/command/errors.ts';
 import { commandInput, createOperation, locateCheckouts } from './lib/command/operation.ts';
 import type { Config, Host } from './lib/config/core.ts';
@@ -148,6 +149,7 @@ const acts: Readonly<Record<EngineAct, Act>> = {
     writes: ({ gh, data, domains }) => domainChange(data.labels, domains, ignoresLabelCase(gh)),
   },
   effort: { ready: open, writes: ({ effort, text }) => ({ comment: headed(effort, text.trim()) }) },
+  channel: { ready: open, writes: ({ text }) => ({ comment: `Channel: ${text}` }) },
   'needs-info': {
     addsLabel: true,
     ready: open,
@@ -246,6 +248,7 @@ const lifecycleActs: Readonly<Record<Exclude<keyof typeof headings, 'held' | 're
 const recorded: readonly (readonly [string, IssueAct])[] = [
   ...Object.entries(lifecycleActs).map(([key, act]) => [headings[key as keyof typeof headings], act] as const),
   ['Effort:', 'effort'],
+  ['Channel:', 'channel'],
 ];
 const maxAttachments = 50;
 const maxImageBytes = 10 * 1024 * 1024;
@@ -755,6 +758,13 @@ async function execute(argv: string[], explicit: string | undefined): Promise<Ex
     die('usage', `${printable(argument)} is not a valid Git branch name`);
   if (name === 'hold' && config.landing !== 'merge')
     die('prerequisite', `#${n} cannot hold: the landing ${config.landing} has no hold`);
+  if (name === 'channel') {
+    const entries = config.channels ?? [];
+    if (!entries.length) die('prerequisite', `#${n} cannot channel: .celetis.yaml names no channels`);
+    const item = argument === 'none' ? argument : entryOf(entries, argument)?.item;
+    if (!item) die('usage', `${printable(argument)} is not a work item of a channel of .celetis.yaml`);
+    text = item;
+  }
   let domains: string[] = [];
   if (name === 'domain') {
     const names = domainNames(config);

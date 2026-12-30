@@ -162,11 +162,25 @@ async function sessionsOfDaemon(): Promise<{
     chief: createSession(kinds.chief, place, checkout, exec),
   };
   const decisions = createDecisions(state.decisions);
+  const noDesk = async () => {
+    throw new Error('no channel');
+  };
+  const desk = {
+    question: () => null,
+    delivered: async () => {},
+    comment: noDesk,
+    comments: noDesk,
+    items: () => [],
+    busy: () => [],
+    complete: () => true,
+    countOpen: async () => false,
+  };
   const chief = createChief({
     sessions,
     runs,
     decisions,
     duty: createDuty(state.duty),
+    desk,
     auto: () => 'off',
     turnOn: async () => ({ status: 200, answer: { accepted: true, run: null } }),
     exec,
@@ -176,6 +190,7 @@ async function sessionsOfDaemon(): Promise<{
     runs,
     chief: sessions.chief,
     decisions,
+    desk,
     exec,
   });
   await chief.adopt(true);

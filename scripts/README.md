@@ -888,6 +888,18 @@ checks", gives the rule for a check with a fixture.
   `POST /__fake/comment`, and `POST /__fake/next`. The last one queues the next answers. `GET /api/instances/` needs no
   key and gives the version `v1.5.1`. A state file with `{"version":"v1.4.0"}` gives another version.
   A state file that is not valid JSON stops the server, and the file stays as it is.
+- A check of an Azure Boards channel takes its comments from the fake Azure server. Run
+  `bun scripts/fake-azure.ts <state file> [<port>]` in the lab. It needs `openssl`, and it prints
+  `{"proxy":"http://127.0.0.1:<port>","ca":"<file>"}`. Give `HTTPS_PROXY=<proxy>`,
+  `NODE_EXTRA_CA_CERTS=<ca>`, and `AZURE_DEVOPS_EXT_PAT=fake-key` by `env` to `daemon start` and
+  `setup status` only. The proxy refuses each other host. The place is `lab/ABC`, the key is
+  `FAKE_AZURE_KEY`, else `fake-key`, and the accounts are `maintainer` (of the key) and `colleague`.
+  The control paths are on the proxy URL. `GET /__fake/comments` and `GET /__fake/requests` read
+  the fake. `POST /__fake/comment` takes JSON `{"item","by","text"}`. `POST /__fake/next` takes a plain
+  text body. The acts `refuse <status>`, `drop`, `drop-after-write`, `hold`, and `pause` hit the next
+  comment post. A post with `pause` waits for `POST /__fake/go` and then takes the next act, also when its
+  sender is gone. The act `twice` gives each comment two times in the next list, and `silent` gives the
+  next list no answer. A `POST /__fake/delete` takes the ID of a comment and marks it as deleted.
 - The lab scenarios before the landing are the whole Herdr proof of a change, so `### Your steps`
   lists no Herdr check, also not after the landing. When `up` fails, its scenarios have no PASS
   and stay out of the maintainer's window.

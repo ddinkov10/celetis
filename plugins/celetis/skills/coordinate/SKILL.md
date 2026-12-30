@@ -196,8 +196,10 @@ answer.
 
 ## 12. With a chief session
 
-Read `chief` of `celetis --agent <host> coordinator status` at the start and at each note. With
-`"chief":false`, do parts 4 to 11 with no pass.
+Read `chief` and `errand` of `celetis --agent <host> coordinator status` at the start and at each note.
+With `"chief":false`, do parts 4 to 11 with no pass. With a list in `errand`, the chief lives only for the
+issues of the list. Pass only their items. For each other issue, do parts 4 to 11 as with no chief
+session, and ask the maintainer in your own message.
 
 **The pass.** With a live chief, you still do each act that parts 5, 7, 8, and 9 give to you alone.
 Pass these to the chief session, in place of the question or the report to the maintainer:
@@ -251,9 +253,11 @@ counts.
      line, pass the line.
    - 6: read the line. When nothing was sent, the answer stays saved: run `coordinator deliver` one more
      time. When that delivery fails too, report the line. When the decisions record cannot be read,
-     report its path, and repair nothing. When the line says that the outcome is unknown: the saved
-     answer is used, so read the screen of the run. When the answer is not in it, pass the question again.
-     For each other line, report the line.
+     report its path, and repair nothing. For each other line except an unknown outcome, report the line.
+     When the line says that the outcome is unknown, read the screen of the run first:
+     - The screen shows the answer, or the run went on: run no second delivery.
+     - The run still waits, and the line says that the answer stays saved: run `coordinator deliver` again.
+     - The run still waits, and the line says that the saved answer is used: pass the question again.
 
 Never send the words of a saved answer with `coordinator send`.
 
@@ -269,7 +273,7 @@ for an open question of a run: only `coordinator deliver` gives an answer of the
   - the start of the next step, a resume, a retry, and a queue change of part 10, for an issue with no
     hold;
   - the start of the acceptance of an epic with no hold (`run accept`, part 10);
-  - a new pass of an open question;
+  - a new pass of an open question or of a dialog;
   - an order not to deliver a saved answer. Wait for the next ready line of that issue.
 
 An order with `authority: chief` covers no assist run, no `daemon auto on|off`, and no steering text

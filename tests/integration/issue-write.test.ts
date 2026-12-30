@@ -1,5 +1,6 @@
 import { afterEach, expect, test } from 'bun:test';
-import { writeFileSync } from 'node:fs';
+import { appendFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { removeFixtures, setup } from '../fake-github.ts';
 
 afterEach(removeFixtures);
@@ -64,5 +65,47 @@ test.each(emptyFile)('%s refuses a file with only spaces and line breaks', async
   const result = await act(...argsFor(name, note));
   expect(result.code).toBe(2);
   expect(output(result)).toContain('is empty');
+  expect(store()).toBe(before);
+});
+
+const channels = 'channels:\n  - {kind: azure-boards, url: "https://dev.azure.com/org/project", name: Test}\n';
+const workItem = 'https://dev.azure.com/org/project/_workitems/edit/12';
+const linked = async (entries: string) => {
+  const fixture = await setup('ok', ['enhancement']);
+  appendFileSync(join(fixture.project, '.celetis.yaml'), entries);
+  return fixture;
+};
+
+test('channel writes one line for the link and one for none, and changes no label', async () => {
+  const { act, store } = await linked(channels);
+  for (const argument of [`${workItem}/`, 'none']) {
+    const result = await act('channel', argument);
+    expect(result.code, output(result)).toBe(0);
+  }
+  expect(JSON.parse(store())).toMatchObject({
+    comments: [`Channel: ${workItem}`, 'Channel: none'],
+    labels: ['enhancement'],
+  });
+});
+
+test.each([
+  ['a URL of no entry', channels, 'https://dev.azure.com/org/other/_workitems/edit/12', 2],
+  ['no entry', '', workItem, 3],
+  ['none with no entry', '', 'none', 3],
+])('channel refuses %s', async (_, entries, argument, code) => {
+  const { act, store } = await linked(entries);
+  const before = store();
+  const result = await act('channel', argument);
+  expect(result.code, output(result)).toBe(code);
+  expect(store()).toBe(before);
+});
+
+test('comment refuses a file that starts with Channel:', async () => {
+  const { act, note, store } = await linked(channels);
+  writeFileSync(note, `Channel: ${workItem}\n`);
+  const before = store();
+  const result = await act('comment', note);
+  expect(result.code, output(result)).toBe(2);
+  expect(output(result)).toContain('issue <n> channel');
   expect(store()).toBe(before);
 });

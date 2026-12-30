@@ -46,6 +46,11 @@ describe.each([coordinator, chief])('a record of the kind $name', (kind) => {
     expect(parseSessionRecord(kind, JSON.parse(JSON.stringify(started)), layout)).toEqual(started as never);
   });
 
+  test('with the mark of an open for one item is accepted, and the mark is only true', () => {
+    expect(parseSessionRecord(kind, { ...own, errand: true }, layout)).toEqual({ ...own, errand: true } as never);
+    expect(parseSessionRecord(kind, { ...own, errand: false }, layout)).toBeNull();
+  });
+
   test.each([
     ['a folder outside the prefix', { folder: '/tmp/start.aB3' }],
     ['the bare prefix', { folder: layout.startPrefix }],
