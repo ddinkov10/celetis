@@ -1184,7 +1184,7 @@ function EntryModule() {
   const newRequest = (asker, kind) => assign({ ...fresh, said: 'nothing', chief: 'asleep', from: 'nothing', notOpened: false, asker, kind });
   const wrote = (from) => assign({ from, notOpened: false });
   const open = (context) => (context.from === 'work' ? { ...fresh, before: context.before + 1 } : {});
-  const finds = (said, more = {}) => assign(({ context }) => ({ ...open(context), said, chief: back, ...more }));
+  const finds = (said, more = {}) => assign(({ context }) => ({ ...open(context), yesWaits: false, said, chief: back, ...more }));
   const start = (yes) => assign(({ context }) => {
     const request = { ...context, ...open(context) };
     return { ...open(context), starts: request.starts + 1, yes, yesWaits: false, issue: 'open', startedIn: context.mode, startedInPause: context.paused, said: 'The work starts.', chief: back };
@@ -1200,6 +1200,7 @@ function EntryModule() {
     onlyPaused: ({ context }) => context.paused && !held(context) && !context.notOpened,
     wakesAgain: ({ context }) => !context.paused && !(context.kind === 'factory' && context.talkUsed),
     yesWaits: ({ context }) => context.yesWaits,
+    yesStays: ({ context }) => context.from === 'your yes' && context.yesWaits && !context.paused,
     startsAtOnce: ({ context }) => !asks(context) && !context.paused,
     needsYes: ({ context }) => asks(context),
     fromYes: ({ context }) => context.from === 'your yes',
@@ -1258,6 +1259,7 @@ function EntryModule() {
           ACT_HAS_NO_WAY_BACK: { target: 'asksYes', actions: finds('A question to you: this act has no way back. Do you want it?', { mustAsk: true }) },
           REQUEST_IS_UNCLEAR: { target: 'asksPerson', actions: finds('A question to the one who asked', { mustAsk: true }) },
           MESSAGE_CHANGES_NOTHING: [
+            { guard: 'yesStays', target: 'started', actions: start(true) },
             { guard: 'fromYes', target: 'asksYes', actions: assign({ chief: back }) },
             { guard: 'fromPerson', target: 'asksPerson', actions: assign({ chief: back }) },
             { guard: 'fromWork', target: 'started', actions: assign({ chief: back }) },
@@ -1290,8 +1292,8 @@ function EntryModule() {
           YOU_RESUME_ALL: { guard: 'yesWaits', target: 'started', actions: [assign({ paused: false }), start(true)] },
           YOU_SAY_NO: { target: 'calm', actions: chiefSays(noWork) },
           ASKER_WRITES: [
-            { guard: 'canRead', target: 'sorts', actions: [wrote('your yes'), assign({ yesWaits: false })] },
-            { target: 'waits', actions: [wrote('your yes'), assign({ yesWaits: false })] },
+            { guard: 'canRead', target: 'sorts', actions: wrote('your yes') },
+            { target: 'waits', actions: wrote('your yes') },
           ],
           SOMEONE_ELSE_SAYS_YES: { actions: assign({ said: 'Only the maintainer can answer this question.' }) },
         },
@@ -1335,12 +1337,12 @@ function EntryModule() {
   ];
   const guardText = {
     canRead: 'if the chief can read it', notPaused: 'if no pause is on', factoryCanBeRead: 'if the chief can read it', gateIsOpen: 'if the gate is open',
-    strangerCanBeRead: 'if the gate is open and the chief can read it', onlyPaused: 'if only the pause holds it', wakesAgain: 'if no pause and no talk limit holds it', yesWaits: 'if your yes waits',
+    strangerCanBeRead: 'if the gate is open and the chief can read it', onlyPaused: 'if only the pause holds it', wakesAgain: 'if no pause and no talk limit holds it', yesWaits: 'if your yes waits', yesStays: 'if your yes waits and no pause is on',
     startsAtOnce: 'if Direct starts it', needsYes: 'if it needs your yes', fromYes: 'if the request waits for your yes', fromPerson: 'if a question to the one who asked is open', fromWork: 'if the work runs',
   };
   const guardReasons = {
     canRead: 'the chief cannot read it now', notPaused: 'all sessions are paused', factoryCanBeRead: 'the chief cannot read it now', gateIsOpen: 'the gate is closed for this person',
-    strangerCanBeRead: 'the chief cannot read it now', onlyPaused: 'a limit also holds the message', wakesAgain: 'the pause or the limit of the talk holds the message', yesWaits: 'no yes waits',
+    strangerCanBeRead: 'the chief cannot read it now', onlyPaused: 'a limit also holds the message', wakesAgain: 'the pause or the limit of the talk holds the message', yesWaits: 'no yes waits', yesStays: 'no yes waits, or all sessions are paused',
     startsAtOnce: 'the request needs your yes', needsYes: 'the request needs no yes', fromYes: 'no request waits for your yes', fromPerson: 'no question is open', fromWork: 'no work runs',
   };
   const waitsFor = (s) => {
@@ -1651,6 +1653,21 @@ const DEMO = {
         "you-pause-all",
         "you-say-yes",
         "you-resume-all"
+      ]
+    },
+    {
+      "key": "pause-yes-thanks",
+      "tab": "Your yes, then \"thanks\", in a pause",
+      "kind": "staleness",
+      "story": "You say yes during a pause, and then Maria writes a message that asks for nothing. Your yes stays, and the work starts when the chief has read her message.",
+      "actions": [
+        "maria-tags-you",
+        "request-is-clear",
+        "you-pause-all",
+        "you-say-yes",
+        "asker-writes",
+        "you-resume-all",
+        "message-changes-nothing"
       ]
     },
     {
