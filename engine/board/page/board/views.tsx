@@ -27,6 +27,8 @@ import {
   waitGroups,
 } from '../../view.ts';
 import { Icon } from '../app/icon.tsx';
+import { FOR_OTHERS, FOR_YOU, NeedsRequests, people, PersonGroups, WaitTable } from '../prototype/requests.tsx';
+import { useVariant } from '../prototype/variant.ts';
 import { BoardReading } from '../app/screen.tsx';
 import { isUnread } from '../inbox/inbox.ts';
 import { useInbox } from '../inbox/store.ts';
@@ -391,6 +393,7 @@ function WaitHead({ group }: { group: WaitGroup }) {
 
 function Fold({
   name,
+  names,
   level,
   id,
   count,
@@ -399,6 +402,7 @@ function Fold({
   children,
 }: {
   name: string;
+  names?: string;
   level: 'h2' | 'h3';
   id?: string;
   count: number;
@@ -414,6 +418,7 @@ function Fold({
           {name}
         </SectionLabel>
         <IssueCount count={count} />
+        {names && <span className="min-w-0 flex-1 truncate text-end text-xs text-muted-foreground">{names}</span>}
       </summary>
       {children}
     </details>
@@ -431,10 +436,37 @@ function WaitingRow({
   isOpen: boolean;
   render: (card: CardData) => ReactNode;
 }) {
+  const { v } = useVariant();
+  const isNew = v === 1 || v === 2;
+  const whoOf = (group: WaitGroup) => group.blockers.map((blocker) => blocker.ref).join(', ') || 'Deferred';
   return (
-    <Fold name="Waiting" level="h3" count={count} isOpen={isOpen} onOpen={screen.setWaitingOpen}>
+    <Fold
+      name="Waiting"
+      names={isNew ? people()
+        .map((each) => each.name)
+        .join(', ') : undefined}
+      level="h3"
+      count={count + (isNew ? FOR_OTHERS.length : 0)}
+      isOpen={isOpen}
+      onOpen={screen.setWaitingOpen}
+    >
       <div className="flex flex-col gap-2 pt-1">
-        {groups.map((group) => (
+        {v === 1 && <PersonGroups />}
+        {v === 2 && (
+          <WaitTable
+            others={groups.flatMap((group) =>
+              group.cards.map((card) => ({
+                key: `#${card.number}`,
+                who: whoOf(group),
+                title: card.title ?? '',
+                why: `#${card.number}: ${group.blockers.length ? (group.blockers[0]?.title ?? '') : 'You deferred this issue'}`,
+                since: card.since,
+                open: () => openDetails(`k-${card.number}`),
+              })),
+            )}
+          />
+        )}
+        {v !== 2 && groups.map((group) => (
           <div key={group.key} className="flex flex-col gap-2">
             <WaitHead group={group} />
             {group.cards.map(render)}
@@ -537,6 +569,7 @@ export function Board() {
   const [pressedStage, setPressedStage] = useState<string | null>(null);
   const columns = useRef<HTMLDivElement>(null);
   const isPipeline = shell.tab === 'pipeline';
+  const { v } = useVariant();
   useRescue(menu);
   useColumnEvents(columns);
   const measure = useMeasure(columns, isPipeline);
@@ -738,10 +771,11 @@ export function Board() {
             <h2 className={COL_NAME} id={`h-${key}`}>
               {name}
             </h2>
-            <IssueCount count={cards.length} />
+            <IssueCount count={cards.length + (key === 'needs' && v > 0 ? FOR_YOU.length : 0)} />
           </header>
           <div className={`col-body ${BODY.now}`}>
-            {cards.length === 0 && (
+            {key === 'needs' && v > 0 && <NeedsRequests />}
+            {cards.length === 0 && !(key === 'needs' && v > 0) && (
               <Empty
                 title={isFiltered ? MISSES : emptyTitle}
                 text={isFiltered ? undefined : emptyText}
@@ -769,7 +803,7 @@ export function Board() {
                     {each.cards.map((card) => cardOf(card, { column: 'needs', level: 'h4' }, stop))}
                   </div>
                 ))}
-                {held.length > 0 && (
+                {(held.length > 0 || v === 1 || v === 2) && (
                   <WaitingRow
                     groups={held}
                     count={waiting.length}

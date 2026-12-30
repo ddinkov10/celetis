@@ -7,6 +7,9 @@ import type { Board, Card } from '../../types.ts';
 import { age, clock, keyOf, laneTrack } from '../../view.ts';
 import { CommitLink, StateAge, UnreadDot } from '../board/parts.tsx';
 import { EmptyLine, FRAME, IssueRow, StateSign, StepBar } from '../board/row.tsx';
+import { HomeWaiting } from '../prototype/home-waiting.tsx';
+import { HomeRequests } from '../prototype/requests.tsx';
+import { useVariant } from '../prototype/variant.ts';
 import { Button } from '../ui/button.tsx';
 import { FRAME_HEAD, FRAME_TITLE } from '../ui/card.tsx';
 import type { Kind, Row } from './inbox.ts';
@@ -114,6 +117,8 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
   const shown = kind === 'all' ? waiting : waiting.filter((row) => row.kind === kind);
   const title = kind === 'failed' ? 'Failed' : 'Needs you';
   const working = agentSessions(board).length;
+  const { v } = useVariant();
+  const isNew = v > 0 && kind !== 'failed';
   return (
     <section aria-label={title} className={cn(FRAME, 'self-start')}>
       <header className={cn(FRAME_HEAD, 'flex-wrap gap-x-3 border-b border-border')}>
@@ -123,8 +128,9 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
         <Looked looked={looked} now={now} />
         <GotIt rows={rows} />
       </header>
-      {shown.length > 0 ? (
+      {shown.length > 0 || isNew ? (
         <ol className={LIST} data-list="inbox">
+          {isNew && <HomeRequests />}
           {shown.map((row) => (
             <RowItem key={row.number} row={row} board={board} now={now} />
           ))}
@@ -144,6 +150,7 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
           isClear
         />
       )}
+      {v === 3 && kind !== 'failed' && <HomeWaiting />}
     </section>
   );
 }

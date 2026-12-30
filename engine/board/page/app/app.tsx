@@ -3,6 +3,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { memo, useEffect, useSyncExternalStore } from 'react';
 import { StopDialog } from '../board/stop.tsx';
 import { Palette } from '../palette/palette.tsx';
+import { Picker } from '../prototype/picker.tsx';
 import { queryClient } from '../query.ts';
 import { startRead } from '../read/read.ts';
 import { Shortcuts } from '../shortcuts/shortcuts.tsx';
@@ -46,6 +47,7 @@ export function App() {
         <Palette />
         <Shortcuts />
         <Toaster />
+        {process.env.NODE_ENV !== 'production' && <Picker />}
       </QueryClientProvider>
     </CSPProvider>
   );

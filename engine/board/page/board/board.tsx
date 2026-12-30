@@ -1,6 +1,7 @@
 import { ScreenHeader } from '../app/screen.tsx';
 import { Queue } from '../queue/queue.tsx';
 import { badgeText, TABS, type Tab } from '../shell.ts';
+import { useVariant } from '../prototype/variant.ts';
 import { useShellStore } from '../store.ts';
 import { Badge } from '../ui/badge.tsx';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs.tsx';
@@ -16,7 +17,7 @@ const CONTROLS: Partial<Record<Tab, string>> = { agents: 'tp-board', pipeline: '
 
 export function BoardArea() {
   const { tab, details } = useShellStore((state) => state.shell);
-  const agents = useShellStore((state) => state.inputs.badges.board);
+  const agents = useShellStore((state) => state.inputs.badges.board) + (useVariant().v > 0 ? 2 : 0);
   const queueCount = useShellStore((state) => state.inputs.queueCount);
   const views = (
     <TabsList id="tabs" aria-label="Work views">

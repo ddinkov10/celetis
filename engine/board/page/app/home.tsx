@@ -9,6 +9,8 @@ import { AgentsPanel, CurvePanel, EnginePanel } from '../inbox/side.tsx';
 import { agentSessions } from '../inbox/slots.ts';
 import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
+import { FOR_YOU } from '../prototype/requests.tsx';
+import { useVariant } from '../prototype/variant.ts';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
 import { BoardReading, SCREEN, ScreenBody, ScreenHeader } from './screen.tsx';
 
@@ -40,13 +42,14 @@ export function Home() {
   const [tab, setTab] = useState<Tab>('all');
   const root = useRef<HTMLElement>(null);
   const spot = useRef<Spot | null>(null);
-  const count = (kind: Kind) => rows.filter((row) => row.kind === kind).length;
+  const extra = useVariant().v > 0 ? FOR_YOU.length : 0;
+  const count = (kind: Kind) => rows.filter((row) => row.kind === kind).length + (kind === 'needs' ? extra : 0);
   const running = board ? agentSessions(board).length : 0;
   const isTracked = board !== null && board.source.readAt !== null;
   const isLogged = board !== null && board.history !== null;
   const isListed = board !== null && board.terminal.ok !== false;
   const counts: Record<Tab, number | null> = {
-    all: isTracked && isLogged && isListed ? rows.length + running : null,
+    all: isTracked && isLogged && isListed ? rows.length + extra + running : null,
     running: isListed ? running : null,
     needs: isTracked && isListed ? count('needs') : null,
     failed: isTracked && isListed ? count('failed') : null,

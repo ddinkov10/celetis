@@ -12,6 +12,7 @@ import { openPalette } from '../palette/state.ts';
 import { useBoardView, viewOptions } from '../query.ts';
 import { AREA_ICONS, AREA_NAMES, AREAS, type Area, badgeText, FIND_KEY } from '../shell.ts';
 import { shellStore, useShellStore } from '../store.ts';
+import { useVariant } from '../prototype/variant.ts';
 import { Throughput } from '../throughput/throughput.tsx';
 import { Badge } from '../ui/badge.tsx';
 import { Button } from '../ui/button.tsx';
@@ -118,7 +119,8 @@ function Destination({ area, mark, children }: { area: Area; mark?: Mark; childr
   const isCurrent = useShellStore((state) => !state.isPhone && state.shell.area === area);
   const badges = useShellStore((state) => state.inputs.badges);
   const badge = BADGES[area];
-  const count = badge ? badges[badge.count] : 0;
+  const extra = useVariant().v > 0 ? 2 : 0;
+  const count = badge ? badges[badge.count] + extra : 0;
   return (
     <SidebarMenuButton
       data-area={area}
@@ -324,7 +326,8 @@ function DockDestination({ area, mark, children }: { area: Area; mark?: Mark; ch
   const isCurrent = useShellStore((state) => state.isPhone && state.shell.area === area);
   const badges = useShellStore((state) => state.inputs.badges);
   const badge = BADGES[area];
-  const count = badge ? badges[badge.count] : 0;
+  const extra = useVariant().v > 0 ? 2 : 0;
+  const count = badge ? badges[badge.count] + extra : 0;
   return (
     <DockItem
       id={`pb-${area}`}
