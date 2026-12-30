@@ -9,6 +9,7 @@ import { AgentsPanel, CurvePanel, EnginePanel } from '../inbox/side.tsx';
 import { agentSessions } from '../inbox/slots.ts';
 import { useInbox } from '../inbox/store.ts';
 import { useShellStore } from '../store.ts';
+import { ExternalFrame } from '../prototype/home-waiting.tsx';
 import { FOR_YOU } from '../prototype/requests.tsx';
 import { useVariant } from '../prototype/variant.ts';
 import { Tabs, TabsList, TabsTrigger } from '../ui/tabs.tsx';
@@ -42,7 +43,8 @@ export function Home() {
   const [tab, setTab] = useState<Tab>('all');
   const root = useRef<HTMLElement>(null);
   const spot = useRef<Spot | null>(null);
-  const extra = useVariant().v > 0 ? FOR_YOU.length : 0;
+  const { v } = useVariant();
+  const extra = v > 0 ? FOR_YOU.length : 0;
   const count = (kind: Kind) => rows.filter((row) => row.kind === kind).length + (kind === 'needs' ? extra : 0);
   const running = board ? agentSessions(board).length : 0;
   const isTracked = board !== null && board.source.readAt !== null;
@@ -124,18 +126,19 @@ export function Home() {
           <div
             className={cn(
               'grid flex-none grid-cols-[minmax(0,1fr)] content-start gap-4',
-              tab === 'all' && 'wide:grid-cols-[minmax(0,1fr)_336px] wide:grid-rows-[auto_1fr]',
+              tab === 'all' && 'wide:grid-cols-[minmax(0,1fr)_336px] wide:grid-rows-[auto_1fr]', tab === 'all' && v > 1 && 'wide:grid-rows-[auto_auto_1fr]',
             )}
           >
             {tab !== 'running' && tab !== 'done' && (
               <NeedsFrame board={board} rows={rows} looked={looked} now={now} kind={tab} />
             )}
+            {tab === 'all' && v > 1 && <ExternalFrame hasWork={v === 3} />}
             {(tab === 'all' || tab === 'running') && (
               <aside
                 className={cn(
                   FRAME,
                   'self-start',
-                  tab === 'all' && 'wide:col-start-2 wide:row-span-2 wide:row-start-1',
+                  tab === 'all' && 'wide:col-start-2 wide:row-span-2 wide:row-start-1', tab === 'all' && v > 1 && 'wide:row-span-3',
                 )}
               >
                 <AgentsPanel board={board} now={now} />

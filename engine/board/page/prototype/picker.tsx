@@ -3,12 +3,12 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { shellStore } from '../store.ts';
 import { pickVariant, useVariant, VARIANTS } from './variant.ts';
 
-const show = (v: number) =>
-  shellStore.setShell({ ...shellStore.get().shell, area: v === 3 ? 'home' : 'board', tab: 'agents', details: null });
+const show = () =>
+  shellStore.setShell({ ...shellStore.get().shell, area: 'home', tab: 'agents', details: null });
 
 const pick = (v: number) => {
   pickVariant(v);
-  show(v);
+  show();
 };
 
 export function Picker() {
@@ -25,7 +25,7 @@ export function Picker() {
     return () => removeEventListener('resize', measure);
   }, [v]);
   useEffect(() => {
-    queueMicrotask(() => show(v));
+    queueMicrotask(show);
     requestAnimationFrame(() => requestAnimationFrame(() => picker.current?.setAttribute('data-ready', '')));
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;

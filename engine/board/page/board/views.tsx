@@ -437,7 +437,7 @@ function WaitingRow({
   render: (card: CardData) => ReactNode;
 }) {
   const { v } = useVariant();
-  const isNew = v === 1 || v === 2;
+  const isNew = v > 0;
   const whoOf = (group: WaitGroup) => group.blockers.map((blocker) => blocker.ref).join(', ') || 'Deferred';
   return (
     <Fold
@@ -451,8 +451,8 @@ function WaitingRow({
       onOpen={screen.setWaitingOpen}
     >
       <div className="flex flex-col gap-2 pt-1">
-        {v === 1 && <PersonGroups />}
-        {v === 2 && (
+        {isNew && <PersonGroups />}
+        {v === 9 && (
           <WaitTable
             others={groups.flatMap((group) =>
               group.cards.map((card) => ({
@@ -466,7 +466,7 @@ function WaitingRow({
             )}
           />
         )}
-        {v !== 2 && groups.map((group) => (
+        {groups.map((group) => (
           <div key={group.key} className="flex flex-col gap-2">
             <WaitHead group={group} />
             {group.cards.map(render)}
@@ -803,7 +803,7 @@ export function Board() {
                     {each.cards.map((card) => cardOf(card, { column: 'needs', level: 'h4' }, stop))}
                   </div>
                 ))}
-                {(held.length > 0 || v === 1 || v === 2) && (
+                {(held.length > 0 || v > 0) && (
                   <WaitingRow
                     groups={held}
                     count={waiting.length}

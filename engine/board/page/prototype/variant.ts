@@ -1,7 +1,7 @@
 // PROTOTYPE of #573, throwaway. Not for the trunk.
 import { useSyncExternalStore } from 'react';
 
-export const VARIANTS = ['Today', 'By person', 'One table', 'On Home'] as const;
+export const VARIANTS = ['Today', 'In Needs you', 'Own section', 'With work'] as const;
 
 const fromUrl = () => {
   const v = new URLSearchParams(location.search).get('v') ?? '';

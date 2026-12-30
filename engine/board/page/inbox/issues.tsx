@@ -150,7 +150,7 @@ export function NeedsFrame({ board, rows, looked, now, kind }: FrameProps & { ki
           isClear
         />
       )}
-      {v === 3 && kind !== 'failed' && <HomeWaiting />}
+      {v === 1 && kind !== 'failed' && <HomeWaiting />}
     </section>
   );
 }

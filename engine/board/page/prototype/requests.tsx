@@ -17,8 +17,9 @@ type Request = Readonly<{
   waitsFor: string;
   state?: string;
   why: string;
+  command?: string;
   since: string;
-  work?: { number: string; step: string };
+  work?: { number: string; step: string; runs?: true };
 }>;
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -32,7 +33,7 @@ export const FOR_YOU: readonly Request[] = [
     asker: 'Maria',
     waitsFor: 'you',
     state: 'Waits for your yes',
-    why: 'Maria asks for this work. Say yes or no on the work item.',
+    why: 'Maria asks for this work. Say yes or no on the work item, or to the chief.',
     since: ago(25),
   },
   {
@@ -42,7 +43,8 @@ export const FOR_YOU: readonly Request[] = [
     asker: 'Webshop Factory',
     waitsFor: 'you',
     state: 'Message not read',
-    why: 'Webshop Factory wrote 10 comments to you here in 24 hours. Open the chief to read the next one.',
+    why: 'Webshop Factory wrote 10 comments to you here in 24 hours. To read the next one, run this in a terminal:',
+    command: 'celetis chief',
     since: ago(70),
   },
 ];
@@ -78,6 +80,29 @@ export const FOR_OTHERS: readonly Request[] = [
   },
 ];
 
+export const IN_WORK: readonly Request[] = [
+  {
+    ref: 'AB#1388',
+    title: 'Show the name of the driver on the delivery page',
+    url: url(1388),
+    asker: 'Maria',
+    waitsFor: '',
+    why: '',
+    since: ago(38),
+    work: { number: '609', step: 'implement', runs: true },
+  },
+  {
+    ref: 'AB#1405',
+    title: 'Return the opening hours of each shop',
+    url: url(1405),
+    asker: 'Webshop Factory',
+    waitsFor: '',
+    why: '',
+    since: ago(12),
+    work: { number: '617', step: 'verify', runs: true },
+  },
+];
+
 export const people = () =>
   [...new Set(FOR_OTHERS.map((each) => each.waitsFor))].map((name) => ({
     name,
@@ -105,6 +130,8 @@ function OpenItem({ request, variant = 'secondary' }: { request: Request; varian
   );
 }
 
+const Command = ({ text }: { text?: string }) => text && <> <code className="font-mono text-xs text-foreground">{text}</code></>;
+
 const openLink = (request: Request) => () => window.open(request.url, '_blank', 'noreferrer');
 
 export function RequestCard({ request }: { request: Request }) {
@@ -123,7 +150,9 @@ export function RequestCard({ request }: { request: Request }) {
           {request.title}
         </TitleButton>
       </h4>
-      <p className="m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]">{request.why}</p>
+      <p className="m-0 text-sm text-pretty text-card-foreground [overflow-wrap:anywhere]">{request.why}
+        <Command text={request.command} />
+      </p>
       <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5">
         <MetaLine
           className="flex-[1_1_112px]"
@@ -136,7 +165,7 @@ export function RequestCard({ request }: { request: Request }) {
                   },
                 ]
               : []),
-            ...(request.work ? [{ key: 'step', content: `${request.work.step} on hold` }] : []),
+            ...(request.work ? [{ key: 'step', content: request.work.runs ? request.work.step : `${request.work.step} on hold` }] : []),
             ...(request.work ? [{ key: 'number', content: `#${request.work.number}` }] : []),
             { key: 'ref', content: request.ref },
             { key: 'since', content: <Since at={request.since} /> },
@@ -165,7 +194,7 @@ export function NeedsRequests() {
   return (
     // biome-ignore lint/a11y/useSemanticElements: the same form as the other groups of the column
     <div className="group flex flex-col gap-2" role="group" aria-labelledby="g-requests">
-      <GroupHead id="g-requests" name="Requests from other boards" count={FOR_YOU.length} level="h3" />
+      <GroupHead id="g-requests" name="External requests" count={FOR_YOU.length} level="h3" />
       {FOR_YOU.map((request) => (
         <RequestCard key={request.ref} request={request} />
       ))}
@@ -270,14 +299,14 @@ function HomeRow({ request, lead, size }: { request: Request; lead: ReactNode; s
               ...(request.state
                 ? [{ key: 'state', content: <span className="font-medium text-needs">{request.state}</span> }]
                 : []),
-              ...(request.work ? [{ key: 'step', content: `${request.work.step} on hold` }] : []),
+              ...(request.work ? [{ key: 'step', content: request.work.runs ? request.work.step : `${request.work.step} on hold` }] : []),
               ...(request.work ? [{ key: 'number', content: `#${request.work.number}` }] : []),
               { key: 'ref', content: request.ref },
-              ...(request.state ? [{ key: 'asker', content: request.asker }] : []),
+              ...(request.state || request.work?.runs ? [{ key: 'asker', content: request.asker }] : []),
               { key: 'since', content: <Since at={request.since} /> },
             ]}
           />
-          <span className="text-sm text-pretty text-card-foreground">{request.why}</span>
+          {request.why && <span className="text-sm text-pretty text-card-foreground">{request.why}<Command text={request.command} /></span>}
         </div>
         <OpenItem request={request} variant={size === 'large' ? 'secondary' : 'quiet'} />
       </div>
@@ -304,7 +333,7 @@ export const PersonRows = ({ requests }: { requests: readonly Request[] }) => (
         size="compact"
         lead={
           <span className="text-muted-foreground">
-            <Icon name="clock" />
+            {request.work?.runs ? <StateSign sign={{ tone: 'working', icon: 'works', word: 'Works' }} /> : <Icon name="clock" />}
           </span>
         }
       />

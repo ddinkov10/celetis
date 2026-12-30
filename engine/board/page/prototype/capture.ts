@@ -4,7 +4,7 @@ import { chromium } from '../../../node_modules/@playwright/test/index.mjs';
 const [url, out] = process.argv.slice(2);
 const browser = await chromium.launch();
 const errors: string[] = [];
-const NAMES = ['today', 'by-person', 'one-table', 'on-home'];
+const NAMES = ['r2-0', 'r2-1', 'r2-2', 'r2-3'];
 for (const theme of ['dark', 'light'] as const)
   for (const v of [0, 1, 2, 3]) {
     const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: theme });
@@ -20,54 +20,61 @@ for (const theme of ['dark', 'light'] as const)
     await page.goto(`${url}/?v=${v}`);
     await page.locator('.proto-picker').waitFor();
     await page.waitForTimeout(2500);
-    const shot = async (suffix: string) => {
+    const shot = async (name: string) => {
       await page.locator('.proto-picker').evaluate((element) => {
         (element as HTMLElement).style.display = 'none';
       });
-      await page.screenshot({ path: `${out}/${NAMES[v]}${suffix}${theme === 'light' ? '-light' : ''}-1440x900.png` });
+      await page.mouse.move(5, 895);
+      await page.waitForTimeout(400);
+      await page.screenshot({ path: `${out}/${name}${theme === 'light' ? '-light' : ''}-1440x900.png` });
     };
-    await shot('-closed');
-    if (v === 3) await page.getByRole('button', { name: /^Maria/ }).click();
-    else await page.locator('.wait-fold summary').first().click();
-    await page.waitForTimeout(600);
-    if (v !== 3) await page.locator('.wait-fold').first().evaluate((element) => element.scrollIntoView({ block: 'start' }));
-    await page.mouse.move(5, 895);
-    await page.waitForTimeout(300);
-    await shot('');
+    await shot(`${NAMES[v]}-closed`);
+    if (v > 0) {
+      await page.getByRole('button', { name: /^(Waits for )?Maria/ }).click();
+      await page.waitForTimeout(400);
+      await shot(NAMES[v] ?? '');
+    }
+    if (v === 3) {
+      await page.getByRole('button', { name: /^In work/ }).click();
+      await page.waitForTimeout(400);
+      await shot('r2-3-work');
+      console.log('overflow', await page.evaluate(() => document.documentElement.scrollWidth > innerWidth));
+    }
+    if (v === 2) {
+      await page.locator('[data-area="board"]').first().click();
+      await page.waitForTimeout(800);
+      await shot('r2-board');
+    }
+    await page.unrouteAll({ behavior: 'ignoreErrors' });
     await context.close();
   }
 {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-  await page.goto(`${url}/?v=1`);
+  await page.goto(`${url}/?v=3`);
   await page.locator('.proto-picker').waitFor();
   await page.waitForTimeout(2000);
-  const at = () => page.evaluate(() => [new URL(location.href).searchParams.get('v'), document.querySelector('.proto-picker [data-active]')?.textContent, document.activeElement?.tagName].join(' '));
-  for (const key of ['3', '0', '2', 'ArrowRight', 'ArrowRight', 'ArrowLeft', '1']) {
+  for (const key of ['1', '0', '2', 'ArrowRight']) {
     await page.keyboard.press(key);
-    console.log(key, await at());
+    console.log(key, await page.evaluate(() => document.querySelector('.proto-picker [data-active]')?.textContent));
   }
-  const tabTo = async (name: RegExp) => {
+  for (const name of [/^Waits for Maria/, /^In work/]) {
+    let found: unknown = 'not reached';
     for (let n = 0; n < 80; n++) {
       await page.keyboard.press('Tab');
-      const found = await page.evaluate(() => {
+      const at = await page.evaluate(() => {
         const element = document.activeElement as HTMLElement;
-        return [element.textContent ?? '', getComputedStyle(element).outlineStyle, getComputedStyle(element).outlineWidth, Math.round(element.getBoundingClientRect().height)];
+        return [element.textContent ?? '', getComputedStyle(element).outlineStyle, element.getAttribute('aria-expanded')];
       });
-      if (name.test(String(found[0]))) return found;
+      if (name.test(String(at[0]))) {
+        found = at;
+        break;
+      }
     }
-    return 'not reached';
-  };
-  console.log('fold', await tabTo(/^Waiting/));
-  await page.keyboard.press('Enter');
-  console.log('open', await page.locator('.wait-fold').first().getAttribute('open'));
-  console.log('link', await tabTo(/^Open work item/));
-  await page.keyboard.press('3');
-  await page.waitForTimeout(300);
-  console.log('person', await tabTo(/^Maria/));
-  await page.keyboard.press('Enter');
-  await page.waitForTimeout(400);
-  console.log('rows', await page.getByText('Which columns do you need').isVisible());
-  console.log('overflow', await page.evaluate(() => document.documentElement.scrollWidth > innerWidth));
+    console.log(found);
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(400);
+  }
+  console.log('open', await page.getByText('Return the opening hours of each shop').isVisible());
 }
 await browser.close();
-console.log(errors.length ? errors.join('\n') : 'no console error');
+console.log(errors.length ? [...new Set(errors)].join('\n') : 'no console error');
