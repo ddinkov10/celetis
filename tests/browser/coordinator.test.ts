@@ -122,8 +122,15 @@ test('a press sends one request', async ({ page, board }) => {
   await expect(block(page)).toContainText('The session starts');
   await expect(block(page).getByRole('button')).toHaveCount(0);
   await expect(field(page)).toBeFocused();
-  const { width } = await boxOf(page.locator('#coordinator-form'));
-  expect(Math.abs(width - 779)).toBeLessThanOrEqual(2);
+  const [width, measure] = await page.locator('#coordinator-form').evaluate((e) => {
+    const probe = e.ownerDocument.createElement('i');
+    probe.style.cssText = 'display:block;width:94ch';
+    e.parentElement.append(probe);
+    const most = probe.getBoundingClientRect().width;
+    probe.remove();
+    return [e.getBoundingClientRect().width, most];
+  });
+  expect(Math.abs(width - measure)).toBeLessThanOrEqual(2);
   await page.waitForTimeout(500);
   expect(opens).toEqual([{}]);
   await clean();

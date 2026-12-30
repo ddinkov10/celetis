@@ -651,31 +651,37 @@ test('a dialog after the status read undoes the answer and the entry', async () 
   expect(s.w.input('coordinator')).toBe(input);
 }, 120_000);
 
+function addToLoginFiles(home: string, line: string): () => void {
+  const saved = ['.bash_profile', '.profile', '.zprofile']
+    .map((name) => join(home, name))
+    .map((file) => ({ file, text: readText(file) }));
+  for (const { file } of saved) appendFileSync(file, `\n${line}\n`);
+  return () => {
+    for (const { file, text } of saved) writeFileSync(file, text);
+  };
+}
+
 test('a start barrier of more than 10 s gives the normal open', async () => {
   const w = await open();
-  const profile = join(w.fixture, 'home/.zprofile');
-  const before = readText(profile);
-  appendFileSync(profile, '\nsleep 12\n');
+  const restore = addToLoginFiles(join(w.fixture, 'home'), 'sleep 12');
   try {
     const started = Date.now();
     await openChief(w);
     expect(Date.now() - started).toBeGreaterThan(12_000);
   } finally {
-    writeFileSync(profile, before);
+    restore();
   }
 }, 120_000);
 
 test('a failed start leaves no record and no usage capture', async () => {
   const w = await open();
-  const profile = join(w.fixture, 'home/.zprofile');
-  const before = readText(profile);
-  appendFileSync(profile, '\nexit 1\n');
+  const restore = addToLoginFiles(join(w.fixture, 'home'), 'exit 1');
   try {
     const failed = await w.cli('chief');
     expect(failed.code, failed.stdout + failed.stderr).toBe(6);
     expect(failed.stderr).toContain('ended before its start barrier reported');
   } finally {
-    writeFileSync(profile, before);
+    restore();
   }
   expect([w.record('coordinator'), w.record('chief')]).toEqual([null, null]);
   expect((await w.chiefStatus()).stage).toBe('noChief');

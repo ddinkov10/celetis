@@ -59,6 +59,8 @@ const landed = (): LandedEntry => ({
 const send = (path: string) =>
   writeFileSync(path, JSON.stringify(mailFile.parse({ schema: 1, entries: [landed()] })), { mode: 0o600 });
 
+const laneRecords = () => join(lab.fixture, 'projects/lane');
+
 async function hook(
   { root, session }: { root: string; session: string },
   { event = 'PostToolBatch', input = {}, bin }: { event?: Event; input?: object; bin?: string } = {},
@@ -68,7 +70,7 @@ async function hook(
     file,
     JSON.stringify({
       session_id: session,
-      transcript_path: join(lab.fixture, `${session}.jsonl`),
+      transcript_path: join(laneRecords(), `${session}.jsonl`),
       cwd: root,
       hook_event_name: event,
       ...input,
@@ -185,7 +187,7 @@ async function land(subject: string): Promise<{ commit: string; at: number }> {
   return { commit: await lab.git(remote, 'rev-parse', 'HEAD'), at: clock };
 }
 
-function transcript(session: string, at: number, folder = lab.fixture) {
+function transcript(session: string, at: number, folder = laneRecords()) {
   mkdirSync(folder, { recursive: true });
   const rows = [{ type: 'last-prompt' }, { type: 'user', timestamp: new Date(at * 1000).toISOString() }];
   writeFileSync(join(folder, `${session}.jsonl`), rows.map((row) => `${JSON.stringify(row)}\n`).join(''));
@@ -213,7 +215,7 @@ test('the start mark is the tip at the first row', async () => {
     session: session.session,
     lane: 'feat/0000001-new',
     start: a.commit,
-    record: join(lab.fixture, `${session.session}.jsonl`),
+    record: join(laneRecords(), `${session.session}.jsonl`),
   });
 }, 120_000);
 
@@ -268,7 +270,7 @@ test('a second registration changes nothing', async () => {
 
 test('an input with another transcript name is refused', async () => {
   const session = await unregistered('feat/0000006-input', 'HEAD');
-  const done = await hook(session, { input: { transcript_path: join(lab.fixture, 'other.jsonl') } });
+  const done = await hook(session, { input: { transcript_path: join(laneRecords(), 'other.jsonl') } });
   expect(done).toEqual(quiet);
   expect(existsSync(session.files.session)).toBe(false);
 }, 120_000);

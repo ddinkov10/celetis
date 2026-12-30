@@ -16,6 +16,7 @@ import { test, titles } from './fixture.ts';
 import { card } from './scene.ts';
 
 useGrammar('local');
+test.afterAll(() => useGrammar('github'));
 
 type Run = NonNullable<QueueEntry['current']>;
 

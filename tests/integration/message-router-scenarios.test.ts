@@ -78,6 +78,7 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(() => lab.close(), 120_000);
+afterAll(() => useGrammar('github'));
 
 async function startDaemon() {
   expect(await lab.celetis(lab.project, 'daemon', 'start')).toContain('daemon: started PID');
