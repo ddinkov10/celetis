@@ -1178,7 +1178,7 @@ function EntryModule() {
   const { setup, assign } = XState;
   const back = 'woke, handled the message, sleeps again';
   const fresh = { mustAsk: false, yes: false, starts: 0, startedIn: 'none', issue: 'none', said: 'nothing', chief: 'asleep' };
-  const newRequest = (asker) => assign({ ...fresh, asker });
+  const newRequest = (asker) => assign({ ...fresh, yesWaits: false, asker, stranger: /not on/.test(asker) });
   const next = assign(({ context }) => ({ ...fresh, before: context.before + 1 }));
   const chiefSays = (said) => assign({ said, chief: back });
   const askYou = 'A question to you: do you want this work?';
@@ -1187,14 +1187,21 @@ function EntryModule() {
   const machine = setup({ guards: {
     gateIsOpen: ({ context }) => context.gate === 'everyone',
     startsAtOnce: ({ context }) => context.mode === 'Direct' && !context.mustAsk && !context.limit,
+    canRead: ({ context }) => !context.paused,
+    canReadStranger: ({ context }) => context.gate === 'everyone' && !context.paused && !context.wakesUsed,
+    yesWaits: ({ context }) => context.yesWaits,
+    onlyPaused: ({ context }) => context.paused && !(context.wakesUsed && context.stranger),
     needsYes: ({ context }) => context.mode !== 'Direct' || context.mustAsk || context.limit,
   } }).createMachine({
     id: 'entry',
     initial: 'calm',
-    context: { ...fresh, mode: 'Ask me first', gate: 'the people on your list', limit: false, asker: 'nobody', before: 0 },
+    context: { ...fresh, mode: 'Ask me first', gate: 'the people on your list', limit: false, paused: false, wakesUsed: false, yesWaits: false, stranger: false, asker: 'nobody', before: 0 },
     on: {
       YOU_SET_DIRECT: { actions: assign({ mode: 'Direct' }) },
       YOU_OPEN_THE_GATE: { actions: assign({ gate: 'everyone' }) },
+      YOU_PAUSE_ALL: { actions: assign({ paused: true }) },
+      YOU_RESUME_ALL: { actions: assign({ paused: false }) },
+      WAKES_USED_UP: { actions: assign({ wakesUsed: true }) },
       LIMIT_REACHED: { actions: assign({ limit: true }) },
       AUTOMATIC_COMMENT_TAGS_YOU: {},
       SAME_COMMENT_COMES_AGAIN: {},
@@ -1204,11 +1211,23 @@ function EntryModule() {
       calm: {
         meta: { stage: 'No request is open', kind: 'idle' },
         on: {
-          MARIA_TAGS_YOU: { target: 'sorts', actions: newRequest('Maria') },
+          MARIA_TAGS_YOU: [
+            { guard: 'canRead', target: 'sorts', actions: newRequest('Maria') },
+            { target: 'waits', actions: newRequest('Maria') },
+          ],
+          FACTORY_TAGS_YOU: { guard: 'canRead', target: 'sorts', actions: newRequest('the factory of another project, on your list') },
           IVAN_TAGS_YOU: [
-            { guard: 'gateIsOpen', target: 'sorts', actions: newRequest('Ivan, not on your list') },
+            { guard: 'canReadStranger', target: 'sorts', actions: newRequest('Ivan, not on your list') },
+            { guard: 'gateIsOpen', target: 'waits', actions: newRequest('Ivan, not on your list') },
             { actions: newRequest('Ivan, not on your list') },
           ],
+        },
+      },
+      waits: {
+        meta: { stage: 'The message waits until the chief can read it', kind: 'wait' },
+        on: {
+          YOU_RESUME_ALL: { guard: 'onlyPaused', target: 'sorts', actions: assign({ paused: false }) },
+          CHIEF_WAKES_AGAIN: { guard: 'canRead', target: 'sorts' },
         },
       },
       sorts: {
@@ -1239,7 +1258,11 @@ function EntryModule() {
       asksYes: {
         meta: { stage: 'The request waits for your yes', kind: 'you' },
         on: {
-          YOU_SAY_YES: { target: 'started', actions: start(true) },
+          YOU_SAY_YES: [
+            { guard: 'canRead', target: 'started', actions: start(true) },
+            { actions: assign({ yesWaits: true }) },
+          ],
+          YOU_RESUME_ALL: { guard: 'yesWaits', target: 'started', actions: [assign({ paused: false, yesWaits: false }), start(true)] },
           YOU_SAY_NO: { target: 'calm', actions: chiefSays(noWork) },
           PERSON_TAKES_IT_BACK: { target: 'calm', actions: chiefSays(noWork) },
           PERSON_CHANGES_THE_TEXT: 'sorts',
@@ -1261,6 +1284,7 @@ function EntryModule() {
     ['YOU_OPEN_THE_GATE', 'You open the gate to everyone'],
     ['MARIA_TAGS_YOU', 'Maria, who is on your list, tags you'],
     ['IVAN_TAGS_YOU', 'Ivan, who is not on your list, tags you'],
+    ['FACTORY_TAGS_YOU', 'A factory on your list tags you on a work item where your account wrote nothing'],
     ['REQUEST_IS_CLEAR', 'The chief finds a clear request'],
     ['REQUEST_IS_UNCLEAR', 'The chief finds the request unclear'],
     ['ACT_HAS_NO_WAY_BACK', 'The request asks for an act with no way back'],
@@ -1274,18 +1298,23 @@ function EntryModule() {
     ['PERSON_CHANGES_THE_TEXT', 'The person who asked changes the text'],
     ['PERSON_TAKES_IT_BACK', 'The person who asked writes "forget it"'],
     ['PERSON_WRITES_A_NEW_WISH', 'The person who asked writes a new wish'],
-    ['LIMIT_REACHED', 'The person has 5 direct starts in 24 hours'],
-    ['AUTOMATIC_COMMENT_TAGS_YOU', 'An automatic comment of a factory tags you'],
+    ['YOU_PAUSE_ALL', 'You pause all sessions'],
+    ['YOU_RESUME_ALL', 'You press Resume all'],
+    ['WAKES_USED_UP', 'People who are not on your list woke the chief 8 times in 24 hours'],
+    ['CHIEF_WAKES_AGAIN', 'The chief wakes for another message, or the 24 hours end'],
+    ['LIMIT_REACHED', 'The person has 8 direct starts in 24 hours'],
+    ['AUTOMATIC_COMMENT_TAGS_YOU', 'An automatic comment tags you on a work item where your account wrote before'],
     ['SAME_COMMENT_COMES_AGAIN', 'The same comment arrives a second time'],
     ['DAEMON_RESTARTS', 'The daemon restarts'],
   ];
-  const guardText = { gateIsOpen: 'if the gate is open', startsAtOnce: 'if Direct starts it', needsYes: 'if it needs your yes' };
-  const guardReasons = { gateIsOpen: 'the gate is closed for this person', startsAtOnce: 'the request needs your yes', needsYes: 'the request needs no yes' };
-  const waitsFor = { asksPerson: 'the person who asked', asksYes: 'you', stuck: 'you' };
+  const guardText = { yesWaits: 'if your yes waits', canRead: 'if no pause is on', canReadStranger: 'if the gate is open and the chief can wake', onlyPaused: 'if only the pause holds it', gateIsOpen: 'if the gate is open', startsAtOnce: 'if Direct starts it', needsYes: 'if it needs your yes' };
+  const guardReasons = { yesWaits: 'no yes waits', canRead: 'all sessions are paused, so it waits until Resume all', canReadStranger: 'the gate is closed, or the chief cannot wake now', onlyPaused: 'the limit of the wakes holds the message', gateIsOpen: 'the gate is closed for this person', startsAtOnce: 'the request needs your yes', needsYes: 'the request needs no yes' };
+  const waitsFor = { waits: 'the chief', asksPerson: 'the person who asked', asksYes: 'you', stuck: 'you' };
   const chief = { sorts: 'awake, reads the message', stuck: 'did not open' };
   const fields = [
     { id: 'mode', label: 'Mode', value: (s) => s.context.mode },
     { id: 'gate', label: 'Who can ask', value: (s) => s.context.gate },
+    { id: 'pause', label: 'Pause of all sessions', value: (s) => s.context.paused },
     { id: 'asker', label: 'Who asked', value: (s) => s.context.asker },
     { id: 'chief', label: 'The chief', value: (s) => chief[s.value] ?? s.context.chief },
     { id: 'waits-for', label: 'Your board says: waits for', value: (s) => waitsFor[s.value] ?? 'nobody' },
@@ -1438,7 +1467,7 @@ const DEMO = {
       "key": "limit",
       "tab": "Many requests in Direct",
       "kind": "edge",
-      "story": "Maria already has 5 direct starts in 24 hours. Her next request asks you, also in Direct.",
+      "story": "Maria already has 8 direct starts in 24 hours. Her next request asks you, also in Direct.",
       "actions": [
         "you-set-direct",
         "limit-reached",
@@ -1498,19 +1527,6 @@ const DEMO = {
       ]
     },
     {
-      "key": "automatic",
-      "tab": "Comments of another factory",
-      "kind": "repeat",
-      "story": "Another factory writes an automatic comment that tags you, and the board gives the same comment twice. Nothing starts, so two factories make no loop.",
-      "actions": [
-        "you-set-direct",
-        "automatic-comment-tags-you",
-        "same-comment-comes-again",
-        "maria-tags-you",
-        "message-is-no-request"
-      ]
-    },
-    {
       "key": "restart",
       "tab": "A restart before your yes",
       "kind": "lifecycle",
@@ -1536,9 +1552,62 @@ const DEMO = {
         "request-is-clear",
         "you-say-yes"
       ]
+    },
+    {
+      "key": "pause",
+      "tab": "A message during a pause",
+      "kind": "staleness",
+      "story": "You paused all sessions. Maria tags you. The message waits, and the chief reads it after Resume all.",
+      "actions": [
+        "you-pause-all",
+        "maria-tags-you",
+        "you-resume-all",
+        "request-is-clear",
+        "you-say-yes"
+      ]
+    },
+    {
+      "key": "wakes",
+      "tab": "Many messages from strangers",
+      "kind": "edge",
+      "story": "The gate is open to everyone. People who are not on your list already woke the chief 8 times in 24 hours. The next message of Ivan waits, and the chief reads it when he is awake again.",
+      "actions": [
+        "you-open-the-gate",
+        "wakes-used-up",
+        "ivan-tags-you",
+        "chief-wakes-again",
+        "request-is-clear",
+        "you-say-yes"
+      ]
+    },
+    {
+      "key": "pause-yes",
+      "tab": "Your yes during a pause",
+      "kind": "lifecycle",
+      "story": "A request waits for your yes, and then you pause all sessions. Your yes on the work item waits, and it starts the work after Resume all.",
+      "actions": [
+        "maria-tags-you",
+        "request-is-clear",
+        "you-pause-all",
+        "you-say-yes",
+        "you-resume-all"
+      ]
+    },
+    {
+      "key": "factory",
+      "tab": "A request of another factory",
+      "kind": "repeat",
+      "story": "The factory of another project tags you on a new work item. Your factory works and writes there. After that, no automatic comment on this item starts work, so two factories make no loop.",
+      "actions": [
+        "factory-tags-you",
+        "request-is-clear",
+        "you-say-yes",
+        "automatic-comment-tags-you",
+        "same-comment-comes-again"
+      ]
     }
   ],
-  "about": "The question: does a request from a work item start work only when you permitted it? This is a single-module demo, because no work item starts work in Celetis today. The demo \"The work on a request\" shows the work after the start. The state \"The work on the request started\" is the end on purpose; only a new wish or a changed text of the same person leaves it, as a new request."
+  "about": "The question: does a request from a work item start work only when you permitted it? This is a single-module demo, because no work item starts work in Celetis today. The demo \"The work on a request\" shows the work after the start. The state \"The work on the request started\" is the end on purpose; only a new wish or a changed text of the same person leaves it, as a new request. During a pause, each other message about a request waits in the same way until Resume all. A person on your list always wakes the chief."
 };
 </script>
 <!-- end of slot: config -->
