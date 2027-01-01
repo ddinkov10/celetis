@@ -37,8 +37,8 @@ The product project owns the text. A product that has no file gets no check and 
 - The maintainer asked for a document that "explains what the product is and what it should always need to achieve",
   and that every decision follows. The maintainer picked a feature of the plugin for each product project, not a
   document of this repository only ([issue #291](https://github.com/ddinkov10/celetis/issues/291)).
-- The placement rule of `AGENTS.md`, "Where agent text lives", puts text that two or more skills need into one module,
-  and `checkCitations` of `scripts/verify.ts` refuses a module with fewer than two citers.
+- The placement rule of `AGENTS.md`, "Where agent text lives", puts text that two or more skills need into one module.
+  The function `checkCitations` of `scripts/verify/citations.ts` refuses a module with fewer than two citers.
 - Spec Kit keeps one constitution file for each project, written and amended by its own command, and checks each plan
   against it; a conflict needs a change of the spec or the plan, or an explicit constitution update. Source:
   [Spec Kit analyze command](https://raw.githubusercontent.com/github/spec-kit/2ee2b1e8005905db05f5717300a469b3068b908f/templates/commands/analyze.md).

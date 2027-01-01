@@ -9,7 +9,7 @@
 - ddinkov10/celetis#255 (the resolver is a library, and the next-step command only calls it)
 - `engine/lib/resolver/resolver.ts`, `engine/lib/resolver/types.ts`, `engine/lib/update/updater.ts`
 - `engine/next-step.ts`, `engine/update.ts` (the command files, which keep their names)
-- `scripts/verify.ts` (`checkImports`, the import rule of the gate)
+- `scripts/verify/imports.ts` (`checkImports`, the import rule of the gate)
 - ddinkov10/celetis#258 (the board page modules move into `engine/board/page/`)
 - ADR-0033, ADR-0035, ADR-0036 (they placed the resolver and the board rows in `engine/next-step.ts`)
 - ADR-0042 and ADR-0047 (they name `engine/update.ts` where their code lived; the code now lives in
@@ -53,7 +53,7 @@ three types. The dependency direction was wrong: a command sat below the library
 3. `engine/lib/update/updater.ts` holds the update logic (ADR-0114). It has its own child entry for
    `--inspect` and `--policy`, because the updater starts itself as its child. `engine/update.ts`
    keeps the command.
-4. `checkImports` of `scripts/verify.ts` reads each tracked `.ts` and `.tsx` file under
+4. `checkImports` of `scripts/verify/imports.ts` reads each tracked `.ts` and `.tsx` file under
    `engine/lib/` and `engine/board/` (ADR-0123), at each depth, with no exception. A small tokenizer
    skips comments, the text of strings and templates, and regular expressions. The check takes the
    string after `from` or `import`, and the string literal or plain template in `import(…)` and

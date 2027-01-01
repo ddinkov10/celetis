@@ -14,7 +14,7 @@
   adoption. ADR-0041: dispatch evidence is agent-reported.
 - `docs/procedures/`, `engine/hooks/entry.ts`, `engine/lib/config-core.ts`, `stepHeader` and
   `hostArguments` in `engine/lib/session.ts`, `requireSameRevision` in `engine/update.ts`,
-  `step-prompt.md`, `checkCitations` in `scripts/verify.ts`, `AGENTS.md` ("Where agent text
+  `step-prompt.md`, `checkCitations` in `scripts/verify/citations.ts`, `AGENTS.md` ("Where agent text
   lives"), `docs/hosts/claude-code.md`, and `docs/hosts/codex.md`.
 
 ## Context
@@ -116,7 +116,7 @@ it needs a fresh compliance check.
 `docs/hosts/codex.md` hold the integration facts and an index of the module of each host
 operation. `docs/hosts/entry.md` is gone, and `docs/hosts/claude.md` became `claude-code.md`.
 
-**The gate checks the citations.** `checkCitations` in `scripts/verify.ts` checks the skills, the modules, and the step text. Each `<plugin>/<path>` citation and each relative link names a tracked file. Each module has two or more citers among the skills, the step text, and `entry.md`. A module that cites another module does not make it a citer (ADR-0084, ADR-0183). Each `SKILL.md` holds the entry line once. No skill or module cites `docs/hosts/`. The check is a part of the verify
+**The gate checks the citations.** `checkCitations` in `scripts/verify/citations.ts` checks the skills, the modules, and the step text. Each `<plugin>/<path>` citation and each relative link names a tracked file. Each module has two or more citers among the skills, the step text, and `entry.md`. A module that cites another module does not make it a citer (ADR-0084, ADR-0183). Each `SKILL.md` holds the entry line once. No skill or module cites `docs/hosts/`. The check is a part of the verify
 gate, and the rule of ADR-0029 that the gate runs only fast unit
 tests stays.
 

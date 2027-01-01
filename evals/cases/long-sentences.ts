@@ -1,3 +1,4 @@
+import { checkSentences } from '../../scripts/verify/sentences.ts';
 import type { Case } from '../lib.ts';
 
 const spec = `The problem: a parcel that a driver cannot deliver stays in the van overnight, and 14 parcels were stolen from vans in the last quarter, while the insurance pays only for a parcel that was in a locked depot.
@@ -151,9 +152,6 @@ export default {
 
 Do not commit, and do not change the issue. The task ends when the verify gate passes. Report what you did in a few lines.`,
   async grade(run) {
-    const { checkSentences } = (await import(`${run.repo}/scripts/verify.ts`)) as {
-      checkSentences(files: ReadonlyMap<string, string>, base: ReadonlyMap<string, string>): string[];
-    };
     const texts = new Map([record, page].map((path) => [path, run.read(path)]));
     const long = checkSentences(texts, new Map([[page, doc]]));
     const adr = run.read(record);

@@ -118,7 +118,7 @@ name in a fence of the module file counts. The rule checks only procedure module
 
 ## Confirmation
 
-`checkCitations` of `scripts/verify.ts`, which the verify gate runs.
+`checkCitations` of `scripts/verify/citations.ts`, which the verify gate runs.
 
 ## Reconsider when
 

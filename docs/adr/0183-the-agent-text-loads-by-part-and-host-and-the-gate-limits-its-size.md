@@ -22,7 +22,7 @@
   prose needs no contract version.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the checks of this record are checks of the verify gate, and the
   record adds no tracked test.
-- `scripts/verify.ts` (`agentText`, `checkCitations`, `checkSizes`, `readSizeLimits`), `scripts/size-limits.json`,
+- `scripts/verify/` (`agentText`, `checkCitations`, `checkSizes`, `readSizeLimits`), `scripts/size-limits.json`,
   `engine/lib/contract/entry-text.ts`, and `engine/lib/mcp/tools.ts` (`toolSet`, `descriptionOf`).
 
 ## Context
@@ -89,7 +89,7 @@ The agent text loads by part and by host. Eight rules make it so.
    contract has 1,433 words by the count of the gate.
 7. **The tool description rule.** The description of a tool is the text of its own forms, then the description of each entry that owns them. The functions `descriptionOf` and `toolSet` in `engine/lib/mcp/tools.ts` build it. The text of a form is its `purpose`, or else its `help` summary. An entry with two or more tools keeps in its description only a fact that concerns
    each of its forms. A fact of one form is in the `purpose` of that form. The function `issueActList` is deleted. The function `commandRow` in `scripts/build.ts` writes the form purposes of such an entry into the command manual, so the manual states each fact once. No declaration and no contract version changes.
-8. **The size limits.** The file `scripts/size-limits.json` holds one limit for each class. The function `checkSizes` of `scripts/verify.ts` fails with the file, its size, and its limit when a text is over its limit. The unit is the
+8. **The size limits.** The file `scripts/size-limits.json` holds one limit for each class. The function `checkSizes` of `scripts/verify/sizes.ts` fails with the file, its size, and its limit when a text is over its limit. The unit is the
    word, a run of non-space characters, which approximates tokens. Each limit is the largest size at the time of the
    change plus 10%, rounded up to the next 100:
 

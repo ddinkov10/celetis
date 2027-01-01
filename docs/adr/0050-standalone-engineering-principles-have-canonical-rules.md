@@ -12,7 +12,7 @@
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): placement of agent text and the
   standard skill entry.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate and the convention for its fast unit tests.
-- `plugins/celetis/references/principles/`, `checkCitations` in `scripts/verify.ts`, and `AGENTS.md`, "Where agent text
+- `plugins/celetis/references/principles/`, `checkCitations` in `scripts/verify/citations.ts`, and `AGENTS.md`, "Where agent text
   lives".
 
 ## Context

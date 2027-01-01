@@ -80,12 +80,12 @@ the program as two artifacts. A plugin from a source that is not Git could not s
    `parts`. The validators of `engine/board/update-worker.ts` require that each plugin target is a full revision and
    that the offer target equals the target of the program part. The board looks the same.
 5. **The gate.** The gate refuses a tree whose plugin needs a version that its program does not serve. It
-   computes `contractDigest` of `scripts/verify.ts` from the declarations of `engine/lib/contract.ts` that a
-   machine or the plugin text reads: the exit classes, the labels, the issue headings, the markers, the state keys,
-   the dispatch statuses, the printed line forms, the step header (`stepHeader` moved from `engine/lib/session.ts`
-   into the contract module for this), the commands with their forms and flags, the launcher forms, the acts, and
-   the usage text. The prose fields (`description`, `help`, `meaning`, `prerequisite`, `purpose`, `writes`, `deprecated`) are not
-   in it (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the
+   computes `contractDigest` of `scripts/verify/digests.ts` from the declarations of `engine/lib/contract.ts` that a
+   machine or the plugin text reads. These declarations are the exit classes, the labels, the issue headings, the
+   markers, the state keys, the dispatch statuses, and the printed line forms. They are also the step header, the
+   commands with their forms and flags, the launcher forms, the acts, and the usage text. For the step header,
+   `stepHeader` moved from `engine/lib/session.ts` into the contract module. The prose fields (`description`, `help`, `meaning`,
+   `prerequisite`, `purpose`, `writes`, `deprecated`) are not in it (ADR-0130). The digest of the newest served version must equal the computed one, else the gate prints the
    raise line with the new digest. The digest check compares only within the tree. To pass with an unchanged
    version, a person must overwrite a recorded digest, and that edit shows in the diff. In a covered major
    (ADR-0199), the old version stays served at each raise, so the plugin text of that version still runs. From the

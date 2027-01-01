@@ -42,7 +42,7 @@ One module, `engine/lib/process/git.ts`, starts each git process of the engine. 
 - **Two scopes** change the base. The scope `{ ceiling }` drops each inherited `GIT_` variable except the two TLS ones,
   and sets `GIT_CEILING_DIRECTORIES`. The scope `{ outside: true }` drops them too. It stops repository discovery,
   reads no Git configuration file, takes a 30-second default timeout, and gets the network environment.
-- **The gate** refuses a direct start. `checkGitSpawns` of `scripts/verify.ts` reads each tracked `.ts` and `.tsx`
+- **The gate** refuses a direct start. `checkGitSpawns` of `scripts/verify/git-spawns.ts` reads each tracked `.ts` and `.tsx`
   file of `engine/` except the module. It refuses a call of `run`, `runProcess`, `spawn`, `spawnSync`, `execFile`,
   `execFileSync`, `Bun.spawn`, or `Bun.spawnSync`. The call has `'git'` or an array that starts with it as its first
   argument. It refuses a template `Bun.$` whose text starts with `git `. An alias that an import names counts as

@@ -13,7 +13,8 @@ pin installer.
 
 ## The verify gate
 
-`scripts/verify.ts` is the verify gate. It runs these jobs, each by its name:
+`scripts/verify.ts` is the verify gate. The folder `scripts/verify/` holds each check function that is not in `engine/lib/`.
+A new check gets a file of its own in that folder. The gate runs these jobs, each by its name:
 
 - The role of each tracked path.
 - Biome on the authored TypeScript, JSON, and CSS, also of `website/`.
@@ -164,7 +165,7 @@ The jobs run in bounded workers. A passing run prints the success line of
 
 ## The checks of the agent text
 
-`checkCitations` in `scripts/verify.ts` checks the skills, the procedure modules, the principles,
+`checkCitations` in `scripts/verify/citations.ts` checks the skills, the procedure modules, the principles,
 and the step text. Each `<plugin>/<path>` citation names the tracked file `plugins/celetis/<path>`. Each relative link of a Markdown file in `plugins/celetis/` names a tracked file in that folder. Each `SKILL.md` holds the entry line of `plugins/celetis/references/procedures/entry.md` once. No skill, module, or principle cites `docs/hosts/`. The module rules follow
 (ADR-0047 and ADR-0183). The gate refuses a TypeScript file
 in `plugins/celetis/`: the TypeScript source stays in `engine/` and `scripts/`, and the config of the
@@ -215,7 +216,7 @@ after the span, and the gate gave no error. A quoted name in a fence of the modu
 The rule checks only procedure module files (C18). The labels in parentheses name cases of the probe
 in the plan of #647 (https://github.com/ddinkov10/celetis/issues/647#issuecomment-8131072974).
 
-`checkCraftFloor` in `scripts/verify.ts` checks that each lane point where the session writes UI
+`checkCraftFloor` in `scripts/verify/craft-floor.ts` checks that each lane point where the session writes UI
 for the maintainer cites `<plugin>/references/procedures/design/design.md`, "The craft floor"
 (#466). It reads the fixed list `craftFloorSections`. Each section runs from a start marker to an
 end marker. In `design/pick.md`, the list holds the direction round and `generate`. In
@@ -240,9 +241,9 @@ none of the three words and `craftFloorSections` has no entry for it. A probe ad
 `shape` and no citation, and the gate printed no error. The check reads words, not meaning. A probe
 wrote "never follows" before the citation in "The skeleton", and the gate printed no error.
 
-`checkImpeccableCitation` in `scripts/verify.ts` refuses a command line of the `impeccable` CLI in each tracked Markdown file of `plugins/celetis/` (ADR-0186). A command line is the path `<impeccable>/scripts/impeccable` followed by white space. The white space can be a space, a tab, or a line break. An error names the file and the line of the path. A probe of the function gave one error for `detect --json <url>` after the path. It also gave one error for a line break before the verb, and for a fenced line. It gave no error for the bare path in a code span, for `.claude/skills/impeccable/scripts/impeccable detect`, or for a prose exit table with no path. The check reads no meaning. A probe with the path `docs/adr/9999-x.md` gave no error, because the check reads only `plugins/celetis/`.
+`checkImpeccableCitation` in `scripts/verify/impeccable.ts` refuses a command line of the `impeccable` CLI in each tracked Markdown file of `plugins/celetis/` (ADR-0186). A command line is the path `<impeccable>/scripts/impeccable` followed by white space. The white space can be a space, a tab, or a line break. An error names the file and the line of the path. A probe of the function gave one error for `detect --json <url>` after the path. It also gave one error for a line break before the verb, and for a fenced line. It gave no error for the bare path in a code span, for `.claude/skills/impeccable/scripts/impeccable detect`, or for a prose exit table with no path. The check reads no meaning. A probe with the path `docs/adr/9999-x.md` gave no error, because the check reads only `plugins/celetis/`.
 
-`checkContract` in `scripts/verify.ts` checks the same files against `engine/lib/contract/contract.ts`
+`checkContract` in `scripts/verify/contract.ts` checks the same files against `engine/lib/contract/contract.ts`
 (ADR-0079). Each code span or fenced line that starts with `celetis` must match a declared form.
 Each exit code in prose must be a class of a command that its block names. The block is its
 paragraph, heading, or table row, or its list item with its lead: the paragraph just before the
@@ -426,7 +427,7 @@ stays on version 5.
 
 ## The size limits of the agent text
 
-`checkSizes` in `scripts/verify.ts` reads `scripts/size-limits.json`: one limit for each class, in
+`checkSizes` in `scripts/verify/sizes.ts` reads `scripts/size-limits.json`: one limit for each class, in
 words (a run of non-white-space characters). It refuses a missing file, invalid JSON, a missing key, and an extra key. It also refuses a value that is not an object, and a value that is not a positive finite number.
 
 | Class | What it measures | Limit |

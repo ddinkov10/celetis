@@ -14,7 +14,7 @@
   when one runs.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate is the only check of a landing.
 - `engine/lib/contract.ts` (`exitClasses`, `exits`, `commands`, `launcherForms`, `issueActs`,
-  `usage`), `scripts/build.ts` (the generated blocks), `scripts/verify.ts` (`checkContract`,
+  `usage`), `scripts/build.ts` (the generated blocks), `scripts/verify/contract.ts` (`checkContract`,
   `bindings`, `otherPrograms`).
 - `plugins/celetis/docs/commands.md`; `plugins/celetis/docs/issue-tracker.md`, "Conventions".
 
@@ -76,7 +76,7 @@ final record as recorded (ADR-0124).
 `usage-hook` follows the hook protocol (0, or 1 for each failure, never 2), so it is outside the
 class table and has a row in the table of the scripts.
 
-**The gate binds each exit of the text to its block.** `checkContract` in `scripts/verify.ts`
+**The gate binds each exit of the text to its block.** `checkContract` in `scripts/verify/contract.ts`
 reads the files of `checkCitations` with `Bun.markdown.render`:
 
 - A block is a paragraph, a heading, a table row, a list item, or prose outside every other block.

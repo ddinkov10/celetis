@@ -125,9 +125,9 @@ So 41 of the 46 files were not documents, and the folder name did not say what t
 
    A citation that starts with `<plugin>/` follows the same map, with `<plugin>/` in place of `plugins/celetis/`.
    The text of a module or a principle changes only in its citations and links.
-3. **The gate keeps each rule and reads the new folders.** `agentText` of `scripts/verify.ts` is each `.md` file
-   of `plugins/celetis/skills/`, each module, each principle, and the step text. The host reference rule, the
-   two-citer rule, and the entry line rule read the new paths. The rule for a citation of a maintainer document
+3. **The gate keeps each rule and reads the new folders.** The function `agentText` of `scripts/verify/roles.ts`
+   selects each `.md` file of `plugins/celetis/skills/`, each module, each principle, and the step text. The host
+   reference rule, the two-citer rule, and the entry line rule read the new paths. The rule for a citation of a maintainer document
    does not change. Two results change. A file in an old folder was agent text and is plain text. The ADR guide
    and the ADR template were plain text and are agent text.
 4. **The contract version stays 2.** No declaration of `engine/lib/contract.ts` changes: the change edits one help

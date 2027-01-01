@@ -97,8 +97,8 @@ HEAD, as cited.
    `Element.prototype.startViewTransition`, or with no card shown, the read commits at once. An open card menu moves
    with its card. A read that removes the card of the open menu commits at once, so that the rescue of item 5 reads the
    focus inside the menu. The maintainer accepted the narrowing on 2026-11-21 and chose the scope to the board on
-   2026-12-05 (see Related). `checkBoardTransitions` of `scripts/verify.ts` refuses a document view transition and a
-   React `ViewTransition` in the page, because the fault of #442 shows only in a slowed capture.
+   2026-12-05 (see Related). The function `checkBoardTransitions` of `scripts/verify/board-transitions.ts`
+   refuses a document view transition and a React `ViewTransition` in the page. The reason is that the fault of #442 shows only in a slowed capture.
 5. **The focus rescue (decision 2 of the plan session).** When the node that holds the focus unmounts because a poll moved its
    card, the screen focuses, after the commit, the same control of the card with the same key. The control is found by its
    accessible name. If there is no such control, the screen focuses that card. If there is no card, it focuses the epic row

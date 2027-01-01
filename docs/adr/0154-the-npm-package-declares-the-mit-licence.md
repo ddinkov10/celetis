@@ -33,7 +33,7 @@ holder ([issue #399](https://github.com/ddinkov10/celetis/issues/399)).
    gains `LICENSE`, so the file lands at `package/LICENSE`. npm includes it by its own rule, so `files` stays unchanged.
 3. **A tarball with no `LICENSE` is refused.** After the mode check, `pack()` refuses with `package: <tarball> has no LICENSE`
    and exit 3, so a release cannot publish without the licence. A commit with no `LICENSE` fails earlier, at `git archive`, with exit 6.
-4. **The gate knows the file.** `fileRoles` of `scripts/verify.ts` holds a row for `LICENSE`, because the gate refuses a tracked file
+4. **The gate knows the file.** `fileRoles` of `scripts/verify/roles.ts` holds a row for `LICENSE`, because the gate refuses a tracked file
    with no role. `scripts/README.md`, "The release", describes the value, the archive path, and the refusal.
 
 ## Constitution

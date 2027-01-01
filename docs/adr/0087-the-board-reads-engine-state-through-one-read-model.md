@@ -18,7 +18,7 @@
   and the daemon that hosts the board.
 - Files: `engine/lib/board-read/board-read.ts`, `engine/lib/board-read/types.ts`, `engine/lib/state/fields.ts`,
   `engine/board/perimeter.ts`, `engine/board/requests.ts`, `engine/board/reads.ts`, `engine/board/place.ts`,
-  `engine/board/presses.ts`, `engine/board/README.md` ("The trust boundary"), and `scripts/verify.ts`
+  `engine/board/presses.ts`, `engine/board/README.md` ("The trust boundary"), and `scripts/verify/imports.ts`
   (`checkImports`).
 - Labels in this record: "Q1" and "Q2" name the decisions of the maintainer in the issue #269.
 
@@ -62,7 +62,7 @@ boundary.
    another meaning stays where it is.
 4. **The trust files.** `engine/board/README.md`, "The trust boundary", maps each rule to the files that
    enforce it. `AGENTS.md` and `PRODUCT.md` point to that section (ADR-0168).
-5. **The check.** `checkImports` of `scripts/verify.ts` keeps the rule of ADR-0081. It also refuses, in
+5. **The check.** `checkImports` of `scripts/verify/imports.ts` keeps the rule of ADR-0081. It also refuses, in
    `engine/board/{perimeter,requests,reads,place,presses,view,start}.ts`, each value import of
    `engine/lib/{resolver/resolver,tracker/tracker,command/operation,run/quota-recovery,agent/usage,run/step-end,tracker/refresh-hints,process/git,workflow/workflow}.ts`,
    with or without `.ts` in the specifier (Q2, ADR-0114). The message is

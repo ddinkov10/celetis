@@ -68,10 +68,10 @@ page, "Persisted variables in PowerShell commands").
   `plugins/celetis/references/procedures/entry/claude.md` at build time. The file `engine/hooks/entry.ts` imports both files as text, so the bundle holds them. The function `entryParts` of `engine/lib/contract/entry-text.ts` takes
   "The entry line" and "The contract" to the end of `entry.md`, then the whole of `entry/claude.md`. That one
   parser has these users: the hook, `scripts/build.ts`, `engine/entry.ts`, and, in
-  `scripts/verify.ts`, `checkCitations` and `checkSizes`. So a missing or renamed heading fails the
+  `scripts/verify/`, `checkCitations` and `checkSizes`. So a missing or renamed heading fails the
   build and the verify gate. The native hook makes no runtime read of plugin text: the check of the `custom` keys stats each skill
   file and reads none. The verify gate checks that each `SKILL.md` holds that entry line once
-  (`checkCitations` in `scripts/verify.ts`).
+  (`checkCitations` in `scripts/verify/citations.ts`).
 - **`file_unchanged`.** A `Read` of a file that the session read before returns no content. The
   hook then reuses its own parsed result for that path, keyed by `size` and `mtimeMs` from
   `$.fs.stat`. The cache lives for the session, so a child agent that sees the parent's read
@@ -128,7 +128,7 @@ hook. The same file has a `PreToolUse` group with the matcher `Skill` for that c
 - **The two blocks.** `contract` gives a first line that names the skill, then "The contract".
   `project` gives the facts lines, then the custom text. Each arrives as one `additionalContext`
   string. Claude Code caps each string at 10,000 characters. It saves a longer string to a file and
-  gives the path and a preview. `checkSizes` of `scripts/verify.ts` holds the contract block below
+  gives the path and a preview. `checkSizes` of `scripts/verify/sizes.ts` holds the contract block below
   the cap. No check holds the `project` block, which grows with the custom text.
 - **A failure never blocks the call.** Only a printed `deny` blocks. Each handler turns a nonzero
   exit into exit 1, and each has `"onFailure": "continue"` and a `timeout` of 60 seconds. So a

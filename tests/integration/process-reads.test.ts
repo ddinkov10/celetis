@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test';
-import { checkProcessReads } from '../../scripts/verify.ts';
+import { checkProcessReads } from '../../scripts/verify/process-reads.ts';
 
 const identity = `export type ProcessState = 'runs' | 'gone' | 'unknown';
 export async function processState(pid: number, start: string): Promise<ProcessState> {

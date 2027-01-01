@@ -32,7 +32,7 @@
   does not match a file of a `node_modules` folder at any depth with a `**` include. The probe below finds the same
   for `website/node_modules`.
 - `website/`, `.github/workflows/docs.yml`, `plugins/celetis/skills/docs-site/SKILL.md`,
-  `plugins/celetis/skills/docs-site/site.md`, and `fileRoles` of `scripts/verify.ts`.
+  `plugins/celetis/skills/docs-site/site.md`, and `fileRoles` of `scripts/verify/roles.ts`.
 
 ## Context
 
@@ -148,8 +148,8 @@ stay as `document` writes them: no front matter, no `title:` header, no renamed 
    repository. The text of the six site files is in `plugins/celetis/skills/docs-site/site.md`, as one fenced block for
    each file, because the gate refuses TypeScript in `plugins/celetis/`. The homes of the documents are a module,
    `plugins/celetis/references/procedures/document-homes.md`, which `document` and `docs-site` both read.
-7. **The gate and the setup install no site package.** `scripts/verify.ts` gives `website/bun.lock` and
-   `website/.gitignore` a role, and Biome and strict types cover the TypeScript and JSON of `website/`, with no site
+7. **The gate and the setup install no site package.** The file `scripts/verify/roles.ts` gives `website/bun.lock`
+   and `website/.gitignore` a role. Biome and strict types cover the TypeScript and JSON of `website/`, with no site
    package installed. `scripts/worktree-setup.ts` installs the packages of `engine/` only. A local build runs
    `bun install` in `website/` first.
 8. **The site build is no check of a landing.** The landing requires the checks of the project, as before. `docs.yml`

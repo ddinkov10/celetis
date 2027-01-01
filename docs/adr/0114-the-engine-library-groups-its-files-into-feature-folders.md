@@ -15,8 +15,8 @@
   by a script. This record applies the same method to code with imports.
 - [ADR-0091](0091-the-engine-is-one-name-and-the-folder-engine.md), decision 4: an installation of the old layout gets
   no compatibility path. This record keeps that rule for the update across this change.
-- `checkLayout` and `checkImports` of `scripts/verify.ts`, `servedContractsFile` of `engine/lib/contract/contract.ts`,
-  and `AGENTS.md`, "The engine layout".
+- `checkLayout` of `scripts/verify/layout.ts`, `checkImports` of `scripts/verify/imports.ts`,
+  `servedContractsFile` of `engine/lib/contract/contract.ts`, and `AGENTS.md`, "The engine layout".
 - The lessons `.celetis/lessons/move-code-by-byte-copy-and-compare-each-moved-body.md` and
   `.celetis/lessons/confirm-a-check-can-still-fail-after-its-input-moves.md`.
 
@@ -36,7 +36,7 @@ more. `engine/board/` and `engine/board/page/` had three smaller groups of the s
   path gives no served set. `pairLines` of the updater prints `update: the engine at <target> declares
   no served contract versions; nothing changed; set one compatible source and ref for the parts
   (plugins/celetis/README.md, "Updates")`. Then `celetis update` exits 3 before its question. `update check`
-  prints the line on stderr. The `contractDigest` of `scripts/verify.ts` does not read the path, so the path needs no
+  prints the line on stderr. The `contractDigest` of `scripts/verify/digests.ts` does not read the path, so the path needs no
   new contract version.
 - A check of the build installed the engine at the base into a temporary `CELETIS_HOME` from a local source, then
   moved the branch of the source to the lane commit. At the lane commit, `git ls-tree` gives nothing for
@@ -75,8 +75,8 @@ more. `engine/board/` and `engine/board/page/` had three smaller groups of the s
    6. No barrel file (`index.ts`, `mod.ts`): each import names the real file.
 2. **The map.** Each file moves by the map of #340, with two placements of the plan: `attempt-end.ts` goes to `run/`,
    and `trends.ts` goes to `board-read/`. The code in each file does not change, except its wiring.
-3. **The check.** `checkLayout` of `scripts/verify.ts` refuses each tracked file directly in `engine/lib/` (rule 1),
-   and each group of tracked `.ts` or `.tsx` files in one folder of `engine/lib/` or `engine/board/` that breaks
+3. **The check.** The function `checkLayout` of `scripts/verify/layout.ts` refuses each tracked file directly in
+   `engine/lib/` (rule 1). It also refuses each group of tracked `.ts` or `.tsx` files in one folder of `engine/lib/` or `engine/board/` that breaks
    rule 5 (ADR-0115, ADR-0123). Each line names the files, the rule, and this record. Rules 2, 3, 4, and
    6 have no check; `AGENTS.md`, "The engine layout", states them for a new file.
 4. **The update across the change.** By the code of its updater, an engine from before this change stops
@@ -107,6 +107,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   The split copied each body byte for byte and listed the wiring edits.
   `scripts/move-probe.ts` compared each body with its source after these edits.
   Then [#506](https://github.com/ddinkov10/celetis/issues/506) split `engine/lib/daemon/server.ts` the same way.
+  [#503](https://github.com/ddinkov10/celetis/issues/503) did this for `scripts/verify.ts`.
 - **A compatibility copy of `contract-versions.json` at the old path.** An old engine could then update, but the
   maintainer's rule forbids a compatibility path, and the cost is one first install for each installation.
 

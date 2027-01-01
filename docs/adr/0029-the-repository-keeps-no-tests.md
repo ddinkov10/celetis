@@ -16,7 +16,7 @@
   build task.
 - ADR-0022: the verify gate is a fast check, and the full suite runs before the landing.
   ADR-0025: the toolchain runs on TypeScript and Bun.
-- `classify` in `scripts/verify.ts`, `toolPins` in `scripts/install-tools.ts`,
+- `classify` in `scripts/verify/roles.ts`, `toolPins` in `scripts/install-tools.ts`,
   `.github/workflows/test.yml`, `AGENTS.md`, "Verify gate", and Land step 3 of
   `skills/implement/SKILL.md`.
 - ddinkov10/celetis#642: the amendment that defers the checks at the phone width.

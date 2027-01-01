@@ -56,7 +56,7 @@ components. Two places set the style of one node, and a reader had to know that 
    comment with its reason. The override of `biome.jsonc` for `page/board.css` goes with the file.
 7. **The generated style sheet is `engine/board/app.css`.** It has the name of its input, `page/app.css`. The
    route `/app.css` of `engine/board/perimeter.ts` serves it, `index.html` links it, `generatedFiles` of
-   `scripts/verify.ts` lists it, and `.gitattributes` marks it as generated. The path `/board.css` gets the 404
+   `scripts/verify/roles.ts` lists it, and `.gitattributes` marks it as generated. The path `/board.css` gets the 404
    `no such path` of each unknown path. The CSP and the other routes do not change.
 
 ## Constitution

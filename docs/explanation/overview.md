@@ -202,8 +202,8 @@ These rules hold in each part.
 - No library module imports a command file. Each GitHub call of the engine goes through the tracker
   port or the code-host port; only the History read of `board-read.ts` uses the GitHub client
   directly. The read side of the board reads engine state through `board-read.ts`.
-  `checkImports` in `scripts/verify.ts` checks the command-file rule and the read side of the
-  board ([ADR-0081](../../docs/adr/0081-the-resolver-and-the-updater-are-libraries-and-no-library-imports-a-command.md),
+  The function `checkImports` in `scripts/verify/imports.ts` checks the command-file rule and the
+  read side of the board ([ADR-0081](../../docs/adr/0081-the-resolver-and-the-updater-are-libraries-and-no-library-imports-a-command.md),
   [ADR-0082](../../docs/adr/0082-every-github-call-goes-through-the-tracker-port.md),
   [ADR-0087](../../docs/adr/0087-the-board-reads-engine-state-through-one-read-model.md)).
 - A command file keeps its name. The lock check accepts a daemon only when its process command line
@@ -283,9 +283,9 @@ The daemon uses the environment of the shell that started it. A later change of 
 does not reach a running daemon ([the engine document](../../engine/README.md#the-master-daemon)).
 
 **Errors and exit codes.** `engine/lib/contract/contract.ts` is the one module that declares the
-commands, their forms, and their exit classes. `scripts/build.ts` writes the command table and the
-exit-class table of [the command manual](../../plugins/celetis/docs/commands.md) from it, and
-`checkContract` in `scripts/verify.ts` checks the agent text against it
+commands, their forms, and their exit classes. The script `scripts/build.ts` writes the command table and
+the exit-class table of [the command manual](../../plugins/celetis/docs/commands.md) from it.
+The function `checkContract` in `scripts/verify/contract.ts` checks the agent text against that module
 ([ADR-0079](../../docs/adr/0079-one-contract-module-declares-the-commands-and-the-exit-classes.md)).
 
 **Logs and events.** The daemon appends each line of its runs to

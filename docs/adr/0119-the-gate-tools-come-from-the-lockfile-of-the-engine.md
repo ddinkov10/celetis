@@ -53,10 +53,10 @@ of `engine/package.json` (approach A of the spec).
    `install --frozen-lockfile --ignore-scripts`: the worktree setup (`scripts/worktree-setup.ts`, also in CI) and the
    release worktree of `scripts/release.ts`. Both kinds keep the check that `engine/bun.lock` exists and no lifecycle
    script.
-3. **The gate checks the full install.** `checkDependencies` of `scripts/verify.ts` accepts `devDependencies` with the
-   rule of `dependencies`, compares each map with the same map of `workspaces[""]` of `engine/bun.lock`, and checks
-   each lock package in `engine/node_modules`, except a package whose metadata has `os` or `cpu`. A missing or stale
-   package refuses with the command of the worktree setup. Then `checkBunTypes` refuses an `@types/bun` that is not
+3. **The gate checks the full install.** The function `checkDependencies` of `scripts/verify/dependencies.ts` accepts
+   `devDependencies` with the rule of `dependencies`. It compares each map with the same map of `workspaces[""]` of
+   `engine/bun.lock`. It also checks each lock package in `engine/node_modules`, except a package whose
+   metadata has `os` or `cpu`. A missing or stale package refuses with the command of the worktree setup. Then `checkBunTypes` refuses an `@types/bun` that is not
    `bunFloor`, with both versions.
 4. **The gate finds its tools in the checkout.** Biome and TypeScript run from `engine/node_modules` of the checked
    checkout on the selected Bun, and the type root is `engine/node_modules/@types`. `actionlint` comes from `PATH`.

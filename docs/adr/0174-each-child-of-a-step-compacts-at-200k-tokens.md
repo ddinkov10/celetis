@@ -80,7 +80,7 @@ picked the window of 200K, the one with fewer compactions, on 2026-12-01.
 2. **The dispatch.** The "Claude Code" part of `plugins/celetis/references/procedures/dispatch.md` spawns and replaces
    each child with `subagent_type: "celetis:worker"`, in the task loop and in "One child". A resume with `SendMessage`
    does not change.
-3. **The gate check.** `checkAgents` of `scripts/verify.ts` reads each `plugins/celetis/agents/<name>.md`. It refuses a
+3. **The gate check.** `checkAgents` of `scripts/verify/agents.ts` reads each `plugins/celetis/agents/<name>.md`. It refuses a
    file with no frontmatter between two `---` lines, frontmatter that is not a YAML map, a key other than `name`,
    `description`, and `autoCompactWindow`, a `name` that is not the base name of the file, an empty or missing
    `description`, a missing `autoCompactWindow` or one that is not an integer of 100000 or more, and an empty body.

@@ -79,12 +79,12 @@ The plugin folder is `plugins/celetis/`. These parts make up the decision:
 6. **The runner.** `assist` and `intake` call `requireContract` before they start the host, as a step does
    (ADR-0090), except in a Celetis source session (ADR-0177). The step text is read from `plugin root` in the step header. The skill file is read from the plugin
    root.
-7. **The gate.** `checkCitations` in `scripts/verify.ts` resolves each `<plugin>/<path>` citation of agent text to
-   `plugins/celetis/<path>`, and each relative link of a tracked document in the folder must stay in the folder.
+7. **The gate.** The function `checkCitations` in `scripts/verify/citations.ts` resolves each `<plugin>/<path>` citation
+   of agent text to `plugins/celetis/<path>`. Each relative link of a tracked document in the folder must stay in the folder.
    A `.ts` file in the folder fails. `classify` gives a new `.md` file and a skill's `agents/openai.yaml` the text
-   check and a new `.json` file the Biome check, with no row. A new file of another type, for example `.png`, or a
-   `.js` file other than the generated `hooks/entry.js`, fails until `scripts/verify.ts` gives it a row or an
-   exemption. A probe of `classify` on such paths in the folder showed each of these results.
+   check and a new `.json` file the Biome check, with no row. A new file of another type, for example `.png`, fails
+   until `scripts/verify/roles.ts` gives it a row or an exemption. The same holds for a `.js` file other than the
+   generated `hooks/entry.js`. A probe of `classify` on such paths in the folder showed each of these results.
 8. **The development loop.** `claude --plugin-dir plugins/celetis` is the loop of a checkout. `AGENTS.md`, "Traps"
    names it.
 

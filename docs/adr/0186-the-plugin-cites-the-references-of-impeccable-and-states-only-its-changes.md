@@ -12,7 +12,7 @@
 - [ADR-0163](0163-a-motion-pass-builds-the-motion-of-a-ui-change.md) and [ADR-0164](0164-a-look-decision-can-create-or-replace-the-visual-world.md): their version sentences go for the same reason.
 - [ADR-0193](0193-the-design-review-scans-the-changed-states-compares-the-other-screens-and-keeps-each-ignore-narrow.md): the `detect` text cites `hooks.md`, "Triage findings", and the gate loses its one exception.
 - [ADR-0146](0146-codex-support-stays-as-it-is-until-the-maintainer-resumes-it.md): the Codex host file keeps its text, and no Codex check ran.
-- `plugins/celetis/references/procedures/design/design.md`, "The lane points", and `checkImpeccableCitation` in `scripts/verify.ts`.
+- `plugins/celetis/references/procedures/design/design.md`, "The lane points", and `checkImpeccableCitation` in `scripts/verify/impeccable.ts`.
 
 ## Context
 

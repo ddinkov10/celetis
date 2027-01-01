@@ -66,7 +66,7 @@ tool, so the inputs of the repository stay readable by that release. In the sess
 
 ## Decision
 
-1. **The gate keeps the file readable by the previous engine.** `checkConfigSchema` of `scripts/verify.ts` reads the
+1. **The gate keeps the file readable by the previous engine.** `checkConfigSchema` of `scripts/verify/digests.ts` reads the
    `schema` of the `.celetis.yaml` of this repository with `readSchema`. It no longer requires that the number equals M.
    It refuses the file only in two cases. Each line starts with `verify: config schema: `.
    - The `schema` is above M:

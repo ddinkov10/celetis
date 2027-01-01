@@ -124,7 +124,7 @@ BUN_RUNTIME_TRANSPILER_CACHE_PATH=0 DO_NOT_TRACK=1 bun --no-env-file --no-instal
   `PATH`. With no daemon, `land` runs the suite in its own process, so run `land` from such a
   shell.
 - The gate reads `git ls-files -z`: stage a new file before the gate. Give each new file type a
-  check or an explicit role in `scripts/verify.ts`.
+  check or an explicit role in `scripts/verify/roles.ts`.
 - A change that moves code between files with no behavior change (a move, a split, an extraction)
   runs `scripts/move-probe.ts` before the commit. Each listed body passes, and the report gives the
   last line of the script. Read `scripts/README.md`, "The move probe", for the list and the command.
@@ -234,9 +234,9 @@ A module is self-contained: it cites another module only for a branch that some 
 skill reads another skill's `SKILL.md`. A module file over 100 lines has a `## Contents` list. Each contract, module file, skill, and tool description stays under its size limit in
 `scripts/size-limits.json` ([ADR-0183](docs/adr/0183-the-agent-text-loads-by-part-and-host-and-the-gate-limits-its-size.md)).
 
-`checkCitations` and `checkContract` of `scripts/verify.ts` check this text. Before you write or
-change it, read `scripts/README.md`, "The checks of the agent text", for each exact rule and its
-known limits.
+`checkCitations` of `scripts/verify/citations.ts` and `checkContract` of `scripts/verify/contract.ts`
+check this text. Before you write or change it, read `scripts/README.md`, "The checks of the agent
+text", for each exact rule and its known limits.
 
 ## Celetis workflow
 
@@ -314,7 +314,7 @@ Put a new file of the engine library or the board in a feature folder (ADR-0114)
   part before the first hyphen: give them a folder.
 - Each import names the real file; the engine has no `index.ts` or `mod.ts`.
 
-`checkLayout` of `scripts/verify.ts` refuses a file directly in `engine/lib/` and a pair of the
+`checkLayout` of `scripts/verify/layout.ts` refuses a file directly in `engine/lib/` and a pair of the
 fourth rule. The other rules have no check.
 
 ## External facts
