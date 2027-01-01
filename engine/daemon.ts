@@ -472,7 +472,7 @@ if (import.meta.main) {
   useProjectGrammar();
   const form = process.argv[2];
   if (form === '--daemon')
-    process.exit(await (await import('./lib/daemon/server.ts')).runDaemon(process.argv.slice(3)));
+    process.exit(await (await import('./lib/daemon/server/server.ts')).runDaemon(process.argv.slice(3)));
   if (form === '--session-start') process.exitCode = await waitingSession(process.argv.slice(3));
   else if (form === '--prepare-state') process.exitCode = await prepareState(process.argv.slice(2));
   else {

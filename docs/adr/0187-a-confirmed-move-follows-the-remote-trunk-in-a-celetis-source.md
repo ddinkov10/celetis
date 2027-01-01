@@ -95,8 +95,8 @@ of the spec. The maintainer picked the offer, and not an automatic follow, on 20
 5. **`current`.** This replaces the clause "`current` moves in only three places" of ADR-0177 Decision 4. The file moves
    in four places:
    - The first install, when it is absent. It installs at the local `HEAD`.
-   - `startSuccessor` of `engine/lib/daemon/server.ts`, right before the spawn of a successor. The successor follows a landing
-     or a confirmed move.
+   - `startSuccessor` of `engine/lib/daemon/server/successor.ts`, right before the spawn of a successor. The successor follows
+     a landing or a confirmed move.
    - A landing in a process with no daemon.
    - `celetis daemon start` with no daemon, after a person confirmed the tip (Decision 4 of this record).
 

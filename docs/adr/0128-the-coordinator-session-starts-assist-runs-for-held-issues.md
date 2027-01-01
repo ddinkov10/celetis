@@ -45,7 +45,7 @@ An issue that a step parks with a hold (`needs-info` or `ready-for-human`) waits
    - the plugin of the host needs a contract version that the engine does not serve (exit 3);
    - the skill `assist` of that plugin cannot be read (exit 3).
 
-   This is not the whole list. The request admission of the daemon (`engine/lib/daemon/server.ts`) and `prepareAssist` (`engine/lib/run/activities/prepare.ts`) make more checks. One example is a failed setup check of `gh`, `hc`, or the Herdr app. Each failed check of these two places ends the start before a tab opens. The start then ends with the line and the code of that cause.
+   This is not the whole list. The request admission of the daemon (`engine/lib/daemon/server/requests.ts` and `engine/lib/daemon/server/runs.ts`) and `prepareAssist` (`engine/lib/run/activities/prepare.ts`) make more checks. One example is a failed setup check of `gh`, `hc`, or the Herdr app. Each failed check of the admission or of `prepareAssist` ends the start before a tab opens. The start then ends with the line and the code of that cause.
 
    The session runs in the main checkout with the input `#<n> coordinator`. That input tells the skill `assist` that the coordinator session started it. The tab `#<n> assist` opens in the background.
 2. **The watch.** The assist run is a run of the daemon. It has a row in `GET /status`, holds the issue lock until the session exits, and gets the attention states and the notes. `coordinator read <n>` and `coordinator send <n>` reach it as they reach a run session.

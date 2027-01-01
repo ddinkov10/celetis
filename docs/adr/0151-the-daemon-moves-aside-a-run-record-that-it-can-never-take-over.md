@@ -12,7 +12,7 @@
 - [ADR-0126](0126-a-local-tracker-in-the-git-bug-format.md): a schema-4 run record still gets `the record has another schema`, with no conversion.
 - [ADR-0102](0102-the-one-time-moves-of-the-old-names-go.md): the refusals of old state keep their reasons.
 - [ADR-0141](0141-the-daemon-keeps-a-lifecycle-log-of-its-own.md): the lifecycle log gets the type `run.refused`.
-- `engine/lib/run/record.ts` (`readRunRecords`), `engine/lib/run/refused.ts`, and the takeover loop of `serve` in `engine/lib/daemon/server.ts`.
+- `engine/lib/run/record.ts` (`readRunRecords`), `engine/lib/run/refused.ts`, and `takeOverRuns` in `engine/lib/daemon/server/takeover.ts`.
 
 ## Context
 

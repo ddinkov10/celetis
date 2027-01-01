@@ -143,8 +143,8 @@ a Celetis source that the maintainer marked. This is approach A of the spec. The
    lock name `trunk`) waits up to 300 seconds, because a concurrent first command waits for a clone and a dependency install.
    The file `current` moves in four places. It is written at the first install, when it is absent: the first command that needs
    the trunk copy installs it at `HEAD` of the main checkout and prints `celetis: installs the trunk copy at <12>` to
-   stderr. It moves in `startSuccessor` of `engine/lib/daemon/server.ts`, right before the spawn of a successor. A landing or
-   a move that a person confirmed (ADR-0187) causes that successor. It moves at a landing in a process with no daemon. It
+   stderr. It moves in `startSuccessor` of `engine/lib/daemon/server/successor.ts`, right before the spawn of a successor. A
+   landing or a move that a person confirmed (ADR-0187) causes that successor. It moves at a landing in a process with no daemon. It
    moves in `celetis daemon start` with no daemon, after a person confirmed the remote trunk tip (ADR-0187). It does not move
    when a landing or a move installs a newer folder while a daemon runs. The
    reason is the window of a restart: a `land` client that starts in the stop window must run the revision of the stopping

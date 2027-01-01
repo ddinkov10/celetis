@@ -369,7 +369,7 @@ daemon would end at `hc kill` of its terminal) and `PORT` (only the board reads 
 of the shell environment reaches no running daemon, run, or landing: stop the daemon and start it
 again from a shell with the new value. This holds for `PLANE_API_KEY` too.
 
-**The start.** `engine/lib/daemon/server.ts` holds the order. A maintainer must keep these
+**The start.** `engine/lib/daemon/server/server.ts` holds the order. A maintainer must keep these
 invariants of it:
 
 - The path of the socket (a hash of the Git common folder under a private folder of the user) is
@@ -399,10 +399,13 @@ other users of the host can still read or change the dispatch and lesson records
 
 **The requests.** The board sends its requests in the daemon process, with no socket, and gets the
 same answers. It calls the acts of the coordinator session with no path of the socket ([The
-coordinator session](#the-coordinator-session), "The board acts"). `engine/lib/daemon/types.ts`
-holds each path and body (a body is JSON of at most 16 KiB with exactly its keys), and
-`engine/lib/daemon/server.ts` holds the status codes (a refusal has the line and the exit code of
-its cause). Each `number` is an issue key as a JSON string that the grammar of the tracker accepts.
+coordinator session](#the-coordinator-session), "The board acts"). The file
+`engine/lib/daemon/types.ts` holds each path and body (a body is JSON of at most 16 KiB with exactly
+its keys). The file `engine/lib/daemon/server/requests.ts` answers each request with its status code
+(a refusal has the line and the exit code of its cause). In the same folder, `runs.ts`, `queue.ts`,
+`auto.ts`, and `presses.ts` hold the codes of a run, of the queue, of auto mode, and of a press. The
+file `reply.ts` gives the code of an error that a request throws. Each `number` is an issue key as a
+JSON string that the grammar of the tracker accepts.
 
 `selection` is `{explicit?, environment?}`: an explicit host, the `CELETIS_AGENT` value of the
 client, or neither. Each run and each landing selects its host from its own request; the
@@ -545,7 +548,7 @@ target and the state of the start barrier, and a session that still runs stays i
 tab when its work is done). When the move fails, the file stays and the next start tries again. A
 record that the daemon cannot read stays and gets the same read at the next start. Each such line
 has one `run.refused` entry in the lifecycle log. The daemon closes no tab of a refused record and
-does not touch its start folder (`engine/lib/daemon/server.ts` holds the lines).
+does not touch its start folder (`engine/lib/daemon/server/takeover.ts` holds the lines).
 
 For each other record, the daemon adopts the issue lock with a new lock owner. It takes the session
 identity of the recorded barrier, else of the `pid` file of the start folder. A queue run of an older engine adopts
@@ -1323,11 +1326,19 @@ release, the run closes the tab.
 
 **The Stop of a run.** The request `POST /halt` (the board Stop) ends the session of one run of the
 daemon. A run in `slot-wait` has no session: a Stop takes it out of the line and ends it with the
-outcome `stopped`, and nothing starts. It refuses, and changes nothing, when no run of the daemon holds the issue (close its tab,
-then use Set aside), a landing of the issue runs (wait, then stop again), the terminal of the run is
-another one (the card is stale), the run has no session that runs now, or the host is Codex, which
-has no proved end (close its tab, then use Set aside). `engine/lib/daemon/server.ts` holds the order
-and the lines. An accepted Stop sets the stop flag of the run (the key `stop` of the run record),
+outcome `stopped`, and nothing starts.
+
+A Stop refuses, and changes nothing, in these cases:
+
+- No run of the daemon holds the issue (close its tab, then use Set aside).
+- A landing of the issue runs (wait, then stop again).
+- The terminal of the run is another one (the card is stale).
+- The run has no session that runs now.
+- The host is Codex, which has no proved end (close its tab, then use Set aside).
+
+The file `engine/lib/daemon/server/requests.ts` holds the order and the lines.
+
+An accepted Stop sets the stop flag of the run (the key `stop` of the run record),
 marks the run `stopping`, closes the tab, and proves the end of the attempt (step 2 of [Usage-limit
 recovery](#usage-limit-recovery)). It records the event `attempt-signalled` for the processes that
 it signalled. A process on the terminal that the proof first sees after the tab close is only
