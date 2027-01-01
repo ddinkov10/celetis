@@ -74,7 +74,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   - chat readers: `engine/board/chat/chat.ts`, `engine/board/chat/claude.ts`, `engine/board/chat/codex.ts`
   - update worker: `engine/board/update/worker.ts`, `engine/lib/update/offer.ts`, `engine/lib/update/types.ts`
   - plugin metadata and contract files: `engine/lib/plugin/metadata.ts`, `engine/lib/contract/contract.ts`
-  - setup: `engine/lib/setup/wiring.ts`, `engine/lib/setup/status.ts`, `engine/setup.ts`
+  - setup: `engine/lib/setup/wiring.ts`, `engine/lib/setup/status.ts`, `engine/lib/setup/command/settings.ts`, `engine/lib/setup/command/opencode.ts`
   - updater and its types: `engine/lib/update/updater.ts`, `engine/lib/release/release.ts`, `engine/lib/package/package.ts`, `engine/lib/package/registry.ts`
 - The hook grew. `plugins/celetis/hooks/entry.js` had 286030 bytes at the base `ecf20ea`. It has 465378 bytes at the last build of this change, 179348 more (about 63%). This record gives the size and no load time of the hook.
 - `setup`, `agents`, and the update worker load Zod where they loaded none before (spec, risk 3). ADR-0115 measured 11 to 13 ms for the import.

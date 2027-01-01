@@ -56,9 +56,9 @@ tool, so the inputs of the repository stay readable by that release. In the sess
 - The hook already reads the `.git` file of the checkout root as its Git boundary, so the test of a linked worktree adds no
   read at a normal entry. A submodule also has a `.git` file. The repair is conditional, so it is not wrong there.
 - The engine readers that print the schema line call `engineReader` of `engine/lib/config/config.ts`. A search of
-  `engineReader(` finds seven sites in five files, and each passes the checkout that it reads: `engine/config.ts`,
-  `engine/lesson-store.ts`, `engine/lib/command/operation.ts`, `engine/lib/setup/status.ts`, and three sites in
-  `engine/setup.ts`. The entry hook of `engine/hooks/entry.ts` is the one other site that prints a newer-schema line.
+  `engineReader(` finds ten sites in eight files, and each passes the checkout that it reads. The files are
+  `engine/entry.ts`, `engine/config.ts`, `engine/daemon.ts`, `engine/lesson-store.ts`, `engine/lib/agent/order.ts`,
+  `engine/lib/command/operation.ts`, `engine/lib/setup/status.ts`, and `engine/lib/setup/command/config.ts` with three sites. The entry hook of `engine/hooks/entry.ts` is the one other site that prints a newer-schema line.
   `createOperation` reads the main checkout for each mode except `host`, and the active checkout in the mode `active`, which
   only `engine/worktree.ts` uses.
 - A file that a lane changed keeps the value of the lane at a merge of the trunk. So the lane of #423 keeps `schema: 3`

@@ -170,7 +170,7 @@ The maintainer picked approach B on 2026-12-10 ("B", above). Each choice of Cele
    - With a lock file, setup reads no old record and deletes a left-over one, also an invalid one. Setup keeps each part
      that the lock does not claim as product content. This was a call of the implementer in the build of #482, not a
      decision of the maintainer.
-   - Only `engine/setup.ts` calls `parseOldRecord` of `engine/lib/setup/record.ts`, and no other code reads the old
+   - Only `ownership.ts` and `commit.ts` of `engine/lib/setup/command/` call `parseOldRecord` of `engine/lib/setup/record.ts`, and no other code reads the old
      record. The maintainer chose the move: "we will add migration". It is a compatibility path, against Decision 4 of ADR-0102 and the engineering rule of the maintainer. A later record removes it, as
      ADR-0102 removed the earlier moves. In a covered major the move stays (ADR-0199).
 

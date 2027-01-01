@@ -13,7 +13,8 @@
   `.celetis-lock.yaml`.
 - [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): a subfolder project has a `CLAUDE.md` that imports `@AGENTS.md`.
 - [ADR-0031](0031-plugin-development-is-independent-of-adoption.md): independent plugin development and product adoption.
-- `managedInstructions` and `Setup.plan` in `engine/setup.ts`; `README.md`, "`AGENTS.md`".
+- `managedInstructions` in `engine/lib/setup/wiring.ts` and `WiringPlan.plan` in
+  `engine/lib/setup/command/plan.ts`; `README.md`, "`AGENTS.md`".
 
 ## Context
 

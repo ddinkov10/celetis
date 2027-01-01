@@ -20,7 +20,7 @@ On 2026-12-11 a maintainer ran `/celetis:setup` in a Celetis source. The session
 
 ## Constraints and evidence
 
-- Step 2 runs `setup check`, whose conversion sets the target to `configSchema` (`engine/setup.ts`). The line that it prints names the file, the old number, and the target.
+- Step 2 runs `setup check`, whose conversion sets the target to `configSchema` (`engine/lib/setup/command/config.ts`). The line that it prints names the file, the old number, and the target.
 - `scripts/build.ts` writes `plugins/celetis/config-schema.json` as `{ "schema": <n> }` (ADR-0147, Decision 1). The file of the plugin copy that serves the session is the reader that each skill entry uses.
 - The trust mark runs the engine of the source, while the session reads the installed plugin (`plugins/celetis/docs/install-and-update.md`, "The engine of a Celetis source").
 - ADR-0171, Decision 3: a raise leaves `.celetis.yaml` at the number of the installed reader, and the file goes to M at a later setup. This record stops the write that the invariant forbids.

@@ -67,7 +67,7 @@ Issue #358 changes the agent text.
   `PATH` finds only as a `.cmd` shim started, and its tool answered with the environment of the session and the start
   folder of the session as its working folder. The probe did not run macOS and Linux, an interactive session, or a step
   session of the daemon.
-- `setup check` runs `git fetch` (`engine/setup.ts`, `checkTrunk`), so its `read` value is `false`.
+- `setup check` runs `git fetch` (`engine/lib/setup/command/trunk.ts`, `checkTrunk`), so its `read` value is `false`.
 - At the landing, `toolSet(commands)` gives 58 tools, and 14 of them have `readOnlyHint` true: `lesson-store_read`,
   `lesson-store_preview`, `daemon_status`, `coordinator_status`, `coordinator_read`, `issue_view`, `issue_list`,
   `issue_epic-state`, `issue_state`, `next-step`, `events`, `config`, `capscore`, and `setup_status`.

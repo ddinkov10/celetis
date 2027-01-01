@@ -15,7 +15,7 @@
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the record is
   `.celetis-lock.yaml` with no answers, and `write` sets `agents.order` of `.celetis.yaml`.
 - [ADR-0054](0054-product-owned-setup-files.md): product-owned application setup source.
-- `Setup.plan` in `engine/setup.ts`, `engine/lib/setup-record.ts`, and `skills/setup/SKILL.md`.
+- `WiringPlan.plan` in `engine/lib/setup/command/plan.ts`, `engine/lib/setup-record.ts`, and `skills/setup/SKILL.md`.
 
 ## Context
 

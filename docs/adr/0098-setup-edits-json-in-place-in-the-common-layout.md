@@ -23,8 +23,8 @@
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the probes run in a scratch folder, outside the checkout.
 - [ADR-0195](0195-the-agent-order-and-every-celetis-choice-live-in-celetis-yaml.md): the setup record is the YAML lock
   file `.celetis-lock.yaml`, in its own layout, and `jsonStyle` has no fallback to another file.
-- `layoutJSON`, `jsonStyle`, and `editJSON` in `engine/lib/json-layout.ts`; `Setup.plan` and `Setup.planSettings`
-  in `engine/setup.ts`; `plugins/celetis/docs/setup.md`, "Claude permissions: `.claude/settings.json`".
+- `layoutJSON`, `jsonStyle`, and `editJSON` in `engine/lib/json-layout.ts`; `WiringPlan.plan` and
+  `ClaudeSettings.planSettings` in `engine/lib/setup/command/`; `plugins/celetis/docs/setup.md`, "Claude permissions: `.claude/settings.json`".
 
 ## Context
 

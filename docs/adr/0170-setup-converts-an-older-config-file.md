@@ -88,10 +88,11 @@ older version.
    the reader, so the accepted set has one definition. When one is left, setup prints `setup: .celetis.yaml:
    <field>: <message>` for each, then `setup: .celetis.yaml: edit these fields by hand, then run setup again`, exits 2,
    and writes nothing.
-6. **The setup reads.** `Setup.configOf(dir, announce = false)` reads the file through the conversion, then validates the
-   result. `setup check`, `setup write`, `setup try`, and the test lane of `try` read through it. `setup lane` reads only
-   the config of the main checkout, with the current reader, and no longer validates the file of the lane. `check`,
-   `write`, and `try` create their operation in the mode `host`, and the operation holds no config. `setup lane` keeps
+6. **The setup reads.** The method `ProjectConfig.configOf` in `engine/lib/setup/command/config.ts` reads the file
+   through the conversion, then validates the result. The forms `setup check`, `setup write`, `setup try`, and the test
+   lane of `try` read through it. The form `setup lane` reads only the config of the main checkout, with the current
+   reader, and no longer validates the file of the lane. The forms `check`, `write`, and `try` create their operation in
+   the mode `host`, and the operation holds no config. The form `setup lane` keeps
    the mode `main` when the main checkout has a config file.
    - `check` prints on stderr `setup: .celetis.yaml: schema <N or none>: setup converts the file to schema M` and one line
      for each change (`removes host: <value>`, `converts gates to the lane form`, `adds tracker: github`, `sets schema: M`),

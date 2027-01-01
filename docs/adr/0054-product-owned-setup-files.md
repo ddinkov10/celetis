@@ -12,7 +12,8 @@
 - [ADR-0052](0052-setup-owns-required-configuration-and-host-wiring.md): required wiring and
   preserved product ownership.
 - `validateWorktreeSetup` in `engine/lib/config/core.ts`, `setupFile` and `runSetup` in
-  `engine/lib/workflow/worktree.ts`, and `Setup.checkSetupSource` in `engine/setup.ts`.
+  `engine/lib/workflow/worktree.ts`, and `ProjectCheck.checkSetupSource` in
+  `engine/lib/setup/command/check.ts`.
 - [ADR-0210](0210-a-product-project-is-the-folder-of-its-celetis-yaml.md): the project root is the cwd and the base of the path.
 - [mise file tasks](https://mise.jdx.dev/tasks/file-tasks.html#working-directory): normal file
   tasks use the project configuration root as cwd. This is a behavior reference, not a dependency.

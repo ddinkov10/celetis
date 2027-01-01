@@ -14,7 +14,8 @@
 - [ADR-0030](0030-the-installed-plugin-owns-the-entrypoint.md) and
   [ADR-0042](0042-one-celetis-program-for-both-hosts.md): the installed program and explicit host.
 - [ADR-0047](0047-skills-load-shared-procedures-on-demand.md): procedure placement and entry.
-- `Setup.plan` and `Setup.reportOldWiring` in `engine/setup.ts`; `README.md`, "Review old wiring".
+- `WiringPlan.plan` in `engine/lib/setup/command/plan.ts` and `ClaudeSettings.reportOldWiring` in
+  `engine/lib/setup/command/settings.ts`; `README.md`, "Review old wiring".
 
 ## Context
 
