@@ -105,13 +105,13 @@ and the type check could not find a missing one. The decision
 ([ADR-0103](../adr/0103-a-run-of-the-daemon-is-an-explicit-state-machine.md)) made each state, event,
 and transition a named value.
 
-The machine has three parts. Each is one file of `engine/lib/run/`:
+The machine has three parts. Each is a folder or a file of `engine/lib/run/`:
 
-| File | Role |
+| Folder or file | Role |
 | --- | --- |
-| `machine.ts` | The types and the table of decisions. Its code is pure: it does no I/O. |
-| `activities.ts` | The I/O. Each state except `finished` has one activity. It does I/O, waits, and returns one event. |
-| `engine.ts` | The driver in `begin()`. It runs an activity, calls the table entry, performs the effects, and sets the state. |
+| `machine/` | The types and the table of decisions. Its code is pure: it does no I/O. |
+| `activities/` | The I/O. Each state except `finished` has one activity. It does I/O, waits, and returns one event. The context `io/` holds the I/O that the activities share. |
+| `engine.ts` | The driver in `begin()`. It runs an activity, calls the table entry, performs the effects with `effects.ts`, and sets the state. |
 
 The split gives each kind of code one place. An activity waits for the world and reports one event.
 A table entry takes a state and an event and returns the next state and an ordered list of effects.
@@ -119,7 +119,7 @@ The driver is the only code that sets the state of a run.
 
 A takeover uses the same table. A run that a new daemon adopts starts in the state `adopting`. A
 resume run and an assist run start in `admitting`, and each other new run starts in `starting` (`initial` in
-`engine/lib/run/machine.ts`). The machine has 18 states. The main path of an issue is:
+`engine/lib/run/machine/machine.ts`). The machine has 18 states. The main path of an issue is:
 
 ```mermaid
 flowchart LR

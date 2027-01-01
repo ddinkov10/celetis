@@ -3,7 +3,7 @@ import type { ExitCode } from '../contract/contract.ts';
 import type { Host } from '../host/names.ts';
 import type { ProcessState } from '../process/identity.ts';
 import type { RunEnd, RunInput, RunState } from '../run/engine.ts';
-import type { Event, Kind } from '../run/machine.ts';
+import type { Event, Kind } from '../run/machine/types.ts';
 import { appendLine, type LineLog, lineLimit, shorten } from '../state/lines.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import type { SessionWork } from '../workflow/workflow.ts';

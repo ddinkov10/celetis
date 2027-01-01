@@ -46,7 +46,7 @@ const liveIo = `ledger: { watch: {}, stepEnd: {} }, detach: new AbortController(
   claimStop() {}, sessionEnd: async () => 0,`;
 
 test('a failed start leaves no usage watch', () => {
-  const result = script(`const { activities } = await lib('run/activities.ts');
+  const result = script(`const { activities } = await lib('run/activities/activities.ts');
 let watched = 0;
 const io = { ${liveIo}
   endWhenDone: async () => false, watchUsage: async () => { watched++; return null; }, watchFailure: async () => {},
@@ -61,7 +61,7 @@ console.log(JSON.stringify([end, watched]));`);
 });
 
 test('a failed acceptance watch leaves no failure watch', () => {
-  const result = script(`const { activities } = await lib('run/activities.ts');
+  const result = script(`const { activities } = await lib('run/activities/activities.ts');
 let watched = 0;
 const io = { ${liveIo}
   input: { kind: 'accept' }, recorded: { session: { host: 'claude', owned: { id: 'a', sessionId: 's' }, startedMs: 1 } },
@@ -437,7 +437,7 @@ test.each([
   { outcome: 'usage-limit', code: null, reason: null },
 ])('an attempt that ends with $outcome gets its use', (finish) => {
   claudeSession(uuid(9), 1.5);
-  const result = useScript(`const { perform } = await lib('run/activities.ts');
+  const result = useScript(`const { perform } = await lib('run/effects.ts');
 const io = { place, ledger: { sessions: new Map([[id, { host: 'claude', sessionId: '${uuid(9)}' }]]) } };
 await perform(end(${JSON.stringify(finish)}), io);
 console.log(JSON.stringify(await entryOf()));`);
@@ -448,7 +448,7 @@ console.log(JSON.stringify(await entryOf()));`);
 
 test('an attempt with no session gets no use and no event', () => {
   claudeSession(uuid(9), 1.5);
-  const result = useScript(`const { perform } = await lib('run/activities.ts');
+  const result = useScript(`const { perform } = await lib('run/effects.ts');
 await perform(end(finish), { place, ledger: { sessions: new Map() } });
 const missing = { ...end({ outcome: 'not-started', code: null, reason: null }), attempt: '${uuid(2)}' };
 await perform(missing, { place, ledger: { sessions: new Map([['${uuid(2)}', { host: 'claude', sessionId: '${uuid(9)}' }]]) } });
@@ -472,7 +472,8 @@ test.each([
   ['an assist session', uuid(9), null, 'assist'],
 ])('an adopted session gets its use from %s', (_name, owned, ticket, step) => {
   claudeSession(uuid(9), 1.5);
-  const result = useScript(`const { activities, perform } = await lib('run/activities.ts');
+  const result = useScript(`const { activities } = await lib('run/activities/activities.ts');
+const { perform } = await lib('run/effects.ts');
 const io = { place, input: { kind: 'resume' }, shown: {}, checkout: {}, tabs: { finished: '' }, note: async () => {},
   locks: {}, saveQueue: async () => {}, sessionPhase: async () => 'ended', ledger: { sessions: new Map() } };
 await activities.observing({ record: ${recorded(owned, ticket, step)}, claimed: null, lock: null }, io);
@@ -487,7 +488,8 @@ await mockLib('terminal/terminal.ts', { openTab: async ({ argv }) => {
   writeFileSync(argv[argv.indexOf('--session-start') + 1] + '/pid', JSON.stringify({ pid: process.pid, start: 's' }));
   return 't';
 } });
-const { createIo, perform } = await lib('run/activities.ts');
+const { createIo } = await lib('run/io/io.ts');
+const { perform } = await lib('run/effects.ts');
 const io = createIo(place, { kind: 'number', number: '7', selection: {}, effort: null, model: null }, {
   hooks: {}, locks: { registerSession: async () => {} }, filter: { said: '', repeat: false }, tabs: { finished: '' },
   journal: async () => {}, lifecycle: { record: () => {} }, slots: {} }, undefined);
@@ -524,7 +526,7 @@ test.each([
   ['takes too long', '() => new Promise((done) => setTimeout(done, 5000))', 'attempt-record: The operation timed out.'],
 ])('a read that %s leaves the run unchanged', (_name, read, message) => {
   const result = useScript(`await mockLib('host/hosts.ts', { hostAdapter: () => ({ readSessionUse: ${read} }) });
-const { perform } = await lib('run/activities.ts');
+const { perform } = await lib('run/effects.ts');
 const marks = [];
 const io = { place, mark: (label) => marks.push(label),
   ledger: { sessions: new Map([[id, { host: 'claude', sessionId: '${uuid(9)}' }]]) } };

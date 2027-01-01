@@ -464,11 +464,12 @@ ends. A detached run keeps its owner records ("The stop").
 
 **The run machine.** A run is a state machine that a table defines
 ([ADR-0103](https://github.com/ddinkov10/celetis/blob/main/docs/adr/0103-a-run-of-the-daemon-is-an-explicit-state-machine.md)).
-`engine/lib/run/machine.ts` holds the states, the events, the effects, and the table, with no I/O.
-`engine/lib/run/activities.ts` holds the activities, which do the I/O, and
-`engine/lib/run/engine.ts` holds the driver of a run and the loop of auto mode. Each state has one
-activity, which returns one event; a throw is the event `failed` of the current state. A taken-over
-run starts in `adopting` and uses the same table as a new run. The status label (`state` in the
+The folder `engine/lib/run/machine/` holds the states, the events, the effects, and the table, with no I/O.
+The folder `engine/lib/run/activities/` holds the activities, which do the I/O. They share the I/O
+context of `engine/lib/run/io/`. The file `engine/lib/run/engine.ts` holds the driver of a run and the
+loop of auto mode. The file `engine/lib/run/effects.ts` performs the effects.
+Each state has one activity, which returns one event; a throw is the event `failed` of the current state.
+A taken-over run starts in `adopting` and uses the same table as a new run. The status label (`state` in the
 status row and in the run record) is an output of the run, not the machine state. The machine has 18
 states, and each state except `finished` waits for one thing:
 

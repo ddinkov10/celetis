@@ -112,7 +112,7 @@ call libraries in `engine/lib/`, which holds only feature folders. These are the
 | `engine/lib/services/` | `services.ts`, which makes the two ports for the tracker and the landing of the project. |
 | `engine/lib/landing/` | The landing of a change on its lane base. |
 | `engine/lib/daemon/` | The server, the client, and the landing of the master daemon. |
-| `engine/lib/run/` | The run machine of the daemon: `engine.ts`, `machine.ts`, and `activities.ts`. |
+| `engine/lib/run/` | The run machine of the daemon: `engine.ts`, and the folders `machine/`, `activities/`, and `io/`. |
 | `engine/lib/host/` | `hosts.ts` and one adapter for each host (`claude/adapter.ts`, `codex/adapter.ts`, `opencode/adapter.ts`). |
 | `engine/lib/terminal/` | `terminal.ts`, which calls `hc` and `herdr-app` to open and steer the session tabs. |
 | `engine/lib/state/` | The locks, the event record, and the other state that the engine keeps. |

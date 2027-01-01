@@ -1,7 +1,8 @@
 import type { LifecycleNote } from '../daemon/lifecycle.ts';
 import type { Host } from '../host/names.ts';
 import type { SessionWork } from '../workflow/workflow.ts';
-import { detaches, type Event, type State, type StateOf } from './machine.ts';
+import { detaches } from './machine/steps.ts';
+import type { Event, State, StateOf } from './machine/types.ts';
 
 function worker(state: StateOf<'live'>): Readonly<{ step: SessionWork; host: Host }> {
   if (state.scope === 'unwatched' && state.fresh) return { step: state.work, host: state.host };

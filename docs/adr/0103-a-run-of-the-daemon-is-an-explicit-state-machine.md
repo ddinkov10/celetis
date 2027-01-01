@@ -11,22 +11,27 @@
 - [ADR-0072](0072-one-master-daemon-runs-every-issue-run.md): each request makes one run of the run engine.
   This record changes how the run engine is built, not what a request makes.
 - [ADR-0092](0092-the-check-for-a-removed-version-folder-reads-the-engine-entry.md): the wait for a removed version
-  folder. It stays inside the activities that find it (`removal` of `engine/lib/run-activities.ts`). Its "Decision",
+  folder. It stays inside the activities that find it (`removal` of `engine/lib/run/io/operation.ts`). Its "Decision",
   item 4, says that the step loop and the preflight then end the run as `stopped`: that statement after each call of
   `removal()` could not run and is gone, and the run ends `detached` after the detach, as before.
 - [ADR-0029](0029-the-repository-keeps-no-tests.md): the verify gate runs only fast unit tests. The checks of this change are the
   `tsc runtime` job of the verify gate and probes outside the repository.
-- `engine/lib/run-machine.ts`, `engine/lib/run-activities.ts`, `engine/lib/run-engine.ts`, and `engine/README.md`,
-  "The run machine".
+- `engine/lib/run/machine/`, `engine/lib/run/activities/`, `engine/lib/run/io/`, `engine/lib/run/effects.ts`,
+  `engine/lib/run/engine.ts`, and `engine/README.md`, "The run machine".
 - Records that name the old places stay unchanged. They name `runIssue`, `endWhenDone`, `startSession`, or `begin`
   of `engine/lib/run-engine.ts` as the place of a behavior that this change keeps: the skip rule
   ([ADR-0033](0033-one-workflow-definition-and-the-skip-rule.md), "Decision"), the lane test of an auto run
   ([ADR-0096](0096-the-lanes-of-auto-mode-are-tracked-policy.md), "Decision", item 3), the calls of `removal()`
   (ADR-0092, "Decision", item 4), and the `focus: false` of the session tab
   ([ADR-0101](0101-a-run-session-tab-never-takes-the-focus.md), "Decision", item 3). The new places are the entry
-  `resolved` of the state `resolving` (the skip rule and the lane test); `run-activities.ts`, with the three calls of
-  `removal()` in `endWhenDone` (which the activity of `live` runs), in the activity of `resolving`, and in the
-  activity of `preparing`; and `startSession` of the same file (the session start of `opening`).
+  `resolved` of the state `resolving`, which is `resolve` of `engine/lib/run/machine/resolve.ts`
+  (the skip rule and the lane test).
+  The three calls of `removal()` are now in three places.
+  They are `endAtNewResult` of `engine/lib/run/io/watch.ts`, which the activity of `live` runs,
+  directly or through `endWhenDone`.
+  They are also the activity of `resolving` in `engine/lib/run/activities/select.ts`,
+  and the activity of `preparing` in `engine/lib/run/activities/prepare.ts`. The new place of `startSession` is
+  `engine/lib/run/io/session.ts` (the session start of `opening`).
   The other records that name these functions list them as files of their time.
 
 ## Context
@@ -76,20 +81,24 @@ stays equal: the same acts, the same content, and the same order.
 A run is a table machine that is written by hand, with one activity for each state, pure table entries, and one
 driver. It is the model of systemd and of Erlang/OTP `gen_statem`, with the pure update of Elm.
 
-- **Three files.** `engine/lib/run-machine.ts` holds `State`, `Event`, `Effect`, `Own`, `Accepts`, `Targets`,
-  `Table`, the table `on`, and its pure helpers. `engine/lib/run-activities.ts` holds the I/O context `Io`, the
-  ledger of the resources that the cleanup releases, the activities, and `perform` for the effects.
-  `engine/lib/run-engine.ts` keeps its name and its exports, and holds the driver in `begin()`.
+- **Three parts.** The first part is the folder `engine/lib/run/machine/`.
+  It holds `State`, `Event`, `Effect`, `Own`, `Accepts`, `Targets`, and `Table` in `types.ts`.
+  The table `on` is in `machine.ts`, and its pure helpers are in the other files of that folder.
+  The second part is the folders `engine/lib/run/activities/` and `engine/lib/run/io/`,
+  with `perform` in `engine/lib/run/effects.ts`.
+  The folder `activities/` holds the activities. The folder `io/` holds the I/O context `Io`.
+  Its ledger lists the resources the cleanup releases.
+  The third part is `engine/lib/run/engine.ts`. It keeps its name and its exports, and holds the driver in `begin()`.
 - **18 states.** `starting`, `admitting`, `binding`, `resolving`, `selecting`, `quota-wait`, `slot-wait`,
   `preparing`, `opening`, `live`, `closing`, `advancing`, `reporting`, `adopting`, `observing`, `ended`, `ending`,
   and `finished`. A start with no free slot waits in `slot-wait` (ADR-0182). `engine/README.md`, "The run machine",
   lists what each one waits for.
-- **One activity for each state** (`Activities` in `run-activities.ts`). It does I/O, waits, and returns one
-  event. It does not choose between two next states. A fault that it finds is a throw with the `HostError` of
-  before.
-- **One pure entry for each state and event** (`Table` in `run-machine.ts`). It does no I/O, reads no clock, makes
-  no random ID, and does not read `Io`. It returns the next state and an ordered list of effects. The activity puts
-  each value that an entry needs into the event.
+- **One activity for each state** (`Activities` in `engine/lib/run/activities/activities.ts`).
+  It does I/O, waits, and returns one event. It does not choose between two next states.
+  A fault that it finds is a throw with the `HostError` of before.
+- **One pure entry for each state and event** (`Table` in `engine/lib/run/machine/types.ts`).
+  It does no I/O, reads no clock, makes no random ID, and does not read `Io`. It returns the next state and an ordered
+  list of effects. The activity puts each value that an entry needs into the event.
 - **One driver** (`begin()`). It runs the activity, calls the entry, performs the effects, and sets the state. It
   is the only code that sets the state of a run. After the first state, which `initial()` gives, it sets only a state
   that an entry returned. A throw of an activity is the event `failed`. A throw of an entry or of an effect makes the
@@ -110,14 +119,14 @@ driver. It is the model of systemd and of Erlang/OTP `gen_statem`, with the pure
 These differences between the built code and the spec are on purpose. A later editor must not change the code
 back to the text.
 
-1. **`reporting` and its `failed` entry.** The `failed` entry of `reporting` in `run-machine.ts` goes to `ending`
-   with the error, which the driver throws after the cleanup. It does not use the function `failure`, which the
-   other `failed` entries of states outside an issue use. In the old `work`, a throw of `closeTabs` inside
-   `queueFailure` was a throw inside the `catch`, and it left through the `finally`. The function `failure` would
-   give a second `reporting` or a stop line, which is a change of behavior.
-2. **The status row of the issue** is written in the activity `admitting` (`admitting` in `run-activities.ts`)
-   before the lock of the issue is taken, and again in `binding` unless the flag `keepRow` is set. The plan had it
-   in `binding` only.
+1. **`reporting` and its `failed` entry.** The `failed` entry of `reporting` in `engine/lib/run/machine/machine.ts` goes
+   to `ending` with the error, which the driver throws after the cleanup. It does not use the function `failure`, which
+   the other `failed` entries of states outside an issue use. In the old `work`, a throw of `closeTabs` inside
+   `queueFailure` was a throw inside the `catch`, and it left through the `finally`. The function `failure` would give a
+   second `reporting` or a stop line, which is a change of behavior.
+2. **The status row of the issue** is written in the activity `admitting` (`engine/lib/run/activities/start.ts`) before
+   the lock of the issue is taken. It is written again in `binding` unless the flag `keepRow` is set. The plan had it in
+   `binding` only.
 3. **The wait ID of a kept quota wait** is checked by a throw at the head of the activity `quotaWait`, not by a
    decision of the entry `bound`. The check reads the recovery record after the session acts, as the old code did,
    and its failure is a fault (rule 5 of the spec, "5. The rules of an activity and of a table entry").
@@ -136,9 +145,10 @@ back to the text.
 7. **The flag `located`.** The driver reads the checkout once, inside the `try` of the activity of the first pass,
    so that a failure of the read is the event `failed` of the first state. This and item 9 are the two differences
    from the loop in "6. The driver".
-8. **The imports of `run-machine.ts`.** The rule is: only types, pure functions, and constants. The file imports
-   `selectAgent` from `engine/lib/agent-usage.ts` and `effectiveOrder` from `engine/lib/agent-order.ts`. Both
-   modules also hold functions that read files, and `run-machine.ts` calls only the pure ones.
+8. **The imports of the folder `machine/`.** The rule is: only types, pure functions, and constants. The file
+   `machine/machine.ts` imports `selectAgent` from `engine/lib/agent/usage.ts` and `effectiveOrder` from
+   `engine/lib/agent/order.ts`. Both modules also hold functions that read files, and `machine/machine.ts` calls only
+   the pure ones.
 9. **A throw of an entry.** The driver calls the entry inside the `try` of the effects, so that a throw of an
    entry is the event `failed` of the current state, as a throw of an effect is. The loop in "6. The driver" calls
    the entry outside that `try`. There, a throw of an entry leaves the loop with no `closing` and no `ending`, so
@@ -175,9 +185,9 @@ The limits, each with its probe:
   outcome goes the way of `failed`.
 - **The driver widens the two tables with two casts.** TypeScript does not relate the kind of a state to the kind of
   its event. Probe 2: a driver with no cast fails with `TS2345` and `TS7053`. The rerun on the final tree: with the
-  cast of `activities` removed in `begin()`, one diagnostic, `TS2345`; with the cast of `on` removed, two
-  diagnostics, `TS7053` and `TS2345`. `run-machine.ts` has no cast. A moved body keeps the casts that it has at the
-  base.
+  cast of `activities` removed in `begin()`, one diagnostic, `TS2345`.
+  With the cast of `on` removed, two diagnostics, `TS7053` and `TS2345`.
+  The folder `engine/lib/run/machine/` has no `as never` cast. A moved body keeps the casts that it has at the base.
 - **The 17 states were measured only for the errors above.** Probe 2 had six states and did not load the Bun types.
   The tree of this change type-checks with the Bun types, and the command of the rerun ran in under one second.
 
@@ -204,12 +214,13 @@ The limits, each with its probe:
 
 - A reader lists the states, the events of each state, and the next states from three types. The type check refuses
   the seven defects, and the table has no cast.
-- The activities hold the I/O and the table holds the decisions. A decision is read in `run-machine.ts` alone.
+- The activities hold the I/O and the table holds the decisions. A decision is read in the folder
+  `engine/lib/run/machine/` alone.
 - A change of the order of the acts of a path is a change of an `Effect` list or of an activity. The compare of
   the acts is the work of the verify phase of this change, not of the type check.
 - The check does not find a wrong entry or a cast. Review and the probes of the build stay the proof of
   correctness.
-- The driver has two casts, and the `Io` of `run-activities.ts` is large because it holds the names that the
+- The driver has two casts, and the `Io` of `engine/lib/run/io/io.ts` is large because it holds the names that the
   moved helpers read live.
 - **Not in this change** (non-goals): an explicit machine for the step-end watch (it stays a loop inside the
   activity of `live`); a change of `autoLoop()`, which starts runs and is not a run; a runner port, a split of the

@@ -60,7 +60,7 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   - session record: `engine/lib/run/session.ts`
   - step-end record: `engine/lib/run/step-end.ts`
   - recovery record: `engine/lib/run/quota-recovery.ts`
-  - start barrier: `engine/lib/run/activities.ts`
+  - start barrier: `engine/lib/run/barrier.ts`
   - attempt record: `engine/lib/attempt/attempt.ts`
   - dispatch record and execution report: `engine/lib/capability/dispatch-record.ts`
   - lock owner: `engine/lib/state/locks.ts`

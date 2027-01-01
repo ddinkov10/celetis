@@ -18,7 +18,7 @@ import { mailFile, sessionFile, toldFile } from '../message-router/mail.ts';
 import { recordShape } from '../package/package.ts';
 import { historicalSchemas } from '../queue/queue.ts';
 import { queueRecord, queueRecordSchema3, queueRecordSchema4 } from '../queue/types.ts';
-import { barrierFile } from '../run/activities.ts';
+import { barrierFile } from '../run/barrier.ts';
 import { quotaRecovery, quotaRecovery2 } from '../run/quota-recovery.ts';
 import { legacy, runRecord } from '../run/record.ts';
 import { sessionRecord, sessionRecord1, sessionRecord2 } from '../run/session.ts';

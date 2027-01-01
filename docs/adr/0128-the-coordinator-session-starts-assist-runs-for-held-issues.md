@@ -28,7 +28,7 @@ An issue that a step parks with a hold (`needs-info` or `ready-for-human`) waits
 
 - The daemon watches an assist session the way it watches a resume run. A resume run has no step-end watch. The attention state of an assist run is `turn-ended` by the rule of a resume run (row 6 of the attention state in `engine/README.md`).
 - The engine has no session record for an assist run. The record of the stopped step stays, so `run resume <n>` still reopens that step after the assist run ends. An issue lock refuses a second run of the issue. This gives one session for each issue.
-- The run input `kind` gets the member `assist`. `unwatched(kind)` in `engine/lib/run/machine.ts` holds the resume, assist, and accept kinds (`accept` is of ADR-0225). The run machine in that file uses one scope `unwatched` for each. `engine/lib/run/engine.ts` exports `unwatched` again for the daemon and the coordinator dispatcher.
+- The run input `kind` gets the member `assist`. `unwatched(kind)` in `engine/lib/run/machine/types.ts` holds the resume, assist, and accept kinds (`accept` is of ADR-0225). The run machine uses one scope `unwatched` for each. `engine/lib/run/engine.ts` exports `unwatched` again for the daemon and the coordinator dispatcher.
 - `celetis coordinator end <n>` sends the exit request of the host, as the step end does. It refuses each run that is not an assist run.
 - The receiving session asks the allow in the text of its message and ends its turn. The guard is the skill text and the `authority` header that the engine writes. The engine does not know who allowed the removal, so the guard is against a confused agent and no security boundary (ADR-0097).
 - The project uses only Claude Code. The Codex path is not checked. The exit request works on Codex as ADR-0058 describes, but no assist run ran on Codex.
@@ -45,7 +45,7 @@ An issue that a step parks with a hold (`needs-info` or `ready-for-human`) waits
    - the plugin of the host needs a contract version that the engine does not serve (exit 3);
    - the skill `assist` of that plugin cannot be read (exit 3).
 
-   This is not the whole list. Each failed check of the request admission of the daemon (`engine/lib/daemon/server.ts`) and of `prepareAssist` (`engine/lib/run/activities.ts`), for example a failed setup check of `gh`, `hc`, or the Herdr app, ends the start before a tab opens, with the line and the code of its cause.
+   This is not the whole list. The request admission of the daemon (`engine/lib/daemon/server.ts`) and `prepareAssist` (`engine/lib/run/activities/prepare.ts`) make more checks. One example is a failed setup check of `gh`, `hc`, or the Herdr app. Each failed check of these two places ends the start before a tab opens. The start then ends with the line and the code of that cause.
 
    The session runs in the main checkout with the input `#<n> coordinator`. That input tells the skill `assist` that the coordinator session started it. The tab `#<n> assist` opens in the background.
 2. **The watch.** The assist run is a run of the daemon. It has a row in `GET /status`, holds the issue lock until the session exits, and gets the attention states and the notes. `coordinator read <n>` and `coordinator send <n>` reach it as they reach a run session.

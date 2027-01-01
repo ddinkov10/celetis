@@ -12,7 +12,7 @@
   admission of a run, where the removal happens.
 - [ADR-0225](0225-work-without-the-maintainer-goes-through-the-chief.md): `run accept`, the acceptance of a finished epic.
 - `engine/lib/set-aside.ts`, `engine/lib/resolver.ts` (`boardRow`, `nextBoard`), `engine/lib/run-engine.ts`
-  (`autoLoop`), `engine/lib/run-machine.ts` (`admitting`), and `engine/board/place.ts` (`PLACERS`).
+  (`autoLoop`), `engine/lib/run/machine/machine.ts` (`admitting`), and `engine/board/place.ts` (`PLACERS`).
 
 ## Context
 

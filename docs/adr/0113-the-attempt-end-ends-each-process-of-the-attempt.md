@@ -16,7 +16,7 @@
 - [ADR-0106](0106-the-board-carries-the-acts-of-the-coordinator-session.md) cites the clause "The daemon sends no
   SIGKILL" of ADR-0080 for the end of a run session. Its point (no key into a run session) stays.
 - `engine/lib/attempt-end.ts` (`endOwnedAttempt`, `recordMembers`, `stages`, `endedJob`), `requestStop` of
-  `engine/lib/run-activities.ts`, `signalledLine` of `engine/lib/run-machine.ts`, and `Job` of `engine/lib/windows.ts`.
+  `engine/lib/run/io/status.ts`, `signalledLine` of `engine/lib/run/machine/session.ts`, and `Job` of `engine/lib/windows.ts`.
 - `engine/README.md`, "A stop of a run", "Usage-limit recovery", and "A session that ended while no daemon ran".
 - The lessons `.celetis/lessons/a-failed-process-read-is-not-an-exit.md` and
   `.celetis/lessons/return-the-safe-result-for-a-known-proof-blind-spot.md`.

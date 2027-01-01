@@ -18,7 +18,7 @@
   plugin folder with `installedRoot`. The lookups of Claude Code and Codex stay. For OpenCode, the lookup gives the
   folder of the engine (decision 3 of this record).
 - `engine/lib/hosts.ts`, `engine/lib/host-types.ts`, `engine/lib/host-opencode.ts`, `engine/lib/fields.ts`,
-  `engine/lib/run-activities.ts`, and `engine/lib/interactive.ts`.
+  `engine/lib/run/io/operation.ts`, and `engine/lib/interactive.ts`.
 - [ADR-0224](0224-a-chief-session-decides-for-the-maintainer.md): the open of a chief session and `chief coordinator` refuse a host as the open of the coordinator does.
 
 ## Context
@@ -61,10 +61,12 @@ a host that cannot run the step.
    the host, the step or the command, what the host runs,
    and the hosts that can, with the exit class `prerequisite`.
 3. **Where a refusal sits.**
-   - A step: `requireStart` of `engine/lib/run-activities.ts`, before any other start check, for the start of a
-     step (`preparing`) and for a Resume (`prepareResume`, with the step of the saved record). It covers each source
-     of the host: an explicit choice, a queue choice, `agents.<step>`, the order, a Resume, and the next step of a
-     run with the explicit host (D4). The refusal takes the existing failure path of a start.
+   - A step: the refusal is the first check of `requireStart` of `engine/lib/run/io/operation.ts`.
+     This refusal applies to the start of a step (`preparing`).
+     It also applies to a Resume (`prepareResume`), with the step of the saved record.
+     The refusal covers each source of the host: an explicit choice, a queue choice, `agents.<step>`,
+     the order, and a Resume. It also covers the next step of a run with the explicit host (D4).
+     The refusal takes the existing failure path of a start.
    - A command, where it resolves its host and before it starts a process or sends a daemon request: `land` (the
      client, from `--agent` or `CELETIS_AGENT`, and the landing in the daemon after its `createOperation`),
      `dispatch` (after its `createOperation`), `capscore` (from `--agent` or `CELETIS_AGENT` before its
@@ -76,10 +78,11 @@ a host that cannot run the step.
      the first call checked. The command `chief` resolves its host at the same two places as `coordinator`, for the open
      and for `chief coordinator`. The forms of `coordinator` and `chief` that open no session select no host and
      are not refused.
-   - The default order: `selecting` of `engine/lib/run-machine.ts` passes
-     the order filtered by `capableOrder` with the need `{ kind: 'step', step }` to `selectAgent`, and
-     `interactiveHost` filters the order with `{ kind: 'interactive' }`. `capableOrder` drops each host that cannot
-     run the need or is not wired, except the preferred host of `agents.<step>` (ADR-0175). When no host is left,
+   - The default order: `selecting` of `engine/lib/run/machine/machine.ts` passes
+     the order filtered by `capableOrder` with the need `{ kind: 'step', step }` to `selectAgent`.
+     `interactiveHost` filters the order with `{ kind: 'interactive' }`.
+     The filter `capableOrder` drops each host that cannot run the need or is not wired,
+     except the preferred host of `agents.<step>` (ADR-0175). When no host is left,
      also when no host is wired, it keeps the order, so the start refuses with its cause. So a usage limit of the
      other hosts makes the step wait (D3) while one host is eligible, and the quota wait counts a renewed host only
      when it can run the step of the wait and is wired (ADR-0175).

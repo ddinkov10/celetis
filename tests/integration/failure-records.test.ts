@@ -94,7 +94,7 @@ test('agents records an unexpected error as a defect', () => {
 });
 
 test('a session end does not hide a later crash', () => {
-  const result = script(`const { activities } = await lib('run/activities.ts');
+  const result = script(`const { activities } = await lib('run/activities/activities.ts');
 const session = { folder: '/x', barrier: { pid: 1, start: 's' }, step: 'assist', owned: null, ticket: null, capture: null, host: 'claude' };
 await activities.ended(
   { kind: 'ended', scope: 'unwatched', number: '7', terminal: 't', session },
@@ -109,8 +109,8 @@ setTimeout(() => {
 });
 
 test('an old failure of a run is not the cause of the daemon exit', () => {
-  const result = script(`const { perform } = await lib('run/activities.ts');
-const { on } = await lib('run/machine.ts');
+  const result = script(`const { perform } = await lib('run/effects.ts');
+const { on } = await lib('run/machine/machine.ts');
 const step = on.advancing.failed(
   { kind: 'advancing', number: '7' },
   { kind: 'failed', failure: { detached: false, queueWritable: true, storageFailed: true, error: new Error('old queue error') }, dropped: null },

@@ -41,9 +41,9 @@ decision how this would look for long term and maintability".
 
 ## Constraints and evidence
 
-- The gate has two jobs (ADR-0096, "Constraints and evidence"): auto mode starts a step only when its gate is `auto`
-  (`autoLoop` of `engine/lib/run/engine.ts`), and a started run always starts its first step and continues into each
-  next step only when that step's gate is `auto` (`resolve` of `engine/lib/run/machine.ts`).
+- The gate has two jobs (ADR-0096, "Constraints and evidence"). Auto mode starts a step only when its gate is `auto`
+  (`autoLoop` of `engine/lib/run/engine.ts`). A started run always starts its first step. It continues into each
+  next step only when that step's gate is `auto` (`resolve` of `engine/lib/run/machine/resolve.ts`).
 - Each reader of the gate has the lane. A decision of the resolver is a `Run` with `lane` and `step` in
   `engine/lib/workflow/workflow.ts`, and the lane is `null` for the `triage` step of an issue with no lane. The card of
   the board carries `type`, the lane name.

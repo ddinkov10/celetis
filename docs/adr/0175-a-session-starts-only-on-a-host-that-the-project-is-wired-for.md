@@ -51,16 +51,16 @@ fetch tool that returns a summary of the page.
    check (so no Git process starts). Neither do the Celetis block, the tracker, the `suite` and `worktreeSetup`
    files, the ignore lines, the origin, or the labels. A missing or invalid `.celetis.yaml` wires no host, with no fallback. `setup status`
    shares the code of these checks.
-2. **The record predicate goes where a host is selected or shown.** `selecting` of `engine/lib/run/machine.ts`, the quota wait of
-   `engine/lib/run/activities.ts`, `interactiveHost` of `engine/lib/host/interactive.ts`, `readAgentState` of
-   `engine/lib/board-read/board-read.ts`, the agent availability of the board document, the board press choice, and the checks of
+2. **The record predicate goes where a host is selected or shown.** It is in `selecting` of `engine/lib/run/machine/machine.ts`, the quota wait of
+   `engine/lib/run/io/recovery.ts`, `interactiveHost` of `engine/lib/host/interactive.ts`, and `readAgentState` of
+   `engine/lib/board-read/board-read.ts`. It is also in the agent availability of the board document, the board press choice, and the checks of
    a pinned host of the queue. A host that is not wired has `available: false` with the cause `the project is not wired for <host>;
    to wire it, run /celetis:setup with <host> in an agent session of the main checkout`. The board press of an explicit unwired host is refused at once with that cause.
    A pinned unwired host of the queue is refused at once with `the project is not wired for <host>; run /celetis:setup with <host>`.
-3. **The start check goes where ADR-0104 refuses a start.** `requireStart` of `engine/lib/run/activities.ts` (a step, a Resume,
-   the next step of a run, and an assist session of the daemon), `interactiveHost` (`assist`, `intake`, `visual`, and the
-   coordinator session), and the clients of `visual` and `coordinator` before their
-   request when the host is explicit. The `chief` command takes the same check at the same places, with the prefix `chief` (ADR-0224). It reads the
+3. **The start check goes where ADR-0104 refuses a start.** The check is in `requireStart` of `engine/lib/run/io/operation.ts`
+   (a step, a Resume, the next step of a run, and an assist session of the daemon). It is also in
+   `interactiveHost` (`assist`, `intake`, `visual`, and the coordinator session). The clients of `visual` and
+   `coordinator` also take the check, before their request when the host is explicit. The `chief` command takes the same check at the same places, with the prefix `chief` (ADR-0224). It reads the
    main checkout only, where each session starts. `setup`, `land`, `dispatch`, and `capscore` start no session and take no check;
    a gate on `setup` would block its own repair.
 4. **The selection.** `capableOrder` keeps the preferred host. It keeps each other host only when the host can run the

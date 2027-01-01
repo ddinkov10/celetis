@@ -103,6 +103,9 @@ Read: `CONSTITUTION.md`, amended 2026-11-12.
   maintainer picked a tidy tree of features instead.
 - **A split of the large files** (Clean Code inside the files, for example `run/activities.ts`). It changes code, so a
   byte comparison cannot prove it. It is a separate issue.
+  [#504](https://github.com/ddinkov10/celetis/issues/504) later split `run/activities.ts` and `run/machine.ts`.
+  The split copied each body byte for byte and listed the wiring edits.
+  `scripts/move-probe.ts` compared each body with its source after these edits.
 - **A compatibility copy of `contract-versions.json` at the old path.** An old engine could then update, but the
   maintainer's rule forbids a compatibility path, and the cost is one first install for each installation.
 

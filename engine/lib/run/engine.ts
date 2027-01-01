@@ -34,9 +34,13 @@ import type { IssueKey } from '../tracker/key.ts';
 import type { KeptTimelines } from '../tracker/tracker.ts';
 import type { Level, Model } from '../workflow/effort.ts';
 import { autoWork, type EpicWait, type SessionWork, type Step } from '../workflow/workflow.ts';
-import { activities, createIo, detachRun, die, failedOf, type Io, type Options, perform } from './activities.ts';
+import { activities } from './activities/activities.ts';
+import { perform } from './effects.ts';
+import { die } from './fault.ts';
+import { createIo, detachRun, failedOf, type Io, type Options } from './io/io.ts';
 import { transitionNotes } from './lifecycle.ts';
-import { type Effect, type Event, initial, on, type RunFacts, type State, type Working } from './machine.ts';
+import { initial, on } from './machine/machine.ts';
+import type { Effect, Event, RunFacts, State, Working } from './machine/types.ts';
 import { type End, pickIssue, pickOrder, skipText } from './pick.ts';
 import type { RunRecord } from './record.ts';
 
@@ -109,8 +113,9 @@ export interface RunHandle {
   detach(): void;
 }
 
-export { barrierOf, removed } from './activities.ts';
-export { unwatched } from './machine.ts';
+export { barrierOf } from './barrier.ts';
+export { removed } from './fault.ts';
+export { unwatched } from './machine/types.ts';
 
 export const staleLine = (n: IssueKey) =>
   `daemon: the card of #${n} is stale: its run has another session now; read the board again`;

@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'bun:test';
-import { HostError } from '../command/errors.ts';
-import { exits, passThrough } from '../contract/contract.ts';
-import type { IssueKey } from '../tracker/key.ts';
-import { acceptanceLine } from '../workflow/workflow.ts';
-import type { Signalled } from './attempt-end.ts';
-import { detaches, type Event, initial, on, type RunFacts, type StateOf, signalledLine, unwatched } from './machine.ts';
-import type { RunRecord } from './record.ts';
+import { HostError } from '../../command/errors.ts';
+import { exits, passThrough } from '../../contract/contract.ts';
+import type { IssueKey } from '../../tracker/key.ts';
+import { acceptanceLine } from '../../workflow/workflow.ts';
+import type { Signalled } from '../attempt-end.ts';
+import type { RunRecord } from '../record.ts';
+import { initial, on } from './machine.ts';
+import { signalledLine } from './session.ts';
+import { detaches } from './steps.ts';
+import { type Event, type RunFacts, type StateOf, unwatched } from './types.ts';
 
 type IssueAdmission = Extract<StateOf<'admitting'>, { scope: 'issue' }>;
 
@@ -239,7 +242,7 @@ describe('run machine', () => {
     expect(end.result).toMatchObject({ ok: true, end: { kind: 'detached' } });
   });
 
-  // The expected lines below are hand copies of signalledLine in engine/lib/run/machine.ts.
+  // The expected lines below are hand copies of signalledLine in engine/lib/run/machine/session.ts.
   test('names each signalled set', () => {
     expect(signalledLine(issue, [])).toBe(null);
     const job: Signalled = { pid: 7, name: null, signal: 'job' };
