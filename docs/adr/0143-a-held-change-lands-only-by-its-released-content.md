@@ -68,8 +68,10 @@ The landing is the one enforcement point of the hold.
    ([ADR-0200](0200-new-wiring-is-a-suggestion-and-only-broken-wiring-stops.md)).
 2. **Two records.** `## Held` (`head`, `patch`, `subject`) is written by `land`. `## Released` (`head`,
    `patch`) is written only by the Land press. The `comment` act refuses both headings, and a record that does not
-   parse counts as no record. A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only
-   when its author is the login that the engine uses for the tracker. On GitHub that is the login of `gh api user`,
+   parse counts as no record. A Claude Code web session appends a generated signature block to a comment.
+   The reader removes that block before the parse ([issue #690](https://github.com/ddinkov10/celetis/issues/690)).
+   A `## Held`, `## Released`, or `## Landing refused` comment counts for the hold only when its author is the
+   login that the engine uses for the tracker. On GitHub that is the login of `gh api user`,
    read once per client and compared with the author of each comment on both read paths: the REST timeline, and
    the GraphQL timeline of the board read. On the local tracker it is the identity that the engine writes with. On Plane it is the account of the API key (ADR-0204). A
    comment of another author, or with no author, counts as no record: it makes no hold active, it is not the

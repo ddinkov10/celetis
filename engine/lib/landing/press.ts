@@ -8,6 +8,7 @@ import { services } from '../services/services.ts';
 import { ensureLabels } from '../setup/labels.ts';
 import { type LockOwner, landLock } from '../state/locks.ts';
 import type { IssueKey } from '../tracker/key.ts';
+import { withoutSignature } from '../tracker/signature.ts';
 import { type Tracker, TrackerError } from '../tracker/tracker.ts';
 import { baseRefspec, landingBase } from '../workflow/base.ts';
 import { holdOf, releasedComment } from '../workflow/hold.ts';
@@ -177,7 +178,7 @@ async function discard(n: IssueKey, io: PressIo): Promise<PressAnswer> {
     const lease = await ownTipLease(branch, main);
     await git(main, ['push', ...lease, 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
     const text = `Discarded. The commits stay on the origin branch ${branch} at ${head}.`;
-    if (!data.history.some((entry) => entry.kind === 'comment' && entry.body === text))
+    if (!data.history.some((entry) => entry.kind === 'comment' && withoutSignature(entry.body) === text))
       await record(tracker, n, text, 'the discard comment');
     if (!data.labels.includes('wontfix')) {
       await ensureLabels(tracker, ['wontfix']);

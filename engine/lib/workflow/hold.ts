@@ -1,4 +1,5 @@
 import { headings } from '../contract/contract.ts';
+import { withoutSignature } from '../tracker/signature.ts';
 import type { IssueData, Lane } from './workflow.ts';
 
 export type HoldRecord =
@@ -16,7 +17,8 @@ const releasedForm = new RegExp(`^${headings.released}\\nhead: ${id}\\npatch: ${
 
 const firstLine = (body: string) => body.split(/\r?\n/, 1)[0];
 
-function recordOf(body: string): HoldRecord | null {
+function recordOf(comment: string): HoldRecord | null {
+  const body = withoutSignature(comment);
   const held = heldForm.exec(body);
   if (held) return { kind: 'held', head: held[1] as string, patch: held[2] as string, subject: held[3] as string };
   const released = releasedForm.exec(body);

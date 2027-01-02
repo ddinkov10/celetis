@@ -5,6 +5,7 @@ import { ensureLabels } from '../setup/labels.ts';
 import { repositoryLayout, withLock } from '../state/state.ts';
 import type { IssueKey } from '../tracker/key.ts';
 import { writeRefreshHint } from '../tracker/refresh-hints.ts';
+import { withoutSignature } from '../tracker/signature.ts';
 import type { Tracker } from '../tracker/tracker.ts';
 import { type AcceptedEpic, decideEpicCompletion, type EpicSnapshot, laneOf } from '../workflow/workflow.ts';
 import { completionIdentity, parseAcceptedEpic, parseEpicAcceptance } from './acceptance.ts';
@@ -149,7 +150,7 @@ function recorded(snapshot: EpicSnapshot, id: string, forms: EpicForms): boolean
   return snapshot.data.history.some((entry) => {
     if (entry.kind !== 'comment') return false;
     const match = /^## Epic accepted\r?\n([\s\S]*?)\r?\n```json\r?\n([\s\S]*?)\r?\n```[ \t]*(?:\r?\n\s*)?$/.exec(
-      entry.body,
+      withoutSignature(entry.body),
     );
     const summary = match?.[1];
     const text = match?.[2];

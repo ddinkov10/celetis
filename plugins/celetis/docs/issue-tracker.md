@@ -424,7 +424,7 @@ historical records. Local `.celetis/scratch/` files remain scratch.
   subject: <landing subject>
   ```
 
-  The patch is `git patch-id --verbatim` of the net diff from the merge base to the tip. A comment that does not parse, or whose author is not the login that the engine uses for the tracker, counts as no record; the same author rule holds for `## Released` and `## Landing refused`. The change stays held while the latest of the `## Held`, `## Released`, and `## Landing refused` records is a `## Held` or a `## Released`.
+  The patch is `git patch-id --verbatim` of the net diff from the merge base to the tip. A comment that does not parse, or whose author is not the login that the engine uses for the tracker, counts as no record; the same author rule holds for `## Released` and `## Landing refused`. The reader first removes the generated signature block of a Claude Code web session from the end of a `## Held` or a `## Released`. The change stays held while the latest of the `## Held`, `## Released`, and `## Landing refused` records is a `## Held` or a `## Released`.
 - **Released** — a comment of this fixed form, which only the Land press of the board writes (`comment` refuses the heading):
 
   ```text
@@ -619,7 +619,8 @@ closing as `completed`. That fence contains the accepted submission, its `mode`,
 combined runtime check. The identity binds repository, parent, definition, sorted children,
 targets, results, and evidence references, excluding only review session and timestamp. Target
 and scenario order and reference IDs are normalized. A matching parsed historical record
-prevents a duplicate publication; a matching text marker does not.
+prevents a duplicate publication; a matching text marker does not. The reader of the record removes the
+generated signature block of a Claude Code web session from its end, as in the declaration above.
 
 Exit 2 names invalid input; exit 3 names unmet prerequisites or a busy completion lock; exit 6 names
 an access or write failure. A published record with an open parent is partial completion.
